@@ -55,12 +55,12 @@ export default function App() {
             <Route path="/funds/donations/:id" element={<DonationEdit />} />
             <Route path="/funds/expenses/:id" element={<ExpenseEdit />} />
             <Route path="/funds/goals/:id" element={<GoalEdit />} />
-            <Route path="/volunteers" element={<Volunteers />} />
-            <Route path="/volunteers/:id" element={<VolunteerEdit />} />
             <Route path="/reports" element={<Reports />} />
             <Route path="/change-password" element={<ChangePassword />} />
 
             {/* Manager-only */}
+            <Route path="/volunteers" element={<RequireManager><Volunteers /></RequireManager>} />
+            <Route path="/volunteers/:id" element={<RequireManager><VolunteerEdit /></RequireManager>} />
             <Route path="/admin/deleted" element={<RequireManager><AdminDeleted /></RequireManager>} />
             <Route path="/settings" element={<RequireManager><Settings /></RequireManager>} />
           </Route>

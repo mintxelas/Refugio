@@ -17,7 +17,7 @@ const navItems: NavItem[] = [
   { to: '/adoptions', icon: 'favorite', label: 'Adopciones' },
   { to: '/funds', icon: 'payments', label: 'Fondos' },
   { to: '/calendar', icon: 'calendar_month', label: 'Calendario' },
-  { to: '/volunteers', icon: 'group', label: 'Voluntarios' },
+  { to: '/volunteers', icon: 'group', label: 'Voluntarios', managerOnly: true },
   { to: '/reports', icon: 'bar_chart', label: 'Informes' },
   { to: '/admin/deleted', icon: 'admin_panel_settings', label: 'Admin / Eliminados', managerOnly: true, errorStyle: true },
   { to: '/settings', icon: 'settings', label: 'Configuración', managerOnly: true },

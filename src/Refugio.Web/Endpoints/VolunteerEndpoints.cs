@@ -17,10 +17,12 @@ public static class VolunteerEndpoints
     {
         // Volunteers
         api.MapGet("/volunteers", async (VolunteerStatus? status, IActorRegistry actors, CancellationToken ct) =>
-            Results.Ok(await actors.Get<VolunteerActor>().AskRequired<List<VolunteerDto>>(new GetVolunteers(status), ct)));
+            Results.Ok(await actors.Get<VolunteerActor>().AskRequired<List<VolunteerDto>>(new GetVolunteers(status), ct)))
+            .RequireAuthorization("Manager");
 
         api.MapGet("/volunteers/paged", async (VolunteerStatus? status, int? page, int? pageSize, IActorRegistry actors, CancellationToken ct) =>
-            Results.Ok(await actors.Get<VolunteerActor>().AskRequired<Page<VolunteerDto>>(new GetVolunteersPaged(status, page ?? 1, pageSize ?? 25), ct)));
+            Results.Ok(await actors.Get<VolunteerActor>().AskRequired<Page<VolunteerDto>>(new GetVolunteersPaged(status, page ?? 1, pageSize ?? 25), ct)))
+            .RequireAuthorization("Manager");
 
         api.MapGet("/volunteers/counts", async (IVolunteerQueries volunteerQueries) =>
             Results.Ok(await volunteerQueries.GetCountsAsync()));
@@ -39,7 +41,7 @@ public static class VolunteerEndpoints
         {
             var volunteer = await actors.Get<VolunteerActor>().AskFor<VolunteerDto>(new GetVolunteer(id), ct);
             return volunteer is null ? Results.NotFound() : Results.Ok(volunteer);
-        });
+        }).RequireAuthorization("Manager");
 
         api.MapPut("/volunteers/{id:int}", async (int id, UpdateVolunteerRequest request, IActorRegistry actors, CancellationToken ct) =>
         {

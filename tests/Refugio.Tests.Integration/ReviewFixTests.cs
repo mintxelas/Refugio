@@ -209,6 +209,22 @@ public class ReviewFixTests : IClassFixture<ShelterWebFactory>, IAsyncLifetime
         Assert.Equal(HttpStatusCode.Created, submit.StatusCode);
     }
 
+    // F03 (P16): volunteer contact data and CSV exports are for managers only.
+    [Theory]
+    [InlineData("/api/volunteers")]
+    [InlineData("/api/volunteers/paged")]
+    [InlineData("/api/volunteers/1")]
+    [InlineData("/api/export/donations")]
+    [InlineData("/api/export/expenses")]
+    [InlineData("/api/export/adoptions")]
+    public async Task F03_Volunteer_CannotReadContactDataOrExports(string url)
+    {
+        var vol = await NewVolunteerClientAsync();
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await vol.GetAsync(url)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await _m.GetAsync(url)).StatusCode);
+    }
+
     // F04 (P14): the legacy delete endpoints accept only local returnUrl values.
     [Theory]
     [InlineData("medical", "//evil.example", "/dogs/5")]

@@ -228,7 +228,7 @@ public static class FinanceEndpoints
                 CsvField(d.Notes),
                 CsvField(d.TaxId))));
             return Results.File(ToCsvBytes(rows), "text/csv", $"donations-{DateTime.UtcNow:yyyy-MM-dd}.csv");
-        }).RequireAuthorization();
+        }).RequireAuthorization("Manager");
 
         api.MapGet("/export/expenses", async (IActorRegistry actors, CancellationToken ct) =>
         {
@@ -241,7 +241,7 @@ public static class FinanceEndpoints
                 CsvField(e.Amount.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)),
                 CsvField(e.Notes))));
             return Results.File(ToCsvBytes(rows), "text/csv", $"expenses-{DateTime.UtcNow:yyyy-MM-dd}.csv");
-        }).RequireAuthorization();
+        }).RequireAuthorization("Manager");
 
         api.MapGet("/export/adoptions", async (IActorRegistry actors, CancellationToken ct) =>
         {
@@ -259,7 +259,7 @@ public static class FinanceEndpoints
                 CsvField(a.UpdatedAt?.ToString("yyyy-MM-dd")),
                 CsvField(a.Notes))));
             return Results.File(ToCsvBytes(rows), "text/csv", $"adoptions-{DateTime.UtcNow:yyyy-MM-dd}.csv");
-        }).RequireAuthorization();
+        }).RequireAuthorization("Manager");
 
         return api;
     }

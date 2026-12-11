@@ -90,10 +90,12 @@ export function Adoptions() {
       <div className="flex items-center justify-between">
         <h2 className="font-headline-xl text-headline-xl text-primary">Adopciones</h2>
         <div className="flex gap-sm">
-          <a href="/api/export/adoptions" className="px-md py-2 rounded-lg border border-outline-variant text-label-md hover:bg-surface-container transition-all flex items-center gap-xs">
-            <span className="material-symbols-outlined" style={{ fontSize: 18 }}>download</span>
-            CSV
-          </a>
+          {isManager && (
+            <a href="/api/export/adoptions" className="px-md py-2 rounded-lg border border-outline-variant text-label-md hover:bg-surface-container transition-all flex items-center gap-xs">
+              <span className="material-symbols-outlined" style={{ fontSize: 18 }}>download</span>
+              CSV
+            </a>
+          )}
           <button onClick={() => setShowNewForm(!showNewForm)}
             className="bg-primary text-on-primary px-md py-2 rounded-lg font-label-md text-label-md hover:brightness-110 transition-all flex items-center gap-sm">
             <span className="material-symbols-outlined">add</span>

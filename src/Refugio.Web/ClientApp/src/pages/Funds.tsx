@@ -70,9 +70,11 @@ export function Funds() {
         <div className="flex gap-sm">
           {tab === 'donations' && (
             <>
-              <a href="/api/export/donations" className="px-md py-2 rounded-lg border border-outline-variant text-label-md hover:bg-surface-container transition-all flex items-center gap-xs">
-                <span className="material-symbols-outlined" style={{ fontSize: 18 }}>download</span>CSV
-              </a>
+              {isManager && (
+                <a href="/api/export/donations" className="px-md py-2 rounded-lg border border-outline-variant text-label-md hover:bg-surface-container transition-all flex items-center gap-xs">
+                  <span className="material-symbols-outlined" style={{ fontSize: 18 }}>download</span>CSV
+                </a>
+              )}
               <Link to="/funds/donations/new" className="bg-primary text-on-primary px-md py-2 rounded-lg font-label-md text-label-md hover:brightness-110 flex items-center gap-xs">
                 <span className="material-symbols-outlined" style={{ fontSize: 18 }}>add</span>Añadir
               </Link>
@@ -80,9 +82,11 @@ export function Funds() {
           )}
           {tab === 'expenses' && (
             <>
-              <a href="/api/export/expenses" className="px-md py-2 rounded-lg border border-outline-variant text-label-md hover:bg-surface-container transition-all flex items-center gap-xs">
-                <span className="material-symbols-outlined" style={{ fontSize: 18 }}>download</span>CSV
-              </a>
+              {isManager && (
+                <a href="/api/export/expenses" className="px-md py-2 rounded-lg border border-outline-variant text-label-md hover:bg-surface-container transition-all flex items-center gap-xs">
+                  <span className="material-symbols-outlined" style={{ fontSize: 18 }}>download</span>CSV
+                </a>
+              )}
               <Link to="/funds/expenses/new" className="bg-primary text-on-primary px-md py-2 rounded-lg font-label-md text-label-md hover:brightness-110 flex items-center gap-xs">
                 <span className="material-symbols-outlined" style={{ fontSize: 18 }}>add</span>Añadir
               </Link>
