@@ -71,105 +71,95 @@ public class PurgeApiTests : IClassFixture<ShelterWebFactory>
         return JsonDocument.Parse(await r.Content.ReadAsStringAsync()).RootElement.GetProperty("id").GetInt32();
     }
 
-    // ── RBAC: anonymous → redirect to login ───────────────────
+    // ── RBAC: anonymous → 401 ───────────────────
 
     [Fact]
-    public async Task PurgeDog_Anonymous_RedirectsToLogin()
+    public async Task PurgeDog_Anonymous_Answers401()
     {
         var response = await AnonClient().PostAsync("/api/dogs/1/purge", new StringContent(""));
-        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
-        Assert.Contains("login", response.Headers.Location?.OriginalString ?? "");
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]
-    public async Task PurgeDonation_Anonymous_RedirectsToLogin()
+    public async Task PurgeDonation_Anonymous_Answers401()
     {
         var response = await AnonClient().PostAsync("/api/donations/1/purge", new StringContent(""));
-        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
-        Assert.Contains("login", response.Headers.Location?.OriginalString ?? "");
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]
-    public async Task PurgeExpense_Anonymous_RedirectsToLogin()
+    public async Task PurgeExpense_Anonymous_Answers401()
     {
         var response = await AnonClient().PostAsync("/api/expenses/1/purge", new StringContent(""));
-        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
-        Assert.Contains("login", response.Headers.Location?.OriginalString ?? "");
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]
-    public async Task PurgeMedicalRecord_Anonymous_RedirectsToLogin()
+    public async Task PurgeMedicalRecord_Anonymous_Answers401()
     {
         var response = await AnonClient().PostAsync("/api/medical/1/purge", new StringContent(""));
-        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
-        Assert.Contains("login", response.Headers.Location?.OriginalString ?? "");
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]
-    public async Task PurgeMedication_Anonymous_RedirectsToLogin()
+    public async Task PurgeMedication_Anonymous_Answers401()
     {
         var response = await AnonClient().PostAsync("/api/medications/1/purge", new StringContent(""));
-        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
-        Assert.Contains("login", response.Headers.Location?.OriginalString ?? "");
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
-    // ── Manager: purge redirects to correct tab ───────────────
+    // ── Manager: purge answers 204 ───────────────
 
     [Fact]
-    public async Task PurgeDog_AsManager_RedirectsToAdminDogsTab()
+    public async Task PurgeDog_AsManager_Answers204()
     {
         var dogId = await CreateDogAsync("PurgeTabDog");
         var manager = await ManagerClientAsync();
         await manager.DeleteAsync($"/api/dogs/{dogId}");
         var response = await manager.PostAsync($"/api/dogs/{dogId}/purge", new StringContent(""));
-        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
-        Assert.Equal("/admin/deleted?tab=dogs", response.Headers.Location?.OriginalString);
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
     }
 
     [Fact]
-    public async Task PurgeDonation_AsManager_RedirectsToAdminDonationsTab()
+    public async Task PurgeDonation_AsManager_Answers204()
     {
         var id = await CreateDonationAsync("PurgeTabDonor");
         var manager = await ManagerClientAsync();
         await manager.PostAsync($"/api/donations/{id}/delete", new StringContent(""));
         var response = await manager.PostAsync($"/api/donations/{id}/purge", new StringContent(""));
-        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
-        Assert.Equal("/admin/deleted?tab=donations", response.Headers.Location?.OriginalString);
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
     }
 
     [Fact]
-    public async Task PurgeExpense_AsManager_RedirectsToAdminExpensesTab()
+    public async Task PurgeExpense_AsManager_Answers204()
     {
         var id = await CreateExpenseAsync("PurgeTabExpense");
         var manager = await ManagerClientAsync();
         await manager.PostAsync($"/api/expenses/{id}/delete", new StringContent(""));
         var response = await manager.PostAsync($"/api/expenses/{id}/purge", new StringContent(""));
-        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
-        Assert.Equal("/admin/deleted?tab=expenses", response.Headers.Location?.OriginalString);
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
     }
 
     [Fact]
-    public async Task PurgeMedicalRecord_AsManager_RedirectsToAdminMedicalTab()
+    public async Task PurgeMedicalRecord_AsManager_Answers204()
     {
         var dogId = await CreateDogAsync("PurgeMedTabDog");
         var medId = await CreateMedicalRecordAsync(dogId);
         var manager = await ManagerClientAsync();
         await manager.PostAsync($"/api/medical/{medId}/delete", new StringContent(""));
         var response = await manager.PostAsync($"/api/medical/{medId}/purge", new StringContent(""));
-        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
-        Assert.Equal("/admin/deleted?tab=medical", response.Headers.Location?.OriginalString);
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
     }
 
     [Fact]
-    public async Task PurgeMedication_AsManager_RedirectsToAdminMedicationsTab()
+    public async Task PurgeMedication_AsManager_Answers204()
     {
         var dogId = await CreateDogAsync("PurgeMedMedsDog");
         var medId = await CreateMedicationAsync(dogId);
         var manager = await ManagerClientAsync();
         await manager.PostAsync($"/api/medications/{medId}/delete", new StringContent(""));
         var response = await manager.PostAsync($"/api/medications/{medId}/purge", new StringContent(""));
-        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
-        Assert.Equal("/admin/deleted?tab=medications", response.Headers.Location?.OriginalString);
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
     }
 
     // ── End-to-end: record gone permanently after purge ────────
@@ -184,8 +174,8 @@ public class PurgeApiTests : IClassFixture<ShelterWebFactory>
         await manager.DeleteAsync($"/api/dogs/{dogId}");
         await manager.PostAsync($"/api/dogs/{dogId}/purge", new StringContent(""));
 
-        // Restore attempt should return redirect (actor returns false but endpoint still redirects)
-        // Verify: GET by id returns 404
+        // A purged dog cannot be restored, and GET by id returns 404
+        Assert.Equal(HttpStatusCode.NotFound, (await manager.PostAsync($"/api/dogs/{dogId}/restore", new StringContent(""))).StatusCode);
         var response = await AnonClient().GetAsync($"/api/dogs/{dogId}");
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }

@@ -206,13 +206,12 @@ public class VolunteerApiTests : IClassFixture<ShelterWebFactory>, IAsyncLifetim
     }
 
     [Fact]
-    public async Task ActivateVolunteer_Unauthenticated_RedirectsToLogin()
+    public async Task ActivateVolunteer_Unauthenticated_Answers401()
     {
         var id = await CreateVolunteerAsync("ActivateTest", "activatetest@test.com");
         var anonClient = _factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
         var response = await anonClient.PostAsync($"/api/volunteers/{id}/activate", new StringContent(""));
-        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
-        Assert.Contains("login", response.Headers.Location?.OriginalString ?? "");
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]

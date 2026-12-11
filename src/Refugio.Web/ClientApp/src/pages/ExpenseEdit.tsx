@@ -3,8 +3,10 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { financeApi } from '../api/finance';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { ErrorMessage } from '../components/ErrorMessage';
+import { actionErrorMessage } from '../api/errors';
 import type { ExpensePhotoDto, ExpenseCategory } from '../types';
 import { EXPENSE_CATEGORY_LABELS } from '../labels';
+import { expectedImporte } from '../taxLines';
 
 const CATEGORIES: ExpenseCategory[] = ['Medical', 'Food', 'Facilities', 'Supplies', 'Transport', 'Other'];
 const INPUT = 'w-full px-md py-2.5 bg-surface-container border border-outline-variant rounded-lg text-body-md focus:ring-2 focus:ring-primary focus:border-primary transition-all';
@@ -21,7 +23,7 @@ function validateRow(row: TaxRow): string | null {
   const imp = parseFloat(row.importe);
   if (isNaN(iva) || isNaN(base) || isNaN(imp)) return 'Todos los campos son obligatorios.';
   if (base <= 0) return 'La base debe ser mayor que 0.';
-  const expected = Math.round(iva / 100 * base * 100) / 100;
+  const expected = expectedImporte(iva, base);
   if (expected !== imp) return `El importe debe ser ${iva}% × Base = ${expected.toFixed(2)}.`;
   return null;
 }
@@ -42,6 +44,7 @@ export function ExpenseEdit() {
 
   const [form, setForm] = useState({
     description: '', amount: '', category: 'Other', notes: '',
+    date: new Date().toISOString().substring(0, 10),
   });
 
   useEffect(() => {
@@ -51,7 +54,7 @@ export function ExpenseEdit() {
       financeApi.getExpensePhotos(expenseId),
     ])
       .then(([e, p]) => {
-        setForm({ description: e.description, amount: String(e.amount), category: e.category, notes: e.notes ?? '' });
+        setForm({ description: e.description, amount: String(e.amount), category: e.category, notes: e.notes ?? '', date: e.date.substring(0, 10) });
         setPhotos(p);
         if (e.taxLines?.length) {
           setTaxLines(e.taxLines.map(t => ({
@@ -102,6 +105,7 @@ export function ExpenseEdit() {
         amount: parseFloat(form.amount),
         category: form.category,
         notes: form.notes.trim() || null,
+        date: form.date,
         taxLines: taxLines.map(r => ({
           ivaPercent: parseFloat(r.ivaPercent),
           base: parseFloat(r.base),
@@ -135,8 +139,12 @@ export function ExpenseEdit() {
 
   const deletePhoto = async (photoId: number) => {
     if (!confirm('¿Eliminar esta foto?')) return;
-    await financeApi.deleteExpensePhoto(photoId);
-    setPhotos(ps => ps.filter(p => p.id !== photoId));
+    try {
+      await financeApi.deleteExpensePhoto(photoId);
+      setPhotos(ps => ps.filter(p => p.id !== photoId));
+    } catch (e) {
+      setErrors([actionErrorMessage(e)]);
+    }
   };
 
   if (loading) return <LoadingSpinner />;
@@ -161,6 +169,7 @@ export function ExpenseEdit() {
               </select>
             </div>
           </div>
+          <div><label className={LBL}>Fecha</label><input type="date" value={form.date} onChange={e => set('date', e.target.value)} className={INPUT} /></div>
           <div><label className={LBL}>Notas</label><textarea value={form.notes} onChange={e => set('notes', e.target.value)} rows={2} className={INPUT} /></div>
 
           {/* Tax lines */}

@@ -9,6 +9,8 @@ namespace Refugio.Domain.Entities;
 /// </summary>
 public class Volunteer : Entity, IAggregateRoot
 {
+    public const int MinPasswordLength = 6;
+
     public string Name { get; private set; } = "";
     public string Email { get; private set; } = "";
     public string? Phone { get; private set; }
@@ -32,7 +34,7 @@ public class Volunteer : Entity, IAggregateRoot
         var volunteer = new Volunteer
         {
             Name = name,
-            Email = email,
+            Email = NormalizeEmail(email),
             Phone = phone,
             Role = role,
             Notes = notes,
@@ -48,8 +50,9 @@ public class Volunteer : Entity, IAggregateRoot
         VolunteerStatus status, bool canLogin, string? newPassword = null, string? preferredLanguage = null)
     {
         ValidateRole(role);
+        if (canLogin && !string.IsNullOrWhiteSpace(newPassword)) ValidatePassword(newPassword);
         Name = name;
-        Email = email;
+        Email = NormalizeEmail(email);
         Phone = phone;
         Role = role;
         Notes = notes;
@@ -61,6 +64,9 @@ public class Volunteer : Entity, IAggregateRoot
         else if (!canLogin)
             PasswordHash = null;
     }
+
+    /// <summary>A manager who can act: Manager role, Active status and allowed to log in.</summary>
+    public bool IsActiveManager() => Role == Roles.Manager && Status == VolunteerStatus.Active && CanLogin;
 
     public void ChangeStatus(VolunteerStatus status) => Status = status;
 
@@ -85,6 +91,15 @@ public class Volunteer : Entity, IAggregateRoot
         return true;
     }
 
+    /// <summary>Emails are identities: stored and compared trimmed and lower-case.</summary>
+    public static string NormalizeEmail(string email) => email.Trim().ToLowerInvariant();
+
+    private static void ValidatePassword(string password)
+    {
+        if (password.Length < MinPasswordLength)
+            throw new ArgumentException($"Password must be at least {MinPasswordLength} characters.");
+    }
+
     private static void ValidateRole(string role)
     {
         if (role != Roles.Manager && role != Roles.Volunteer)
@@ -93,6 +108,7 @@ public class Volunteer : Entity, IAggregateRoot
 
     private void SetCredentials(bool canLogin, string? password, string? preferredLanguage)
     {
+        if (canLogin && !string.IsNullOrWhiteSpace(password)) ValidatePassword(password);
         CanLogin = canLogin;
         PreferredLanguage = canLogin ? preferredLanguage : null;
         PasswordHash = canLogin && !string.IsNullOrWhiteSpace(password)

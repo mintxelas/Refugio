@@ -29,6 +29,21 @@ public abstract class ShelterServiceBase(IUnitOfWork unitOfWork)
         return true;
     }
 
+    /// <summary>
+    /// Restores a soft-deleted child entity. Refuses (409) while its parent is deleted, so a
+    /// restored child never hangs off a deleted parent.
+    /// </summary>
+    protected async Task<bool> RestoreChildAsync<T>(Func<Task<T?>> loadDeleted, Func<T, Task<bool>> parentAlive) where T : Entity
+    {
+        var entity = await loadDeleted();
+        if (entity is null) return false;
+        if (!await parentAlive(entity))
+            throw new DomainRuleViolation($"{typeof(T).Name} {entity.Id} cannot be restored while its parent is deleted.");
+        entity.Restore();
+        await unitOfWork.SaveChangesAsync();
+        return true;
+    }
+
     protected async Task<bool> PurgeAsync<T>(Func<Task<T?>> loadDeleted, Action<T> removePermanently) where T : Entity
     {
         var entity = await loadDeleted();

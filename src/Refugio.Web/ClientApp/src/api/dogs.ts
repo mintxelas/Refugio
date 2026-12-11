@@ -1,4 +1,4 @@
-import { api, postAction, upload, qs } from './client';
+import { api, upload, qs } from './client';
 import type {
   DogDto, MedicalRecordDto, MedicationDto, DogPhotoDto, Page, DogStatus,
 } from '../types';
@@ -20,7 +20,7 @@ export const dogsApi = {
 
   update: (id: number, body: {
     name: string; breed: string; ageMonths: number; gender: string; status: DogStatus;
-    weightKg: number; photoUrl?: string | null; traits?: string | null; notes?: string | null;
+    weightKg: number; traits?: string | null; notes?: string | null;
     arrivalDate: string;
   }) => api.put<DogDto>(`/api/dogs/${id}`, body),
 
@@ -31,9 +31,9 @@ export const dogsApi = {
   uploadPhotos: (dogId: number, form: FormData) =>
     upload<{ urls: string[] }>(`/api/dogs/${dogId}/photos/upload`, form),
   setDefaultPhoto: (photoId: number) =>
-    postAction(`/api/dogs/photos/${photoId}/default`),
+    api.post<void>(`/api/dogs/photos/${photoId}/default`),
   deletePhoto: (photoId: number) =>
-    postAction(`/api/dogs/photos/${photoId}/delete`),
+    api.post<void>(`/api/dogs/photos/${photoId}/delete`),
 
   // Medical records
   getMedicalRecords: (dogId: number) =>
@@ -62,14 +62,14 @@ export const dogsApi = {
 
   // Deleted (admin)
   getDeleted: () => api.get<DogDto[]>('/api/dogs/deleted'),
-  restore: (id: number) => postAction(`/api/dogs/${id}/restore`),
-  purge: (id: number) => postAction(`/api/dogs/${id}/purge`),
+  restore: (id: number) => api.post<void>(`/api/dogs/${id}/restore`),
+  purge: (id: number) => api.post<void>(`/api/dogs/${id}/purge`),
 
   getDeletedMedicalRecords: () => api.get<MedicalRecordDto[]>('/api/medical/deleted'),
-  restoreMedicalRecord: (id: number) => postAction(`/api/medical/${id}/restore`),
-  purgeMedicalRecord: (id: number) => postAction(`/api/medical/${id}/purge`),
+  restoreMedicalRecord: (id: number) => api.post<void>(`/api/medical/${id}/restore`),
+  purgeMedicalRecord: (id: number) => api.post<void>(`/api/medical/${id}/purge`),
 
   getDeletedMedications: () => api.get<MedicationDto[]>('/api/medications/deleted'),
-  restoreMedication: (id: number) => postAction(`/api/medications/${id}/restore`),
-  purgeMedication: (id: number) => postAction(`/api/medications/${id}/purge`),
+  restoreMedication: (id: number) => api.post<void>(`/api/medications/${id}/restore`),
+  purgeMedication: (id: number) => api.post<void>(`/api/medications/${id}/purge`),
 };

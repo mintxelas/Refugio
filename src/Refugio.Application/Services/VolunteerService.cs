@@ -42,6 +42,7 @@ public class VolunteerService(IVolunteerRepository volunteers, IUnitOfWork unitO
         var volunteer = Volunteer.Register(
             request.Name, request.Email, request.Phone, request.Role, request.Notes,
             request.CanLogin, request.Password, request.PreferredLanguage);
+        await EnsureEmailFreeAsync(volunteer);
         volunteers.Add(volunteer);
         await UnitOfWork.SaveChangesAsync();
         return volunteer.ToDto();
@@ -51,18 +52,44 @@ public class VolunteerService(IVolunteerRepository volunteers, IUnitOfWork unitO
     {
         var volunteer = await volunteers.GetAsync(request.Id);
         if (volunteer is null) return null;
+        var wasActiveManager = volunteer.IsActiveManager();
         volunteer.Update(
             request.Name, request.Email, request.Phone, request.Role, request.Notes,
             request.Status, request.CanLogin, request.NewPassword, request.PreferredLanguage);
+        await EnsureEmailFreeAsync(volunteer);
+        await EnsureAManagerRemainsAsync(volunteer, wasActiveManager);
         await UnitOfWork.SaveChangesAsync();
         return volunteer.ToDto();
+    }
+
+    /// <summary>
+    /// Cross-aggregate invariant: the shelter keeps at least one active manager, so a change
+    /// that turns the last one into a non-manager (role, status, login or deletion) is refused.
+    /// </summary>
+    private async Task EnsureAManagerRemainsAsync(Volunteer volunteer, bool wasActiveManager)
+    {
+        if (wasActiveManager && !volunteer.IsActiveManager()) await EnsureAnotherActiveManagerAsync(volunteer.Id);
+    }
+
+    private async Task EnsureAnotherActiveManagerAsync(int volunteerId)
+    {
+        if (!await volunteers.OtherActiveManagerExistsAsync(volunteerId))
+            throw new DomainRuleViolation("The shelter needs at least one active manager.");
+    }
+
+    private async Task EnsureEmailFreeAsync(Volunteer volunteer)
+    {
+        if (await volunteers.EmailTakenAsync(volunteer.Email, volunteer.Id))
+            throw new DomainRuleViolation($"The email {volunteer.Email} is already used by another volunteer.");
     }
 
     public async Task<VolunteerDto?> ChangeStatusAsync(int id, VolunteerStatus status)
     {
         var volunteer = await volunteers.GetAsync(id);
         if (volunteer is null) return null;
+        var wasActiveManager = volunteer.IsActiveManager();
         volunteer.ChangeStatus(status);
+        await EnsureAManagerRemainsAsync(volunteer, wasActiveManager);
         await UnitOfWork.SaveChangesAsync();
         return volunteer.ToDto();
     }
@@ -96,7 +123,15 @@ public class VolunteerService(IVolunteerRepository volunteers, IUnitOfWork unitO
         return true;
     }
 
-    public Task<bool> DeleteAsync(int id) => SoftDeleteAsync(() => volunteers.GetAsync(id), volunteers.Remove);
+    public async Task<bool> DeleteAsync(int id)
+    {
+        var volunteer = await volunteers.GetAsync(id);
+        if (volunteer is null) return false;
+        if (volunteer.IsActiveManager()) await EnsureAnotherActiveManagerAsync(id);
+        volunteers.Remove(volunteer);
+        await UnitOfWork.SaveChangesAsync();
+        return true;
+    }
     public Task<bool> RestoreAsync(int id) => RestoreAsync(() => volunteers.GetDeletedByIdAsync(id));
     public Task<bool> PurgeAsync(int id) => PurgeAsync(() => volunteers.GetDeletedByIdAsync(id), volunteers.RemovePermanently);
 

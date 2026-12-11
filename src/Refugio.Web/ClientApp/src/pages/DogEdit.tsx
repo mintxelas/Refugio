@@ -4,6 +4,8 @@ import { dogsApi } from '../api/dogs';
 import { useAuth } from '../auth/AuthContext';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { ErrorMessage } from '../components/ErrorMessage';
+import { actionErrorMessage } from '../api/errors';
+import { ApiError } from '../api/client';
 import type { DogDto, DogPhotoDto, DogStatus } from '../types';
 import { DOG_STATUS_LABELS } from '../labels';
 
@@ -92,20 +94,34 @@ export function DogEdit() {
   };
 
   const setDefault = async (photoId: number) => {
-    await dogsApi.setDefaultPhoto(photoId);
-    setPhotos(ps => ps.map(p => ({ ...p, isDefault: p.id === photoId })));
+    try {
+      await dogsApi.setDefaultPhoto(photoId);
+      setPhotos(ps => ps.map(p => ({ ...p, isDefault: p.id === photoId })));
+    } catch (e) {
+      setErrors([actionErrorMessage(e)]);
+    }
   };
 
   const deletePhoto = async (photoId: number) => {
     if (!confirm('¿Eliminar esta foto?')) return;
-    await dogsApi.deletePhoto(photoId);
-    setPhotos(ps => ps.filter(p => p.id !== photoId));
+    try {
+      await dogsApi.deletePhoto(photoId);
+      setPhotos(ps => ps.filter(p => p.id !== photoId));
+    } catch (e) {
+      setErrors([actionErrorMessage(e)]);
+    }
   };
 
   const handleDelete = async () => {
     if (!confirm(`¿Eliminar a ${dog?.name}? Puede deshacerse desde Admin.`)) return;
-    await dogsApi.delete(dogId);
-    navigate('/dogs');
+    try {
+      await dogsApi.delete(dogId);
+      navigate('/dogs');
+    } catch (e) {
+      setErrors([e instanceof ApiError && e.status === 409
+        ? 'No se puede eliminar: el perro tiene adopciones, historiales médicos o medicamentos. Elimínalos primero.'
+        : actionErrorMessage(e)]);
+    }
   };
 
   if (loading) return <LoadingSpinner />;

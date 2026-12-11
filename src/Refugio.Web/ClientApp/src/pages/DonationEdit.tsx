@@ -46,7 +46,7 @@ export function DonationEdit() {
     if (errs.length) { setErrors(errs); return; }
     setSaving(true);
     try {
-      const body = { donorName: form.donorName.trim(), amount: parseFloat(form.amount), category: form.category, notes: form.notes.trim() || null, taxId: form.taxId.trim() || null };
+      const body = { donorName: form.donorName.trim(), amount: parseFloat(form.amount), category: form.category, notes: form.notes.trim() || null, taxId: form.taxId.trim() || null, date: form.date };
       if (isNew) await financeApi.createDonation(body);
       else await financeApi.updateDonation(donationId, body);
       navigate('/funds?tab=donations');
@@ -79,6 +79,7 @@ export function DonationEdit() {
               </select>
             </div>
           </div>
+          <div><label className={LBL}>Fecha</label><input type="date" value={form.date} onChange={e => set('date', e.target.value)} className={INPUT} /></div>
           <div><label className={LBL}>NIF / CIF</label><input value={form.taxId} onChange={e => set('taxId', e.target.value)} className={INPUT} /></div>
           <div><label className={LBL}>Notas</label><textarea value={form.notes} onChange={e => set('notes', e.target.value)} rows={2} className={INPUT} /></div>
           <div className="flex gap-sm justify-end pt-sm">

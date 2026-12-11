@@ -28,6 +28,34 @@ public class ExpenseTaxLineTests
         Assert.Throws<ArgumentException>(() => ExpenseTaxLine.Create(1, 21m, 100m, 22m));
     }
 
+    // F16: the spec requires Base > 0, IVA >= 0 and Importe >= 0.
+    [Theory]
+    [InlineData(21, 0, 0)]
+    [InlineData(21, -100, -21)]
+    public void Create_NonPositiveBase_Throws(decimal iva, decimal baseAmount, decimal importe)
+        => Assert.Throws<ArgumentException>(() => ExpenseTaxLine.Create(1, iva, baseAmount, importe));
+
+    [Fact]
+    public void Create_NegativeIva_Throws()
+        => Assert.Throws<ArgumentException>(() => ExpenseTaxLine.Create(1, -21m, 100m, -21m));
+
+    // Importe >= 0 follows from Base > 0, IVA >= 0 and Importe matching IVA x Base.
+    [Fact]
+    public void Create_NegativeImporte_Throws()
+        => Assert.Throws<ArgumentException>(() => ExpenseTaxLine.Create(1, 0m, 100m, -0.01m));
+
+    // F15 (U2): half-up rounding (Spanish invoicing), the same rule as the SPA.
+    [Theory]
+    [InlineData(21, 0.50, 0.11)]
+    [InlineData(10, 0.35, 0.04)]
+    [InlineData(10, 0.25, 0.03)]
+    public void Create_HalfCent_RoundsHalfUp(decimal iva, decimal baseAmount, decimal importe)
+        => Assert.Equal(importe, ExpenseTaxLine.Create(1, iva, baseAmount, importe).Importe);
+
+    [Fact]
+    public void Create_HalfCent_RejectsBankersRounding()
+        => Assert.Throws<ArgumentException>(() => ExpenseTaxLine.Create(1, 21m, 0.50m, 0.10m));
+
     [Fact]
     public void Create_SmallRoundingCase_Succeeds()
     {

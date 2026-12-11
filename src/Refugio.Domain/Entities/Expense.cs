@@ -34,8 +34,9 @@ public class Expense : Entity, IAggregateRoot
     }
 
     public void Update(string description, decimal amount, ExpenseCategory category, string? notes,
-        IEnumerable<(decimal IvaPercent, decimal Base, decimal Importe)> taxLines)
+        IEnumerable<(decimal IvaPercent, decimal Base, decimal Importe)> taxLines, DateTime? date = null)
     {
+        if (date is not null) Date = date.Value;
         Description = description;
         Amount = new Money(amount);
         Category = category;

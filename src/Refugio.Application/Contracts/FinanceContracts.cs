@@ -22,11 +22,11 @@ public record GoalDto(
 
 public record TaxLineRequest(decimal IvaPercent, decimal Base, decimal Importe);
 
-public record CreateDonationRequest(string DonorName, decimal Amount, DonationCategory Category, string? Notes, string? TaxId = null);
-public record UpdateDonationRequest(int Id, string DonorName, decimal Amount, DonationCategory Category, string? Notes, string? TaxId = null);
+public record CreateDonationRequest(string DonorName, decimal Amount, DonationCategory Category, string? Notes, string? TaxId = null, DateTime? Date = null);
+public record UpdateDonationRequest(int Id, string DonorName, decimal Amount, DonationCategory Category, string? Notes, string? TaxId = null, DateTime? Date = null);
 
-public record CreateExpenseRequest(string Description, decimal Amount, ExpenseCategory Category, string? Notes, List<TaxLineRequest>? TaxLines = null);
-public record UpdateExpenseRequest(int Id, string Description, decimal Amount, ExpenseCategory Category, string? Notes, List<TaxLineRequest>? TaxLines = null);
+public record CreateExpenseRequest(string Description, decimal Amount, ExpenseCategory Category, string? Notes, List<TaxLineRequest>? TaxLines = null, DateTime? Date = null);
+public record UpdateExpenseRequest(int Id, string Description, decimal Amount, ExpenseCategory Category, string? Notes, List<TaxLineRequest>? TaxLines = null, DateTime? Date = null);
 
 public record CreateGoalRequest(string Title, string? Description, decimal TargetAmount, decimal CurrentAmount, DateTime? Deadline);
 public record UpdateGoalRequest(int Id, string Title, string? Description, decimal TargetAmount, decimal CurrentAmount, DateTime? Deadline);

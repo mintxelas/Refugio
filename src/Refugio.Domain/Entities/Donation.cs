@@ -26,8 +26,9 @@ public class Donation : Entity, IAggregateRoot
         TaxId = taxId
     };
 
-    public void Update(string donorName, decimal amount, DonationCategory category, string? notes, string? taxId)
+    public void Update(string donorName, decimal amount, DonationCategory category, string? notes, string? taxId, DateTime? date = null)
     {
+        if (date is not null) Date = date.Value;
         DonorName = donorName;
         Amount = new Money(amount);
         Category = category;

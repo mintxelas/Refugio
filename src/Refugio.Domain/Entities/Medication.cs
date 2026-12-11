@@ -18,20 +18,25 @@ public class Medication : Entity, IHasDogId
 
     public static Medication Create(
         int dogId, string name, string dosage, string frequency,
-        DateTime startDate, DateTime? endDate) => new()
+        DateTime startDate, DateTime? endDate)
     {
-        DogId = dogId,
-        Name = name,
-        Dosage = dosage,
-        Frequency = frequency,
-        StartDate = startDate,
-        EndDate = endDate
-    };
+        DateRange.EnsureOrdered(startDate, endDate, "Medication");
+        return new Medication
+        {
+            DogId = dogId,
+            Name = name,
+            Dosage = dosage,
+            Frequency = frequency,
+            StartDate = startDate,
+            EndDate = endDate
+        };
+    }
 
     public void Update(
         string name, string dosage, string frequency,
         DateTime startDate, DateTime? endDate, bool isActive)
     {
+        DateRange.EnsureOrdered(startDate, endDate, "Medication");
         Name = name;
         Dosage = dosage;
         Frequency = frequency;

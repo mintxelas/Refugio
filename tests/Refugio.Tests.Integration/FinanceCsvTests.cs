@@ -20,11 +20,10 @@ public class FinanceCsvTests : IClassFixture<ShelterWebFactory>
     // ── Donations ──────────────────────────────────────────────────────────
 
     [Fact]
-    public async Task ExportDonations_Unauthenticated_RedirectsToLogin()
+    public async Task ExportDonations_Unauthenticated_Answers401()
     {
         var response = await AnonClient().GetAsync("/api/export/donations");
-        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
-        Assert.Contains("login", response.Headers.Location?.OriginalString ?? "");
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]
@@ -65,11 +64,10 @@ public class FinanceCsvTests : IClassFixture<ShelterWebFactory>
     // ── Expenses ───────────────────────────────────────────────────────────
 
     [Fact]
-    public async Task ExportExpenses_Unauthenticated_RedirectsToLogin()
+    public async Task ExportExpenses_Unauthenticated_Answers401()
     {
         var response = await AnonClient().GetAsync("/api/export/expenses");
-        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
-        Assert.Contains("login", response.Headers.Location?.OriginalString ?? "");
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]
@@ -111,11 +109,10 @@ public class FinanceCsvTests : IClassFixture<ShelterWebFactory>
     // ── Adoptions ──────────────────────────────────────────────────────────
 
     [Fact]
-    public async Task ExportAdoptions_Unauthenticated_RedirectsToLogin()
+    public async Task ExportAdoptions_Unauthenticated_Answers401()
     {
         var response = await AnonClient().GetAsync("/api/export/adoptions");
-        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
-        Assert.Contains("login", response.Headers.Location?.OriginalString ?? "");
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]

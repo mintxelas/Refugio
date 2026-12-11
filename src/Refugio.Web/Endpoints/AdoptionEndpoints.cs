@@ -45,13 +45,13 @@ public static class AdoptionEndpoints
         {
             var adoption = await actors.Get<AdoptionActor>().AskFor<AdoptionDto>(request with { Id = id }, ct);
             return adoption is null ? Results.NotFound() : Results.Ok(adoption);
-        });
+        }).RequireAuthorization("Manager");
 
         api.MapPut("/adoptions/{id:int}/status", async (int id, UpdateAdoptionStatusRequest request, IActorRegistry actors, CancellationToken ct) =>
         {
             var adoption = await actors.Get<AdoptionActor>().AskFor<AdoptionDto>(request with { Id = id }, ct);
             return adoption is null ? Results.NotFound() : Results.Ok(adoption);
-        });
+        }).RequireAuthorization("Manager");
 
         api.MapDelete("/adoptions/{id:int}", async (int id, IActorRegistry actors, CancellationToken ct) =>
             await actors.Get<AdoptionActor>().AskRequired<bool>(new DeleteAdoption(id), ct)
@@ -65,29 +65,27 @@ public static class AdoptionEndpoints
         }).RequireAuthorization("Manager");
 
         api.MapPost("/adoptions/{id:int}/restore", async (int id, IActorRegistry actors, CancellationToken ct) =>
-        {
-            await actors.Get<AdoptionActor>().AskRequired<bool>(new RestoreAdoption(id), ct);
-            return Results.Redirect("/admin/deleted?tab=adoptions");
-        }).RequireAuthorization("Manager");
+            await actors.Get<AdoptionActor>().AskRequired<bool>(new RestoreAdoption(id), ct)
+                ? Results.NoContent() : Results.NotFound())
+            .RequireAuthorization("Manager");
 
         api.MapPost("/adoptions/{id:int}/purge", async (int id, IActorRegistry actors, CancellationToken ct) =>
-        {
-            await actors.Get<AdoptionActor>().AskRequired<bool>(new PurgeAdoption(id), ct);
-            return Results.Redirect("/admin/deleted?tab=adoptions");
-        }).RequireAuthorization("Manager");
+            await actors.Get<AdoptionActor>().AskRequired<bool>(new PurgeAdoption(id), ct)
+                ? Results.NoContent() : Results.NotFound())
+            .RequireAuthorization("Manager");
 
         api.MapPost("/adoptions/{id:int}/advance", async (int id, IActorRegistry actors, CancellationToken ct) =>
         {
             await actors.Get<AdoptionActor>().AskFor<AdoptionDto>(new AdvanceAdoption(id), ct);
             return Results.Redirect("/adoptions");
-        }).RequireAuthorization();
+        }).RequireAuthorization("Manager");
 
         api.MapPost("/adoptions/{id:int}/reject", async (int id, IActorRegistry actors, CancellationToken ct) =>
         {
             await actors.Get<AdoptionActor>().AskFor<AdoptionDto>(
                 new UpdateAdoptionStatusRequest(id, AdoptionStatus.Rejected, null), ct);
             return Results.Redirect("/adoptions");
-        }).RequireAuthorization();
+        }).RequireAuthorization("Manager");
 
         // Adoption photo gallery
         api.MapGet("/adoptions/{id:int}/photos", async (int id, IActorRegistry actors, CancellationToken ct) =>
@@ -95,6 +93,7 @@ public static class AdoptionEndpoints
 
         api.MapPost("/adoptions/{id:int}/photos", async (int id, HttpContext ctx, IActorRegistry actors, IWebHostEnvironment env, CancellationToken ct) =>
         {
+            if (await actors.Get<AdoptionActor>().AskFor<AdoptionDto>(new GetAdoption(id), ct) is null) return Results.NotFound();
             var dir = Path.Combine(env.WebRootPath, "photos", "adoption", id.ToString());
             var urls = await PhotoFiles.SaveGalleryUploads(ctx.Request.Form.Files, dir, $"/photos/adoption/{id}");
             foreach (var url in urls)
@@ -104,6 +103,7 @@ public static class AdoptionEndpoints
 
         api.MapPost("/adoptions/{id:int}/photos/upload", async (int id, HttpContext ctx, IActorRegistry actors, IWebHostEnvironment env, CancellationToken ct) =>
         {
+            if (await actors.Get<AdoptionActor>().AskFor<AdoptionDto>(new GetAdoption(id), ct) is null) return Results.NotFound();
             var dir = Path.Combine(env.WebRootPath, "photos", "adoption", id.ToString());
             var urls = await PhotoFiles.SaveGalleryUploads(ctx.Request.Form.Files, dir, $"/photos/adoption/{id}");
             foreach (var url in urls)
@@ -116,9 +116,10 @@ public static class AdoptionEndpoints
         api.MapPost("/adoptions/photos/{photoId:int}/delete", async (int photoId, IActorRegistry actors, IWebHostEnvironment env, CancellationToken ct) =>
         {
             var url = await actors.Get<AdoptionActor>().AskFor<string>(new RemoveAdoptionPhoto(photoId), ct);
+            if (url is null) return Results.NotFound();
             PhotoFiles.DeleteByUrl(env, url);
             return Results.NoContent();
-        }).RequireAuthorization();
+        }).RequireAuthorization("Manager");
 
         // Reports (sourced from adoption data) — CQRS read models stay direct.
         api.MapGet("/reports/adoption-conversion", async (int? year, IAdoptionQueries reports) =>

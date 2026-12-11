@@ -43,6 +43,7 @@ public class ShelterDbContext(DbContextOptions<ShelterDbContext> options) : DbCo
         mb.Entity<Donation>().Property(d => d.Category).HasConversion<string>();
         mb.Entity<Expense>().Property(e => e.Category).HasConversion<string>();
         mb.Entity<Volunteer>().Property(v => v.Status).HasConversion<string>();
+        mb.Entity<Volunteer>().HasIndex(v => v.Email).IsUnique();
         mb.Entity<ShelterTask>().HasOne(t => t.AssignedVolunteer).WithMany().HasForeignKey(t => t.AssignedVolunteerId).OnDelete(DeleteBehavior.SetNull);
         mb.Entity<DogPhoto>().HasOne(p => p.Dog).WithMany(d => d.Photos).HasForeignKey(p => p.DogId).OnDelete(DeleteBehavior.Cascade);
         mb.Entity<ExpensePhoto>().HasOne(p => p.Expense).WithMany(e => e.Photos).HasForeignKey(p => p.ExpenseId).OnDelete(DeleteBehavior.Cascade);
@@ -62,7 +63,6 @@ public class ShelterDbContext(DbContextOptions<ShelterDbContext> options) : DbCo
         mb.Entity<Donation>().HasQueryFilter(e => e.DeletedAt == null);
         mb.Entity<Expense>().HasQueryFilter(e => e.DeletedAt == null);
         mb.Entity<ExpensePhoto>().HasQueryFilter(e => e.DeletedAt == null);
-        mb.Entity<ExpenseTaxLine>().HasQueryFilter(e => e.DeletedAt == null);
         mb.Entity<ShelterTask>().HasQueryFilter(e => e.DeletedAt == null);
         mb.Entity<Volunteer>().HasQueryFilter(e => e.DeletedAt == null);
         mb.Entity<ShelterEvent>().HasQueryFilter(e => e.DeletedAt == null);

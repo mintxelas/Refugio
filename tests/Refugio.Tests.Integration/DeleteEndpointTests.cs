@@ -103,65 +103,59 @@ public class DeleteEndpointTests : IClassFixture<ShelterWebFactory>
         return JsonDocument.Parse(await r.Content.ReadAsStringAsync()).RootElement.GetProperty("id").GetInt32();
     }
 
-    // ── Anonymous → redirect to login ──────────────────────────
+    // ── Anonymous → 401 ──────────────────────────
 
     [Fact]
-    public async Task DeleteDonation_Anonymous_RedirectsToLogin()
+    public async Task DeleteDonation_Anonymous_Answers401()
     {
         var id = await CreateDonationAsync("AnonDelDonor");
         var response = await AnonClient().PostAsync($"/api/donations/{id}/delete", new StringContent(""));
-        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
-        Assert.Contains("login", response.Headers.Location?.OriginalString ?? "");
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]
-    public async Task DeleteExpense_Anonymous_RedirectsToLogin()
+    public async Task DeleteExpense_Anonymous_Answers401()
     {
         var id = await CreateExpenseAsync("AnonDelExpense");
         var response = await AnonClient().PostAsync($"/api/expenses/{id}/delete", new StringContent(""));
-        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
-        Assert.Contains("login", response.Headers.Location?.OriginalString ?? "");
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]
-    public async Task DeleteEvent_Anonymous_RedirectsToLogin()
+    public async Task DeleteEvent_Anonymous_Answers401()
     {
         var id = await CreateEventAsync("AnonDelEvent");
         var response = await AnonClient().PostAsync($"/api/events/{id}/delete", new StringContent(""));
-        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
-        Assert.Contains("login", response.Headers.Location?.OriginalString ?? "");
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     // ── Volunteer role (authenticated, not Manager) → AccessDenied ──
 
     [Fact]
-    public async Task DeleteDonation_AsVolunteerRole_RedirectsToAccessDenied()
+    public async Task DeleteDonation_AsVolunteerRole_Answers403()
     {
         var id = await CreateDonationAsync("VolDelDonor");
         var vol = await VolunteerRoleClientAsync("donation");
         var response = await vol.PostAsync($"/api/donations/{id}/delete", new StringContent(""));
-        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
-        Assert.Equal("/", response.Headers.Location?.AbsolutePath);
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
     [Fact]
-    public async Task DeleteExpense_AsVolunteerRole_RedirectsToAccessDenied()
+    public async Task DeleteExpense_AsVolunteerRole_Answers403()
     {
         var id = await CreateExpenseAsync("VolDelExpense");
         var vol = await VolunteerRoleClientAsync("expense");
         var response = await vol.PostAsync($"/api/expenses/{id}/delete", new StringContent(""));
-        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
-        Assert.Equal("/", response.Headers.Location?.AbsolutePath);
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
     [Fact]
-    public async Task DeleteEvent_AsVolunteerRole_RedirectsToAccessDenied()
+    public async Task DeleteEvent_AsVolunteerRole_Answers403()
     {
         var id = await CreateEventAsync("VolDelEvent");
         var vol = await VolunteerRoleClientAsync("event");
         var response = await vol.PostAsync($"/api/events/{id}/delete", new StringContent(""));
-        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
-        Assert.Equal("/", response.Headers.Location?.AbsolutePath);
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
     // ── Manager → redirect to listing + entity soft-deleted ────
@@ -211,24 +205,22 @@ public class DeleteEndpointTests : IClassFixture<ShelterWebFactory>
     // ── Medical records / medications (Health + DogDetail forms) ──
 
     [Fact]
-    public async Task DeleteMedicalRecord_Anonymous_RedirectsToLogin()
+    public async Task DeleteMedicalRecord_Anonymous_Answers401()
     {
         var dogId = await CreateDogAsync("AnonMedDog");
         var medId = await CreateMedicalRecordAsync(dogId);
         var response = await AnonClient().PostAsync($"/api/medical/{medId}/delete", new StringContent(""));
-        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
-        Assert.Contains("login", response.Headers.Location?.OriginalString ?? "");
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]
-    public async Task DeleteMedication_AsVolunteerRole_RedirectsToAccessDenied()
+    public async Task DeleteMedication_AsVolunteerRole_Answers403()
     {
         var dogId = await CreateDogAsync("VolMedDog");
         var medId = await CreateMedicationAsync(dogId);
         var vol = await VolunteerRoleClientAsync("medication");
         var response = await vol.PostAsync($"/api/medications/{medId}/delete", new StringContent(""));
-        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
-        Assert.Equal("/", response.Headers.Location?.AbsolutePath);
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
     [Fact]

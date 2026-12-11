@@ -117,14 +117,13 @@ public class AdoptionApiTests : IClassFixture<ShelterWebFactory>, IAsyncLifetime
     }
 
     [Fact]
-    public async Task AdvanceAdoption_Unauthenticated_RedirectsToLogin()
+    public async Task AdvanceAdoption_Unauthenticated_Answers401()
     {
         var dogId = await CreateDogAsync("AdvanceUnauthDog");
         var id = await CreateAdoptionAsync(dogId);
         var anonClient = _factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
         var response = await anonClient.PostAsync($"/api/adoptions/{id}/advance", new StringContent(""));
-        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
-        Assert.Contains("login", response.Headers.Location?.OriginalString ?? "");
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]

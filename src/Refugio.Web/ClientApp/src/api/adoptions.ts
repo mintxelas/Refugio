@@ -1,4 +1,4 @@
-import { api, postAction, qs } from './client';
+import { api, qs } from './client';
 import type { AdoptionDto, Page, AdoptionStatus, AdoptionType, FeePaymentMethod } from '../types';
 
 export const adoptionsApi = {
@@ -32,6 +32,6 @@ export const adoptionsApi = {
   delete: (id: number) => api.del(`/api/adoptions/${id}`),
 
   getDeleted: () => api.get<AdoptionDto[]>('/api/adoptions/deleted'),
-  restore: (id: number) => postAction(`/api/adoptions/${id}/restore`),
-  purge: (id: number) => postAction(`/api/adoptions/${id}/purge`),
+  restore: (id: number) => api.post<void>(`/api/adoptions/${id}/restore`),
+  purge: (id: number) => api.post<void>(`/api/adoptions/${id}/purge`),
 };

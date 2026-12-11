@@ -1,5 +1,24 @@
-import { describe, it, expect } from 'vitest';
-import { qs } from './client';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { qs, api, ApiError } from './client';
+
+function stubFetch(status: number, body = '') {
+  vi.stubGlobal('fetch', vi.fn(async (url: string) =>
+    url === '/api/antiforgery/token' ? new Response('token') : new Response(body || null, { status })));
+}
+
+describe('api errors', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('rejects a 403 with a forbidden ApiError', async () => {
+    stubFetch(403);
+    await expect(api.post('/api/dogs/1/restore')).rejects.toEqual(new ApiError(403, 'forbidden'));
+  });
+
+  it('rejects a 401 with an unauthorized ApiError', async () => {
+    stubFetch(401);
+    await expect(api.get('/api/volunteers')).rejects.toEqual(new ApiError(401, 'unauthorized'));
+  });
+});
 
 describe('qs', () => {
   it('builds a query string from defined values', () => {

@@ -82,16 +82,14 @@ public static class VolunteerEndpoints
         }).RequireAuthorization("Manager");
 
         api.MapPost("/volunteers/{id:int}/restore", async (int id, IActorRegistry actors, CancellationToken ct) =>
-        {
-            await actors.Get<VolunteerActor>().AskRequired<bool>(new RestoreVolunteer(id), ct);
-            return Results.Redirect("/admin/deleted?tab=volunteers");
-        }).RequireAuthorization("Manager");
+            await actors.Get<VolunteerActor>().AskRequired<bool>(new RestoreVolunteer(id), ct)
+                ? Results.NoContent() : Results.NotFound())
+            .RequireAuthorization("Manager");
 
         api.MapPost("/volunteers/{id:int}/purge", async (int id, IActorRegistry actors, CancellationToken ct) =>
-        {
-            await actors.Get<VolunteerActor>().AskRequired<bool>(new PurgeVolunteer(id), ct);
-            return Results.Redirect("/admin/deleted?tab=volunteers");
-        }).RequireAuthorization("Manager");
+            await actors.Get<VolunteerActor>().AskRequired<bool>(new PurgeVolunteer(id), ct)
+                ? Results.NoContent() : Results.NotFound())
+            .RequireAuthorization("Manager");
 
         api.MapPost("/volunteers/{id:int}/photo", async (int id, HttpContext ctx, IActorRegistry actors, IWebHostEnvironment env, CancellationToken ct) =>
         {

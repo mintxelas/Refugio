@@ -31,7 +31,7 @@ public interface IAdoptionService
 /// Use cases for the adoption pipeline. Status changes go through the aggregate's
 /// ChangeStatus, which raises AdoptionStatusChanged → applicant email after save.
 /// </summary>
-public class AdoptionService(IAdoptionRepository adoptions, IUnitOfWork unitOfWork)
+public class AdoptionService(IAdoptionRepository adoptions, IDogRepository dogs, IUnitOfWork unitOfWork)
     : ShelterServiceBase(unitOfWork), IAdoptionService
 {
     public async Task<List<AdoptionDto>> GetAdoptionsAsync(AdoptionStatus? status = null)
@@ -45,6 +45,8 @@ public class AdoptionService(IAdoptionRepository adoptions, IUnitOfWork unitOfWo
 
     public async Task<AdoptionDto> SubmitAsync(CreateAdoptionRequest request)
     {
+        if (!await dogs.ExistsAsync(request.DogId))
+            throw new ArgumentException($"Dog {request.DogId} does not exist or was deleted.");
         var adoption = Adoption.Submit(
             request.DogId, request.ApplicantName, request.ApplicantEmail, request.ApplicantPhone,
             request.Type, request.Notes,
@@ -89,7 +91,9 @@ public class AdoptionService(IAdoptionRepository adoptions, IUnitOfWork unitOfWo
     }
 
     public Task<bool> DeleteAsync(int id) => SoftDeleteAsync(() => adoptions.GetAsync(id), adoptions.Remove);
-    public Task<bool> RestoreAsync(int id) => RestoreAsync(() => adoptions.GetDeletedByIdAsync(id));
+    /// <summary>Same parent-dog liveness rule as medical records and medications.</summary>
+    public Task<bool> RestoreAsync(int id)
+        => RestoreChildAsync(() => adoptions.GetDeletedByIdAsync(id), a => dogs.ExistsAsync(a.DogId));
     public Task<bool> PurgeAsync(int id) => PurgeAsync(() => adoptions.GetDeletedByIdAsync(id), adoptions.RemovePermanently);
 
     public async Task<List<AdoptionDto>> GetDeletedAsync()

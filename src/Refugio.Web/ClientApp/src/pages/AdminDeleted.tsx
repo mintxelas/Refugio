@@ -5,6 +5,8 @@ import { adoptionsApi } from '../api/adoptions';
 import { financeApi } from '../api/finance';
 import { volunteersApi } from '../api/volunteers';
 import { LoadingSpinner } from '../components/LoadingSpinner';
+import { ErrorMessage } from '../components/ErrorMessage';
+import { actionErrorMessage } from '../api/errors';
 import type {
   DogDto, MedicalRecordDto, MedicationDto, AdoptionDto,
   DonationDto, ExpenseDto, GoalDto, VolunteerDto,
@@ -58,30 +60,44 @@ export function AdminDeleted() {
     setSearchParams(p, { replace: true });
   };
 
-  // Generic action handlers
-  const restoreDog = async (id: number) => { await dogsApi.restore(id); setDogs(ds => ds.filter(d => d.id !== id)); };
-  const purgeDog = async (id: number) => { if (!confirm('¿Eliminar permanentemente?')) return; await dogsApi.purge(id); setDogs(ds => ds.filter(d => d.id !== id)); };
+  const [error, setError] = useState<string | null>(null);
 
-  const restoreMedical = async (id: number) => { await dogsApi.restoreMedicalRecord(id); setMedical(ms => ms.filter(m => m.id !== id)); };
-  const purgeMedical = async (id: number) => { if (!confirm('¿Eliminar permanentemente?')) return; await dogsApi.purgeMedicalRecord(id); setMedical(ms => ms.filter(m => m.id !== id)); };
+  // Runs a restore or purge; drops the row only when the server accepted the action.
+  const run = async (action: () => Promise<void>, dropRow: () => void) => {
+    setError(null);
+    try {
+      await action();
+      dropRow();
+    } catch (e) {
+      setError(actionErrorMessage(e));
+    }
+  };
+  const confirmPurge = () => confirm('¿Eliminar permanentemente?');
+  const without = <T extends { id: number }>(id: number) => (items: T[]) => items.filter(i => i.id !== id);
 
-  const restoreMedication = async (id: number) => { await dogsApi.restoreMedication(id); setMedications(ms => ms.filter(m => m.id !== id)); };
-  const purgeMedication = async (id: number) => { if (!confirm('¿Eliminar permanentemente?')) return; await dogsApi.purgeMedication(id); setMedications(ms => ms.filter(m => m.id !== id)); };
+  const restoreDog = (id: number) => run(() => dogsApi.restore(id), () => setDogs(without(id)));
+  const purgeDog = (id: number) => confirmPurge() && run(() => dogsApi.purge(id), () => setDogs(without(id)));
 
-  const restoreAdoption = async (id: number) => { await adoptionsApi.restore(id); setAdoptions(as => as.filter(a => a.id !== id)); };
-  const purgeAdoption = async (id: number) => { if (!confirm('¿Eliminar permanentemente?')) return; await adoptionsApi.purge(id); setAdoptions(as => as.filter(a => a.id !== id)); };
+  const restoreMedical = (id: number) => run(() => dogsApi.restoreMedicalRecord(id), () => setMedical(without(id)));
+  const purgeMedical = (id: number) => confirmPurge() && run(() => dogsApi.purgeMedicalRecord(id), () => setMedical(without(id)));
 
-  const restoreDonation = async (id: number) => { await financeApi.restoreDonation(id); setDonations(ds => ds.filter(d => d.id !== id)); };
-  const purgeDonation = async (id: number) => { if (!confirm('¿Eliminar permanentemente?')) return; await financeApi.purgeDonation(id); setDonations(ds => ds.filter(d => d.id !== id)); };
+  const restoreMedication = (id: number) => run(() => dogsApi.restoreMedication(id), () => setMedications(without(id)));
+  const purgeMedication = (id: number) => confirmPurge() && run(() => dogsApi.purgeMedication(id), () => setMedications(without(id)));
 
-  const restoreExpense = async (id: number) => { await financeApi.restoreExpense(id); setExpenses(es => es.filter(e => e.id !== id)); };
-  const purgeExpense = async (id: number) => { if (!confirm('¿Eliminar permanentemente?')) return; await financeApi.purgeExpense(id); setExpenses(es => es.filter(e => e.id !== id)); };
+  const restoreAdoption = (id: number) => run(() => adoptionsApi.restore(id), () => setAdoptions(without(id)));
+  const purgeAdoption = (id: number) => confirmPurge() && run(() => adoptionsApi.purge(id), () => setAdoptions(without(id)));
 
-  const restoreGoal = async (id: number) => { await financeApi.restoreGoal(id); setGoals(gs => gs.filter(g => g.id !== id)); };
-  const purgeGoal = async (id: number) => { if (!confirm('¿Eliminar permanentemente?')) return; await financeApi.purgeGoal(id); setGoals(gs => gs.filter(g => g.id !== id)); };
+  const restoreDonation = (id: number) => run(() => financeApi.restoreDonation(id), () => setDonations(without(id)));
+  const purgeDonation = (id: number) => confirmPurge() && run(() => financeApi.purgeDonation(id), () => setDonations(without(id)));
 
-  const restoreVolunteer = async (id: number) => { await volunteersApi.restore(id); setVolunteers(vs => vs.filter(v => v.id !== id)); };
-  const purgeVolunteer = async (id: number) => { if (!confirm('¿Eliminar permanentemente?')) return; await volunteersApi.purge(id); setVolunteers(vs => vs.filter(v => v.id !== id)); };
+  const restoreExpense = (id: number) => run(() => financeApi.restoreExpense(id), () => setExpenses(without(id)));
+  const purgeExpense = (id: number) => confirmPurge() && run(() => financeApi.purgeExpense(id), () => setExpenses(without(id)));
+
+  const restoreGoal = (id: number) => run(() => financeApi.restoreGoal(id), () => setGoals(without(id)));
+  const purgeGoal = (id: number) => confirmPurge() && run(() => financeApi.purgeGoal(id), () => setGoals(without(id)));
+
+  const restoreVolunteer = (id: number) => run(() => volunteersApi.restore(id), () => setVolunteers(without(id)));
+  const purgeVolunteer = (id: number) => confirmPurge() && run(() => volunteersApi.purge(id), () => setVolunteers(without(id)));
 
   return (
     <section className="p-margin-desktop space-y-lg max-w-screen-xl mx-auto">
@@ -99,6 +115,8 @@ export function AdminDeleted() {
           </button>
         ))}
       </div>
+
+      {error && <div role="alert"><ErrorMessage message={error} /></div>}
 
       {loading ? <LoadingSpinner /> : (
         <div className="bg-surface-container-lowest rounded-xl shadow-soft border border-outline-variant/30 overflow-hidden">

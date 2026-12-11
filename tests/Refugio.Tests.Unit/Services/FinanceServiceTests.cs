@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Refugio.Application.Contracts;
 using Refugio.Application.Services;
 using Refugio.Domain.Entities;
@@ -193,6 +194,33 @@ public class FinanceServiceTests : ServiceTestBase
         Assert.Equal(999m, result.Amount);
     }
 
+    // F05: tax lines are parts of the Expense aggregate; an edit that replaces them leaves no extra rows.
+    [Fact]
+    public async Task UpdateExpense_ReplacingTaxLines_LeavesNoExtraRows()
+    {
+        var seeded = await SeedExpense("Lines", 121m, ExpenseCategory.Other);
+        var twoLines = new List<TaxLineRequest> { new(21m, 100m, 21m), new(10m, 50m, 5m) };
+
+        await Svc(s => s.UpdateExpenseAsync(
+            new UpdateExpenseRequest(seeded.Id, "Lines", 176m, ExpenseCategory.Other, null, twoLines)));
+
+        var rows = await SeedAsync(db => db.ExpenseTaxLines.IgnoreQueryFilters().Where(t => t.ExpenseId == seeded.Id).ToList());
+        Assert.Equal(2, rows.Count);
+    }
+
+    // F05: soft-deleting and restoring an expense keeps its tax lines.
+    [Fact]
+    public async Task DeleteThenRestoreExpense_KeepsTaxLines()
+    {
+        var seeded = await SeedExpense("Restore me", 121m, ExpenseCategory.Other);
+
+        Assert.True(await Svc(s => s.DeleteExpenseAsync(seeded.Id)));
+        Assert.True(await Svc(s => s.RestoreExpenseAsync(seeded.Id)));
+
+        var expense = await Svc(s => s.GetExpenseAsync(seeded.Id));
+        Assert.Single(expense!.TaxLines!);
+    }
+
     [Fact]
     public async Task UpdateExpense_ReturnsNull_WhenNotFound()
     {
@@ -314,7 +342,7 @@ public class FinanceServiceTests : ServiceTestBase
     [Fact]
     public async Task UpdateGoal_UpdatesAllFields_AndCanClearDeadline()
     {
-        var seeded = await SeedGoal("Old Title", 1000m, deadline: new DateTime(2026, 1, 1));
+        var seeded = await SeedGoal("Old Title", 1000m, deadline: DateTime.UtcNow.AddMonths(1));
         var result = await Svc(s => s.UpdateGoalAsync(
             new UpdateGoalRequest(seeded.Id, "New Title", "New desc", 9999m, 500m, null)));
         Assert.NotNull(result);

@@ -16,7 +16,7 @@ public class Dog : Entity, IAggregateRoot
     public string? PhotoUrl { get; private set; }
     public string? Traits { get; private set; }
     public string? Notes { get; private set; }
-    public DateTime ArrivalDate { get; private set; } = DateTime.UtcNow;
+    public DateTime ArrivalDate { get; private set; }
     public decimal WeightKg { get; private set; }
 
     public ICollection<MedicalRecord> MedicalRecords { get; } = [];
@@ -31,6 +31,7 @@ public class Dog : Entity, IAggregateRoot
         string? photoUrl = null, string? traits = null, string? notes = null,
         DogStatus status = DogStatus.Available, DateTime? arrivalDate = null) => new()
     {
+        ArrivalDate = RequireArrivalDate(arrivalDate),
         Name = name,
         Breed = breed,
         AgeMonths = ageMonths,
@@ -39,13 +40,18 @@ public class Dog : Entity, IAggregateRoot
         PhotoUrl = photoUrl,
         Traits = traits,
         Notes = notes,
-        Status = status,
-        ArrivalDate = arrivalDate ?? DateTime.UtcNow
+        Status = status
     };
+
+    /// <summary>The arrival date is mandatory: a missing value must not become 0001-01-01 or today.</summary>
+    private static DateTime RequireArrivalDate(DateTime? arrivalDate)
+        => arrivalDate is { } date && date != default
+            ? date
+            : throw new ArgumentException("ArrivalDate is required.");
 
     public void UpdateDetails(
         string name, string breed, int ageMonths, string gender, DogStatus status,
-        decimal weightKg, string? photoUrl, string? traits, string? notes, DateTime arrivalDate)
+        decimal weightKg, string? traits, string? notes, DateTime arrivalDate)
     {
         Name = name;
         Breed = breed;
@@ -53,7 +59,6 @@ public class Dog : Entity, IAggregateRoot
         Gender = gender;
         Status = status;
         WeightKg = weightKg;
-        PhotoUrl = photoUrl;
         Traits = traits;
         Notes = notes;
         ArrivalDate = arrivalDate;

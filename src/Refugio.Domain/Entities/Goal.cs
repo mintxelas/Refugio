@@ -16,18 +16,17 @@ public class Goal : Entity, IAggregateRoot
 
     public static Goal Create(
         string title, string? description, decimal targetAmount, decimal currentAmount,
-        DateTime? deadline = null, DateTime? createdAt = null) => new()
+        DateTime? deadline = null, DateTime? createdAt = null)
     {
-        Title = title,
-        Description = description,
-        TargetAmount = new Money(targetAmount),
-        CurrentAmount = new Money(currentAmount),
-        Deadline = deadline,
-        CreatedAt = createdAt ?? DateTime.UtcNow
-    };
+        var goal = new Goal { CreatedAt = createdAt ?? DateTime.UtcNow };
+        goal.Update(title, description, targetAmount, currentAmount, deadline);
+        return goal;
+    }
 
+    /// <summary>A goal runs from the day it was created; its deadline may fall on that day, not before.</summary>
     public void Update(string title, string? description, decimal targetAmount, decimal currentAmount, DateTime? deadline)
     {
+        DateRange.EnsureOrdered(CreatedAt.Date, deadline, "Goal");
         Title = title;
         Description = description;
         TargetAmount = new Money(targetAmount);

@@ -13,7 +13,7 @@ public class DashboardQueries(ShelterDbContext db) : IDashboardQueries
     {
         var totalDogs = await db.Dogs.CountAsync();
         var adoptionsThisWeek = await db.Adoptions
-            .Where(a => a.Status == AdoptionStatus.Finalized && a.UpdatedAt >= DateTime.UtcNow.AddDays(-7))
+            .Where(a => a.FinalizedAt >= DateTime.UtcNow.AddDays(-7))
             .CountAsync();
         var urgentMeds = await UrgentMedicationsQuery(db).CountAsync();
         var totalDonations = await db.Donations.SumAsync(d => (decimal?)d.Amount) ?? 0;
@@ -27,7 +27,7 @@ public class DashboardQueries(ShelterDbContext db) : IDashboardQueries
             .ToListAsync();
 
     private static IQueryable<Medication> UrgentMedicationsQuery(ShelterDbContext db) =>
-        db.Medications.Where(m => m.IsActive && m.EndDate <= DateTime.UtcNow.AddDays(3));
+        db.Medications.Where(m => m.IsActive && m.Dog.DeletedAt == null && m.EndDate <= DateTime.UtcNow.AddDays(3));
 }
 
 public class FinanceQueries(ShelterDbContext db) : IFinanceQueries
@@ -69,8 +69,8 @@ public class AdoptionQueries(ShelterDbContext db) : IAdoptionQueries
             .ToListAsync();
 
         var finalized = await db.Adoptions
-            .Where(a => a.Status == AdoptionStatus.Finalized && a.UpdatedAt != null && a.UpdatedAt.Value.Year == year)
-            .GroupBy(a => a.UpdatedAt!.Value.Month)
+            .Where(a => a.FinalizedAt != null && a.FinalizedAt.Value.Year == year)
+            .GroupBy(a => a.FinalizedAt!.Value.Month)
             .Select(g => new { Month = g.Key, Count = g.Count() })
             .ToListAsync();
 
@@ -87,9 +87,9 @@ public class AdoptionQueries(ShelterDbContext db) : IAdoptionQueries
     public async Task<ShelterStayStats> GetShelterStayStatsAsync()
     {
         var data = await db.Adoptions
-            .Where(a => a.Status == AdoptionStatus.Finalized && a.UpdatedAt != null)
+            .Where(a => a.FinalizedAt != null)
             .Join(db.Dogs, a => a.DogId, d => d.Id,
-                (a, d) => new { d.Breed, d.ArrivalDate, FinalizedAt = a.UpdatedAt!.Value })
+                (a, d) => new { d.Breed, d.ArrivalDate, FinalizedAt = a.FinalizedAt!.Value })
             .ToListAsync();
 
         var byBreed = data

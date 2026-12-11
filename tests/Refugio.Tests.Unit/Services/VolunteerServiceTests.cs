@@ -117,7 +117,7 @@ public class VolunteerServiceTests : ServiceTestBase
     [Fact]
     public async Task Update_ClearsPassword_WhenCanLoginFalse()
     {
-        var seeded = await SeedVolunteer("WithLogin", canLogin: true, password: "oldpw");
+        var seeded = await SeedVolunteer("WithLogin", canLogin: true, password: "oldpw1");
         var result = await Svc(s => s.UpdateAsync(
             new UpdateVolunteerRequest(seeded.Id, "WithLogin", seeded.Email, null, Roles.Volunteer, null, false, VolunteerStatus.Active)));
         Assert.NotNull(result);
@@ -140,7 +140,7 @@ public class VolunteerServiceTests : ServiceTestBase
     [Fact]
     public async Task Update_PersistsPreferredLanguage_WhenCanLogin()
     {
-        var seeded = await SeedVolunteer("Lang", canLogin: true, password: "pw");
+        var seeded = await SeedVolunteer("Lang", canLogin: true, password: "pw1234");
         var result = await Svc(s => s.UpdateAsync(
             new UpdateVolunteerRequest(seeded.Id, "Lang", seeded.Email, null, Roles.Volunteer, null, true, VolunteerStatus.Active, NewPassword: null, PreferredLanguage: "es-ES")));
         Assert.NotNull(result);
@@ -150,7 +150,7 @@ public class VolunteerServiceTests : ServiceTestBase
     [Fact]
     public async Task Update_ClearsPreferredLanguage_WhenCanLoginFalse()
     {
-        var seeded = await SeedVolunteer("HadLang", canLogin: true, password: "pw", preferredLanguage: "pt-BR");
+        var seeded = await SeedVolunteer("HadLang", canLogin: true, password: "pw1234", preferredLanguage: "pt-BR");
         var result = await Svc(s => s.UpdateAsync(
             new UpdateVolunteerRequest(seeded.Id, "HadLang", seeded.Email, null, Roles.Volunteer, null, false, VolunteerStatus.Active, PreferredLanguage: "pt-BR")));
         Assert.NotNull(result);

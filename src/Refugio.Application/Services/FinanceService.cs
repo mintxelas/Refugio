@@ -67,7 +67,7 @@ public class FinanceService(
 
     public async Task<DonationDto> RecordDonationAsync(CreateDonationRequest request)
     {
-        var donation = Donation.Record(request.DonorName, request.Amount, request.Category, request.Notes, taxId: request.TaxId);
+        var donation = Donation.Record(request.DonorName, request.Amount, request.Category, request.Notes, request.Date, request.TaxId);
         donations.Add(donation);
         await UnitOfWork.SaveChangesAsync();
         return donation.ToDto();
@@ -77,7 +77,7 @@ public class FinanceService(
     {
         var donation = await donations.GetAsync(request.Id);
         if (donation is null) return null;
-        donation.Update(request.DonorName, request.Amount, request.Category, request.Notes, request.TaxId);
+        donation.Update(request.DonorName, request.Amount, request.Category, request.Notes, request.TaxId, request.Date);
         await UnitOfWork.SaveChangesAsync();
         return donation.ToDto();
     }
@@ -106,7 +106,7 @@ public class FinanceService(
     public async Task<ExpenseDto> RecordExpenseAsync(CreateExpenseRequest request)
     {
         var taxLines = ToTaxLineTuples(request.TaxLines);
-        var expense = Expense.Record(request.Description, request.Amount, request.Category, taxLines, request.Notes);
+        var expense = Expense.Record(request.Description, request.Amount, request.Category, taxLines, request.Notes, request.Date);
         expenses.Add(expense);
         await UnitOfWork.SaveChangesAsync();
         return expense.ToDto();
@@ -117,7 +117,7 @@ public class FinanceService(
         var expense = await expenses.GetAsync(request.Id);
         if (expense is null) return null;
         var taxLines = ToTaxLineTuples(request.TaxLines);
-        expense.Update(request.Description, request.Amount, request.Category, request.Notes, taxLines);
+        expense.Update(request.Description, request.Amount, request.Category, request.Notes, taxLines, request.Date);
         await UnitOfWork.SaveChangesAsync();
         return expense.ToDto();
     }

@@ -86,9 +86,7 @@ public class DeleteVerbAuthorizationTests : IClassFixture<ShelterWebFactory>
     {
         var id = await CreateDonationAsync();
         var response = await AnonClient().DeleteAsync($"/api/donations/{id}");
-        Assert.True(
-            response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Found,
-            $"Expected 401 or redirect, got {response.StatusCode}");
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]

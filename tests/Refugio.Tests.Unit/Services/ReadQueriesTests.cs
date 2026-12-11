@@ -1,3 +1,4 @@
+using Refugio.Application.Contracts;
 using Refugio.Application.Queries;
 using Refugio.Domain.Entities;
 using Refugio.Domain.Helpers;
@@ -22,7 +23,7 @@ public class DashboardQueriesTests : ServiceTestBase
     [Fact]
     public async Task GetStats_CountsDogs()
     {
-        await SeedAsync(db => { var d = Dog.CheckIn("A", "Lab", 12, "M", 10m); db.Dogs.Add(d); return d; });
+        await SeedAsync(db => { var d = Dog.CheckIn("A", "Lab", 12, "M", 10m, arrivalDate: DateTime.UtcNow); db.Dogs.Add(d); return d; });
         var stats = await Query(q => q.GetStatsAsync());
         Assert.Equal(1, stats.TotalDogs);
     }
@@ -56,7 +57,7 @@ public class DashboardQueriesTests : ServiceTestBase
     [Fact]
     public async Task GetUrgentMedications_ReturnsActiveMedsEndingWithinThreeDays()
     {
-        var dog = await SeedAsync(db => { var d = Dog.CheckIn("MedDog", "Lab", 12, "M", 10m); db.Dogs.Add(d); return d; });
+        var dog = await SeedAsync(db => { var d = Dog.CheckIn("MedDog", "Lab", 12, "M", 10m, arrivalDate: DateTime.UtcNow); db.Dogs.Add(d); return d; });
         await SeedAsync(db =>
         {
             db.Medications.Add(Medication.Create(dog.Id, "Soon", "5mg", "Daily", DateTime.UtcNow.AddDays(-5), DateTime.UtcNow.AddDays(1)));
@@ -72,6 +73,25 @@ public class DashboardQueriesTests : ServiceTestBase
         Assert.Equal("Soon", urgent[0].Name);
         Assert.Equal(dog.Id, urgent[0].DogId);
         Assert.Equal("MedDog", urgent[0].DogName);
+    }
+
+    // F21 (P24): a deleted dog's live medication counts neither in the stats nor in the list.
+    [Fact]
+    public async Task UrgentMeds_IgnoreMedicationsOfDeletedDogs()
+    {
+        var dog = await SeedAsync(db => { var d = Dog.CheckIn("GoneDog", "Lab", 12, "M", 10m, arrivalDate: DateTime.UtcNow); db.Dogs.Add(d); return d; });
+        await SeedAsync(db =>
+        {
+            db.Medications.Add(Medication.Create(dog.Id, "Soon", "5mg", "Daily", DateTime.UtcNow.AddDays(-5), DateTime.UtcNow.AddDays(1)));
+            db.Dogs.Find(dog.Id)!.DeletedAt = DateTime.UtcNow;
+            return db;
+        });
+
+        var stats = await Query(q => q.GetStatsAsync());
+        var urgent = await Query(q => q.GetUrgentMedicationsAsync());
+
+        Assert.Empty(urgent);
+        Assert.Equal(0, stats.UrgentMeds);
     }
 }
 
@@ -138,7 +158,7 @@ public class AdoptionQueriesTests : ServiceTestBase
     private Task<Dog> SeedDog(string name = "StatDog", string breed = "Lab", DateTime? arrivalDate = null)
         => SeedAsync(db =>
         {
-            var dog = Dog.CheckIn(name, breed, 12, "M", 10m, arrivalDate: arrivalDate);
+            var dog = Dog.CheckIn(name, breed, 12, "M", 10m, arrivalDate: arrivalDate ?? DateTime.UtcNow);
             db.Dogs.Add(dog);
             return dog;
         });
@@ -216,6 +236,37 @@ public class AdoptionQueriesTests : ServiceTestBase
     }
 }
 
+public class FinalizedAtQueriesTests : ServiceTestBase
+{
+    // F23: editing a finalized adoption moves it neither in the conversion report nor in "new adoptions".
+    [Fact]
+    public async Task EditingAFinalizedAdoption_KeepsItsReportMonth()
+    {
+        var finalizedAt = new DateTime(DateTime.UtcNow.Year - 1, 3, 1, 0, 0, 0, DateTimeKind.Utc);
+        var dog = await SeedAsync(db => { var d = Dog.CheckIn("Old", "Lab", 12, "M", 10m, arrivalDate: finalizedAt.AddDays(-10)); db.Dogs.Add(d); return d; });
+        var adoption = await SeedAsync(db =>
+        {
+            var a = Adoption.Submit(dog.Id, "Past", null, null, AdoptionType.Adoption, null, AdoptionStatus.Finalized, finalizedAt);
+            db.Adoptions.Add(a);
+            return a;
+        });
+        await SeedAsync(db =>
+        {
+            var a = db.Adoptions.Find(adoption.Id)!;
+            a.UpdateDetails("Past", null, null, AdoptionType.Adoption, AdoptionStatus.Finalized, "late note");
+            return a;
+        });
+
+        var stats = await WithServiceAsync<IDashboardQueries, DashboardStats>(q => q.GetStatsAsync());
+        var lastYear = await WithServiceAsync<IAdoptionQueries, AdoptionConversionStats>(q => q.GetConversionStatsAsync(finalizedAt.Year));
+        var stay = await WithServiceAsync<IAdoptionQueries, ShelterStayStats>(q => q.GetShelterStayStatsAsync());
+
+        Assert.Equal(0, stats.NewAdoptions);
+        Assert.Equal(1, lastYear.Monthly.First(m => m.Month == 3).Finalized);
+        Assert.Equal(10, stay.ByBreed.Single().AvgDays, 3);
+    }
+}
+
 public class VolunteerQueriesTests : ServiceTestBase
 {
     private Task<T> Query<T>(Func<IVolunteerQueries, Task<T>> action) => WithServiceAsync(action);
@@ -259,7 +310,7 @@ public class MedicalQueriesTests : ServiceTestBase
     [Fact]
     public async Task GetUpcomingVisits_ReturnsVisitsWithinHorizon()
     {
-        var dog = await SeedAsync(db => { var d = Dog.CheckIn("VetDog", "Lab", 12, "M", 10m); db.Dogs.Add(d); return d; });
+        var dog = await SeedAsync(db => { var d = Dog.CheckIn("VetDog", "Lab", 12, "M", 10m, arrivalDate: DateTime.UtcNow); db.Dogs.Add(d); return d; });
         await SeedAsync(db =>
         {
             db.MedicalRecords.Add(MedicalRecord.Create(dog.Id, "Dr.Soon", "Checkup", "None", null, DateTime.UtcNow.Date.AddDays(2)));

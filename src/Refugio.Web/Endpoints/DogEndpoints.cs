@@ -78,19 +78,21 @@ public static class DogEndpoints
         }).RequireAuthorization("Manager");
 
         api.MapPost("/dogs/{id:int}/restore", async (int id, IActorRegistry actors, CancellationToken ct) =>
-        {
-            await actors.Get<DogActor>().AskRequired<bool>(new RestoreDog(id), ct);
-            return Results.Redirect("/admin/deleted?tab=dogs");
-        }).RequireAuthorization("Manager");
+            await actors.Get<DogActor>().AskRequired<bool>(new RestoreDog(id), ct)
+                ? Results.NoContent() : Results.NotFound())
+            .RequireAuthorization("Manager");
 
-        api.MapPost("/dogs/{id:int}/purge", async (int id, IActorRegistry actors, CancellationToken ct) =>
+        api.MapPost("/dogs/{id:int}/purge", async (int id, IActorRegistry actors, IWebHostEnvironment env, CancellationToken ct) =>
         {
-            await actors.Get<DogActor>().AskRequired<bool>(new PurgeDog(id), ct);
-            return Results.Redirect("/admin/deleted?tab=dogs");
+            var urls = await actors.Get<DogActor>().AskFor<List<string>>(new PurgeDog(id), ct);
+            if (urls is null) return Results.NotFound();
+            foreach (var url in urls) PhotoFiles.DeleteByUrl(env, url);
+            return Results.NoContent();
         }).RequireAuthorization("Manager");
 
         api.MapPost("/dogs/{id:int}/photo", async (int id, HttpContext ctx, IActorRegistry actors, IWebHostEnvironment env, CancellationToken ct) =>
         {
+            if (await actors.Get<DogActor>().AskFor<DogDto>(new GetDog(id), ct) is null) return Results.NotFound();
             var dir = Path.Combine(env.WebRootPath, "photos", "dogs", id.ToString());
             var url = await PhotoFiles.SavePrimaryPhoto(ctx.Request.Form.Files.GetFile("Photo"), dir, $"/photos/dogs/{id}");
             if (url is not null)
@@ -104,6 +106,7 @@ public static class DogEndpoints
 
         api.MapPost("/dogs/{id:int}/photos", async (int id, HttpContext ctx, IActorRegistry actors, IWebHostEnvironment env, CancellationToken ct) =>
         {
+            if (await actors.Get<DogActor>().AskFor<DogDto>(new GetDog(id), ct) is null) return Results.NotFound();
             var dir = Path.Combine(env.WebRootPath, "photos", "dogs", id.ToString());
             var urls = await PhotoFiles.SaveGalleryUploads(ctx.Request.Form.Files, dir, $"/photos/dogs/{id}");
             foreach (var url in urls)
@@ -114,6 +117,7 @@ public static class DogEndpoints
         // JSON upload variant for the React SPA — returns { urls: [...] } instead of redirecting.
         api.MapPost("/dogs/{id:int}/photos/upload", async (int id, HttpContext ctx, IActorRegistry actors, IWebHostEnvironment env, CancellationToken ct) =>
         {
+            if (await actors.Get<DogActor>().AskFor<DogDto>(new GetDog(id), ct) is null) return Results.NotFound();
             var dir = Path.Combine(env.WebRootPath, "photos", "dogs", id.ToString());
             var urls = await PhotoFiles.SaveGalleryUploads(ctx.Request.Form.Files, dir, $"/photos/dogs/{id}");
             foreach (var url in urls)
@@ -124,17 +128,17 @@ public static class DogEndpoints
         }).RequireAuthorization();
 
         api.MapPost("/dogs/photos/{photoId:int}/default", async (int photoId, IActorRegistry actors, CancellationToken ct) =>
-        {
-            await actors.Get<DogActor>().AskRequired<bool>(new SetDefaultDogPhoto(photoId), ct);
-            return Results.NoContent();
-        }).RequireAuthorization();
+            await actors.Get<DogActor>().AskRequired<bool>(new SetDefaultDogPhoto(photoId), ct)
+                ? Results.NoContent() : Results.NotFound())
+            .RequireAuthorization();
 
         api.MapPost("/dogs/photos/{photoId:int}/delete", async (int photoId, IActorRegistry actors, IWebHostEnvironment env, CancellationToken ct) =>
         {
             var url = await actors.Get<DogActor>().AskFor<string>(new RemoveDogPhoto(photoId), ct);
+            if (url is null) return Results.NotFound();
             PhotoFiles.DeleteByUrl(env, url);
             return Results.NoContent();
-        }).RequireAuthorization();
+        }).RequireAuthorization("Manager");
 
         // Medical records
         api.MapGet("/dogs/{id:int}/medical", async (int id, IActorRegistry actors, CancellationToken ct) =>
@@ -184,23 +188,18 @@ public static class DogEndpoints
         api.MapPost("/medical/{id:int}/delete", async (int id, int? dogId, string? returnUrl, IActorRegistry actors, CancellationToken ct) =>
         {
             await actors.Get<DogActor>().AskRequired<bool>(new DeleteMedicalRecord(id), ct);
-            var dest = returnUrl is not null && Uri.IsWellFormedUriString(returnUrl, UriKind.Relative)
-                ? returnUrl
-                : (dogId.HasValue ? $"/dogs/{dogId}" : "/dogs");
-            return Results.Redirect(dest);
+            return Results.Redirect(LocalRedirect.Or(returnUrl, dogId.HasValue ? $"/dogs/{dogId}" : "/dogs"));
         }).RequireAuthorization("Manager");
 
         api.MapPost("/medical/{id:int}/restore", async (int id, IActorRegistry actors, CancellationToken ct) =>
-        {
-            await actors.Get<DogActor>().AskRequired<bool>(new RestoreMedicalRecord(id), ct);
-            return Results.Redirect("/admin/deleted?tab=medical");
-        }).RequireAuthorization("Manager");
+            await actors.Get<DogActor>().AskRequired<bool>(new RestoreMedicalRecord(id), ct)
+                ? Results.NoContent() : Results.NotFound())
+            .RequireAuthorization("Manager");
 
         api.MapPost("/medical/{id:int}/purge", async (int id, IActorRegistry actors, CancellationToken ct) =>
-        {
-            await actors.Get<DogActor>().AskRequired<bool>(new PurgeMedicalRecord(id), ct);
-            return Results.Redirect("/admin/deleted?tab=medical");
-        }).RequireAuthorization("Manager");
+            await actors.Get<DogActor>().AskRequired<bool>(new PurgeMedicalRecord(id), ct)
+                ? Results.NoContent() : Results.NotFound())
+            .RequireAuthorization("Manager");
 
         // Medications
         api.MapGet("/dogs/{id:int}/medications", async (int id, IActorRegistry actors, CancellationToken ct) =>
@@ -239,23 +238,18 @@ public static class DogEndpoints
         api.MapPost("/medications/{id:int}/delete", async (int id, int? dogId, string? returnUrl, IActorRegistry actors, CancellationToken ct) =>
         {
             await actors.Get<DogActor>().AskRequired<bool>(new DeleteMedication(id), ct);
-            var dest = returnUrl is not null && Uri.IsWellFormedUriString(returnUrl, UriKind.Relative)
-                ? returnUrl
-                : (dogId.HasValue ? $"/dogs/{dogId}" : "/dogs");
-            return Results.Redirect(dest);
+            return Results.Redirect(LocalRedirect.Or(returnUrl, dogId.HasValue ? $"/dogs/{dogId}" : "/dogs"));
         }).RequireAuthorization("Manager");
 
         api.MapPost("/medications/{id:int}/restore", async (int id, IActorRegistry actors, CancellationToken ct) =>
-        {
-            await actors.Get<DogActor>().AskRequired<bool>(new RestoreMedication(id), ct);
-            return Results.Redirect("/admin/deleted?tab=medications");
-        }).RequireAuthorization("Manager");
+            await actors.Get<DogActor>().AskRequired<bool>(new RestoreMedication(id), ct)
+                ? Results.NoContent() : Results.NotFound())
+            .RequireAuthorization("Manager");
 
         api.MapPost("/medications/{id:int}/purge", async (int id, IActorRegistry actors, CancellationToken ct) =>
-        {
-            await actors.Get<DogActor>().AskRequired<bool>(new PurgeMedication(id), ct);
-            return Results.Redirect("/admin/deleted?tab=medications");
-        }).RequireAuthorization("Manager");
+            await actors.Get<DogActor>().AskRequired<bool>(new PurgeMedication(id), ct)
+                ? Results.NoContent() : Results.NotFound())
+            .RequireAuthorization("Manager");
 
         // Kept verb: external consumers "delete" a medication by deactivating the course.
         api.MapDelete("/medications/{id:int}", async (int id, IActorRegistry actors, CancellationToken ct) =>

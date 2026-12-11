@@ -1,3 +1,4 @@
+using Refugio.Domain.Common;
 using Refugio.Domain.Entities;
 using Refugio.Domain.Events;
 using Refugio.Domain.Helpers;
@@ -79,7 +80,7 @@ public class AdoptionBehaviorTests
     public void ChangeStatus_ThrowsWhenLeavingATerminalStatus(AdoptionStatus terminal, AdoptionStatus attempted)
     {
         var adoption = Adoption.Submit(1, "X", null, null, AdoptionType.Adoption, null, terminal);
-        Assert.Throws<InvalidOperationException>(() => adoption.ChangeStatus(attempted));
+        Assert.Throws<DomainRuleViolation>(() => adoption.ChangeStatus(attempted));
     }
 
     [Theory]
@@ -90,6 +91,64 @@ public class AdoptionBehaviorTests
         var adoption = Adoption.Submit(1, "X", null, null, AdoptionType.Adoption, null, terminal);
         adoption.ChangeStatus(terminal);
         Assert.Equal(terminal, adoption.Status);
+    }
+
+    [Theory]
+    [InlineData(AdoptionStatus.Finalized, AdoptionStatus.Applied)]
+    [InlineData(AdoptionStatus.Rejected, AdoptionStatus.Interview)]
+    public void UpdateDetails_ThrowsWhenLeavingATerminalStatus(AdoptionStatus terminal, AdoptionStatus attempted)
+    {
+        var adoption = Adoption.Submit(1, "X", null, null, AdoptionType.Adoption, null, terminal);
+        Assert.Throws<DomainRuleViolation>(() =>
+            adoption.UpdateDetails("X", null, null, AdoptionType.Adoption, attempted, null));
+        Assert.Equal(terminal, adoption.Status);
+    }
+
+    [Fact]
+    public void UpdateDetails_OnTerminalAdoption_KeepingStatus_EditsSilently()
+    {
+        var adoption = Adoption.Submit(1, "X", null, null, AdoptionType.Adoption, null, AdoptionStatus.Finalized);
+        adoption.UpdateDetails("X", null, null, AdoptionType.Adoption, AdoptionStatus.Finalized, "late note");
+        Assert.Equal("late note", adoption.Notes);
+        Assert.Empty(adoption.DequeueDomainEvents());
+    }
+
+    // F23: FinalizedAt is set once, when the status enters Finalized.
+    [Fact]
+    public void ChangeStatus_ToFinalized_SetsFinalizedAt_AndLaterEditsKeepIt()
+    {
+        var adoption = NewAdoption();
+        adoption.ChangeStatus(AdoptionStatus.Finalized);
+        var finalizedAt = adoption.FinalizedAt;
+        Assert.NotNull(finalizedAt);
+
+        adoption.UpdateDetails("Alice", null, null, AdoptionType.Adoption, AdoptionStatus.Finalized, "late note");
+
+        Assert.Equal(finalizedAt, adoption.FinalizedAt);
+    }
+
+    [Fact]
+    public void UpdateDetails_IntoFinalized_SetsFinalizedAt()
+    {
+        var adoption = NewAdoption();
+        adoption.UpdateDetails("Alice", null, null, AdoptionType.Adoption, AdoptionStatus.Finalized, null);
+        Assert.NotNull(adoption.FinalizedAt);
+    }
+
+    [Fact]
+    public void Submit_AsFinalized_SetsFinalizedAtToCreatedAt()
+    {
+        var createdAt = new DateTime(2025, 3, 1, 0, 0, 0, DateTimeKind.Utc);
+        var adoption = Adoption.Submit(1, "X", null, null, AdoptionType.Adoption, null, AdoptionStatus.Finalized, createdAt);
+        Assert.Equal(createdAt, adoption.FinalizedAt);
+    }
+
+    [Fact]
+    public void NonFinalizedAdoption_HasNoFinalizedAt()
+    {
+        var adoption = NewAdoption();
+        adoption.ChangeStatus(AdoptionStatus.Approved);
+        Assert.Null(adoption.FinalizedAt);
     }
 
     [Fact]
@@ -135,11 +194,33 @@ public class VolunteerBehaviorTests
     [Fact]
     public void ChangePassword_FailsOnWrongCurrent_SucceedsOnRight()
     {
-        var volunteer = Volunteer.Register("Eve", "eve@t.com", null, Roles.Manager, null, canLogin: true, password: "old");
+        var volunteer = Volunteer.Register("Eve", "eve@t.com", null, Roles.Manager, null, canLogin: true, password: "oldpass");
         Assert.False(volunteer.ChangePassword("wrong", "new"));
-        Assert.True(volunteer.VerifyPassword("old"));
-        Assert.True(volunteer.ChangePassword("old", "new"));
+        Assert.True(volunteer.VerifyPassword("oldpass"));
+        Assert.True(volunteer.ChangePassword("oldpass", "new"));
         Assert.True(volunteer.VerifyPassword("new"));
+    }
+
+    [Fact]
+    public void Register_WithShortPassword_Throws()
+        => Assert.Throws<ArgumentException>(() =>
+            Volunteer.Register("Eve", "eve@t.com", null, Roles.Manager, null, canLogin: true, password: "x"));
+
+    [Fact]
+    public void Update_WithShortNewPassword_Throws()
+    {
+        var volunteer = Volunteer.Register("Eve", "eve@t.com", null, Roles.Manager, null, canLogin: true, password: "secret123");
+        Assert.Throws<ArgumentException>(() =>
+            volunteer.Update("Eve", "eve@t.com", null, Roles.Manager, null, VolunteerStatus.Active, canLogin: true, newPassword: "12345"));
+    }
+
+    [Fact]
+    public void Register_And_Update_StoreEmailLowerCase()
+    {
+        var volunteer = Volunteer.Register("Eve", " Eve@T.com ", null, Roles.Manager, null);
+        Assert.Equal("eve@t.com", volunteer.Email);
+        volunteer.Update("Eve", "EVE@Other.org", null, Roles.Manager, null, VolunteerStatus.Active, canLogin: false);
+        Assert.Equal("eve@other.org", volunteer.Email);
     }
 
     [Fact]
@@ -166,7 +247,7 @@ public class MiscBehaviorTests
     [Fact]
     public void Entity_Restore_ClearsDeletedAt()
     {
-        var dog = Dog.CheckIn("Rex", "Lab", 12, "M", 10m);
+        var dog = Dog.CheckIn("Rex", "Lab", 12, "M", 10m, arrivalDate: DateTime.UtcNow);
         dog.DeletedAt = DateTime.UtcNow;
         dog.Restore();
         Assert.Null(dog.DeletedAt);
@@ -182,11 +263,20 @@ public class MiscBehaviorTests
     }
 
     [Fact]
-    public void Dog_CheckIn_DefaultsToAvailable_WithArrivalNow()
+    public void Dog_CheckIn_DefaultsToAvailable_AndKeepsArrivalDate()
     {
-        var dog = Dog.CheckIn("Rex", "Lab", 12, "M", 10m);
+        var arrival = new DateTime(2026, 3, 1, 0, 0, 0, DateTimeKind.Utc);
+        var dog = Dog.CheckIn("Rex", "Lab", 12, "M", 10m, arrivalDate: arrival);
         Assert.Equal(DogStatus.Available, dog.Status);
-        Assert.True((DateTime.UtcNow - dog.ArrivalDate).TotalMinutes < 1);
+        Assert.Equal(arrival, dog.ArrivalDate);
+    }
+
+    // F17: the arrival date is mandatory (dog-date-of-entry spec).
+    [Fact]
+    public void Dog_CheckIn_WithoutArrivalDate_Throws()
+    {
+        Assert.Throws<ArgumentException>(() => Dog.CheckIn("Rex", "Lab", 12, "M", 10m));
+        Assert.Throws<ArgumentException>(() => Dog.CheckIn("Rex", "Lab", 12, "M", 10m, arrivalDate: default(DateTime)));
     }
 
     [Fact]
@@ -211,4 +301,42 @@ public class MiscBehaviorTests
         Assert.Throws<ArgumentException>(() => Goal.Create("Roof", null, -100m, 0m));
         Assert.Throws<ArgumentException>(() => Goal.Create("Roof", null, 100m, -1m));
     }
+}
+
+// F22: an end date before its start date is refused.
+public class DateRangeBehaviorTests
+{
+    private static readonly DateTime Start = new(2026, 5, 10, 10, 0, 0, DateTimeKind.Utc);
+
+    [Fact]
+    public void ShelterEvent_EndBeforeStart_Throws()
+    {
+        Assert.Throws<ArgumentException>(() => ShelterEvent.Schedule("E", Start, Start.AddHours(-1)));
+        var ev = ShelterEvent.Schedule("E", Start, Start.AddHours(1));
+        Assert.Throws<ArgumentException>(() => ev.Update("E", Start, Start.AddDays(-2), null, null, "General", null));
+    }
+
+    [Fact]
+    public void Medication_EndBeforeStart_Throws()
+    {
+        Assert.Throws<ArgumentException>(() => Medication.Create(1, "M", "1", "daily", Start, Start.AddDays(-1)));
+        var med = Medication.Create(1, "M", "1", "daily", Start, null);
+        Assert.Throws<ArgumentException>(() => med.Update("M", "1", "daily", Start, Start.AddDays(-1), true));
+    }
+
+    [Fact]
+    public void Medication_EndingTheDayItStarts_IsAllowed()
+        => Assert.Equal(Start, Medication.Create(1, "M", "1", "daily", Start, Start).EndDate);
+
+    [Fact]
+    public void Goal_DeadlineBeforeCreation_Throws()
+    {
+        Assert.Throws<ArgumentException>(() => Goal.Create("G", null, 100m, 0m, deadline: Start.AddDays(-1), createdAt: Start));
+        var goal = Goal.Create("G", null, 100m, 0m, deadline: Start.AddDays(30), createdAt: Start);
+        Assert.Throws<ArgumentException>(() => goal.Update("G", null, 100m, 0m, Start.AddDays(-1)));
+    }
+
+    [Fact]
+    public void Goal_DeadlineOnCreationDay_IsAllowed()
+        => Assert.NotNull(Goal.Create("G", null, 100m, 0m, deadline: Start.Date, createdAt: Start).Deadline);
 }

@@ -13,6 +13,10 @@ public interface IDogRepository : IRepository<Dog>
     Task<Page<Dog>> SearchPagedAsync(string? search, DogStatus? status, int page, int pageSize);
     Task<Dog?> GetWithMedicalHistoryAsync(int id);
     Task<bool> ExistsAsync(int dogId);
+    /// <summary>Whether the dog still has live adoptions (any status), medical records or medications.</summary>
+    Task<bool> HasLiveDependentsAsync(int dogId);
+    /// <summary>Every stored photo URL of the dog and of its adoptions, deleted rows included.</summary>
+    Task<List<string>> GetAllPhotoUrlsAsync(int dogId);
 
     // Photos
     Task<List<DogPhoto>> GetPhotosAsync(int dogId);

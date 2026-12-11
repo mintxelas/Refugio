@@ -37,12 +37,11 @@ public class RbacTests : IClassFixture<ShelterWebFactory>
     }
 
     [Fact]
-    public async Task UnauthenticatedPost_ToManagerEndpoint_RedirectsToLogin()
+    public async Task UnauthenticatedPost_ToManagerEndpoint_Answers401()
     {
         var dogId = await CreateDogAsync();
         var response = await AnonClient().PostAsync($"/api/dogs/{dogId}/delete", new StringContent(""));
-        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
-        Assert.Contains("login", response.Headers.Location?.OriginalString ?? "");
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]
@@ -56,11 +55,10 @@ public class RbacTests : IClassFixture<ShelterWebFactory>
     }
 
     [Fact]
-    public async Task UnauthenticatedGet_ToExportEndpoint_RedirectsToLogin()
+    public async Task UnauthenticatedGet_ToExportEndpoint_Answers401()
     {
         var response = await AnonClient().GetAsync("/api/export/donations");
-        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
-        Assert.Contains("login", response.Headers.Location?.OriginalString ?? "");
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]

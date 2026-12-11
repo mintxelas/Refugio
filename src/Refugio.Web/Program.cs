@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Refugio.Actors;
 using Refugio.Application;
+using Refugio.Domain.Common;
 using Refugio.Domain.Helpers;
 using Refugio.Infrastructure;
 using Refugio.Infrastructure.Data;
@@ -61,6 +62,8 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
             : SameSiteMode.Strict;
         opt.Events.OnSigningIn = VolunteerSession.AddStampAsync;
         opt.Events.OnValidatePrincipal = VolunteerSession.ValidateAsync;
+        opt.Events.OnRedirectToLogin = ApiAuthStatus.Or(StatusCodes.Status401Unauthorized, opt.Events.OnRedirectToLogin);
+        opt.Events.OnRedirectToAccessDenied = ApiAuthStatus.Or(StatusCodes.Status403Forbidden, opt.Events.OnRedirectToAccessDenied);
     });
 builder.Services.AddAuthorization(opts =>
     opts.AddPolicy("Manager", p => p.RequireRole(Roles.Manager)));
@@ -102,15 +105,23 @@ app.UseForwardedHeaders(new ForwardedHeadersOptions
     ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
 });
 
-// Map domain validation errors (ArgumentException) to 400 Bad Request.
+// Map input errors (ArgumentException) to 400 and domain rule violations to 409 problem details.
 app.UseExceptionHandler(handler => handler.Run(async context =>
 {
     var error = context.Features.Get<Microsoft.AspNetCore.Diagnostics.IExceptionHandlerFeature>()?.Error;
-    context.Response.StatusCode = error is ArgumentException
-        ? StatusCodes.Status400BadRequest
-        : StatusCodes.Status500InternalServerError;
-    if (error is ArgumentException)
-        await context.Response.WriteAsJsonAsync(new { error = error.Message });
+    switch (error)
+    {
+        case ArgumentException:
+            context.Response.StatusCode = StatusCodes.Status400BadRequest;
+            await context.Response.WriteAsJsonAsync(new { error = error.Message });
+            break;
+        case DomainRuleViolation:
+            await Results.Problem(error.Message, statusCode: StatusCodes.Status409Conflict).ExecuteAsync(context);
+            break;
+        default:
+            context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+            break;
+    }
 }));
 
 // Security headers on every response (API, uploads, SPA). CSP is skipped in Development only

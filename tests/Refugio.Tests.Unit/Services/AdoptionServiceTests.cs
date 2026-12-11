@@ -12,7 +12,7 @@ public class AdoptionServiceTests : ServiceTestBase
     private Task<T> Svc<T>(Func<IAdoptionService, Task<T>> action) => WithServiceAsync(action);
 
     private Task<Dog> SeedDog(string name = "TestDog")
-        => SeedAsync(db => { var d = Dog.CheckIn(name, "Lab", 12, "M", 10m); db.Dogs.Add(d); return d; });
+        => SeedAsync(db => { var d = Dog.CheckIn(name, "Lab", 12, "M", 10m, arrivalDate: DateTime.UtcNow); db.Dogs.Add(d); return d; });
 
     private Task<Adoption> SeedAdoption(int dogId, AdoptionStatus status = AdoptionStatus.Applied,
         string applicant = "Alice", string? email = "alice@test.com", DateTime? deletedAt = null)
@@ -362,7 +362,7 @@ public class AdoptionStatusEmailTests : ServiceTestBase
 
     private async Task<Adoption> SeedAdoptionWithEmail(string? email)
     {
-        var dog = await SeedAsync(db => { var d = Dog.CheckIn("EmailDog", "Lab", 12, "M", 10m); db.Dogs.Add(d); return d; });
+        var dog = await SeedAsync(db => { var d = Dog.CheckIn("EmailDog", "Lab", 12, "M", 10m, arrivalDate: DateTime.UtcNow); db.Dogs.Add(d); return d; });
         return await SeedAsync(db =>
         {
             var adoption = Adoption.Submit(dog.Id, "Tester", email, null, AdoptionType.Adoption, null);
@@ -415,5 +415,24 @@ public class AdoptionStatusEmailTests : ServiceTestBase
 
         Assert.Single(_emailSender.Sent);
         Assert.Contains("Interview", _emailSender.Sent[0].Body);
+    }
+
+    // F09 (U1): advancing a terminal adoption is a no-op, so the applicant is not emailed again.
+    [Fact]
+    public async Task Advance_OnFinalized_SendsNoEmail_AndKeepsUpdatedAt()
+    {
+        var dog = await SeedAsync(db => { var d = Dog.CheckIn("D", "Lab", 12, "M", 10m, arrivalDate: DateTime.UtcNow); db.Dogs.Add(d); return d; });
+        var adoption = await SeedAsync(db =>
+        {
+            var a = Adoption.Submit(dog.Id, "T", "t@x.org", null, AdoptionType.Adoption, null, AdoptionStatus.Finalized);
+            db.Adoptions.Add(a);
+            return a;
+        });
+
+        await Svc(s => s.AdvanceAsync(adoption.Id));
+        await Svc(s => s.AdvanceAsync(adoption.Id));
+
+        Assert.Empty(_emailSender.Sent);
+        Assert.Null((await ReadDirectAsync<Adoption>(adoption.Id))!.UpdatedAt);
     }
 }

@@ -15,7 +15,7 @@ namespace Refugio.Infrastructure.Migrations
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "10.0.9");
+            modelBuilder.HasAnnotation("ProductVersion", "10.0.16");
 
             modelBuilder.Entity("Refugio.Domain.Entities.Adoption", b =>
                 {
@@ -50,6 +50,9 @@ namespace Refugio.Infrastructure.Migrations
 
                     b.Property<int>("DogId")
                         .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("FinalizedAt")
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("Notes")
                         .HasColumnType("TEXT");
@@ -283,9 +286,6 @@ namespace Refugio.Infrastructure.Migrations
 
                     b.Property<decimal>("Base")
                         .HasColumnType("decimal(10,2)");
-
-                    b.Property<DateTime?>("DeletedAt")
-                        .HasColumnType("TEXT");
 
                     b.Property<int>("ExpenseId")
                         .HasColumnType("INTEGER");
@@ -559,6 +559,9 @@ namespace Refugio.Infrastructure.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Email")
+                        .IsUnique();
 
                     b.ToTable("Volunteers");
                 });

@@ -31,6 +31,21 @@ public class DogRepository(ShelterDbContext db) : EfRepository<Dog>(db), IDogRep
 
     public Task<bool> ExistsAsync(int dogId) => Db.Dogs.AnyAsync(d => d.Id == dogId);
 
+    public async Task<bool> HasLiveDependentsAsync(int dogId)
+        => await Db.Adoptions.AnyAsync(a => a.DogId == dogId)
+           || await Db.MedicalRecords.AnyAsync(r => r.DogId == dogId)
+           || await Db.Medications.AnyAsync(m => m.DogId == dogId);
+
+    public async Task<List<string>> GetAllPhotoUrlsAsync(int dogId)
+    {
+        var dogPhotos = await Db.DogPhotos.IgnoreQueryFilters().Where(p => p.DogId == dogId).Select(p => p.Url).ToListAsync();
+        var adoptionPhotos = await Db.AdoptionPhotos.IgnoreQueryFilters()
+            .Where(p => Db.Adoptions.IgnoreQueryFilters().Any(a => a.Id == p.AdoptionId && a.DogId == dogId))
+            .Select(p => p.Url).ToListAsync();
+        var mainPhoto = await Db.Dogs.IgnoreQueryFilters().Where(d => d.Id == dogId && d.PhotoUrl != null).Select(d => d.PhotoUrl!).ToListAsync();
+        return dogPhotos.Concat(adoptionPhotos).Concat(mainPhoto).Distinct().ToList();
+    }
+
     public override Task<Dog?> GetDeletedByIdAsync(int id)
         => DeletedQuery()
             .Include(d => d.MedicalRecords)

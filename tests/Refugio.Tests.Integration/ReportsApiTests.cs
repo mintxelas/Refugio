@@ -27,11 +27,10 @@ public class ReportsApiTests : IClassFixture<ShelterWebFactory>
     }
 
     [Fact]
-    public async Task GetAdoptionConversion_AsAnon_RedirectsToLogin()
+    public async Task GetAdoptionConversion_AsAnon_Answers401()
     {
         var response = await AnonClient().GetAsync("/api/reports/adoption-conversion");
-        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
-        Assert.Contains("login", response.Headers.Location?.OriginalString ?? "");
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]
@@ -43,11 +42,10 @@ public class ReportsApiTests : IClassFixture<ShelterWebFactory>
     }
 
     [Fact]
-    public async Task GetShelterStay_AsAnon_RedirectsToLogin()
+    public async Task GetShelterStay_AsAnon_Answers401()
     {
         var response = await AnonClient().GetAsync("/api/reports/shelter-stay");
-        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
-        Assert.Contains("login", response.Headers.Location?.OriginalString ?? "");
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]

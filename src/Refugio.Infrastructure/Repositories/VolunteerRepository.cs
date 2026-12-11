@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Refugio.Domain.Common;
 using Refugio.Domain.Entities;
+using Refugio.Domain.Helpers;
 using Refugio.Domain.Repositories;
 using Refugio.Infrastructure.Data;
 
@@ -22,5 +23,15 @@ public class VolunteerRepository(ShelterDbContext db) : EfRepository<Volunteer>(
         => Filter(status).ToPageAsync(page, pageSize);
 
     public Task<Volunteer?> FindLoginCandidateAsync(string email)
-        => Db.Volunteers.FirstOrDefaultAsync(v => v.Email == email && v.CanLogin && v.Status == VolunteerStatus.Active);
+    {
+        var normalized = Volunteer.NormalizeEmail(email);
+        return Db.Volunteers.FirstOrDefaultAsync(v => v.Email == normalized && v.CanLogin && v.Status == VolunteerStatus.Active);
+    }
+
+    public Task<bool> OtherActiveManagerExistsAsync(int exceptId)
+        => Db.Volunteers.AnyAsync(v => v.Id != exceptId && v.Role == Roles.Manager
+                                       && v.Status == VolunteerStatus.Active && v.CanLogin);
+
+    public Task<bool> EmailTakenAsync(string email, int exceptId = 0)
+        => Db.Volunteers.IgnoreQueryFilters().AnyAsync(v => v.Email == email && v.Id != exceptId);
 }

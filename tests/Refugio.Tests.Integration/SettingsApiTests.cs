@@ -41,11 +41,10 @@ public class SettingsApiTests : IClassFixture<ShelterWebFactory>
     }
 
     [Fact]
-    public async Task GetSettings_Anon_RedirectsToLogin()
+    public async Task GetSettings_Anon_Answers401()
     {
         var response = await AnonClient().GetAsync("/api/settings");
-        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
-        Assert.Contains("login", response.Headers.Location?.OriginalString ?? "");
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]
@@ -124,13 +123,12 @@ public class SettingsApiTests : IClassFixture<ShelterWebFactory>
     }
 
     [Fact]
-    public async Task LogoUpload_AsAnon_RedirectsToLogin()
+    public async Task LogoUpload_AsAnon_Answers401()
     {
         var content = new MultipartFormDataContent();
         var fileContent = new ByteArrayContent(new byte[] { 0x89, 0x50, 0x4E, 0x47 });
         content.Add(fileContent, "Logo", "test.png");
         var response = await AnonClient().PostAsync("/api/settings/logo/upload", content);
-        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
-        Assert.Contains("login", response.Headers.Location?.OriginalString ?? "");
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 }

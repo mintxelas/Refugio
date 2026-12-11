@@ -40,8 +40,12 @@ public abstract class EfRepository<T>(ShelterDbContext db) : IRepository<T> wher
 public static class QueryableExtensions
 {
     /// <summary>Runs the count + skip/take needed for one page of <paramref name="query"/>.</summary>
+    public const int MaxPageSize = 100;
+
     public static async Task<Page<T>> ToPageAsync<T>(this IQueryable<T> query, int page, int pageSize)
     {
+        page = Math.Max(page, 1);
+        pageSize = Math.Clamp(pageSize, 1, MaxPageSize);
         var total = await query.CountAsync();
         var items = await query.Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
         return new Page<T>(items, total, page, pageSize);

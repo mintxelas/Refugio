@@ -72,108 +72,98 @@ public class RestoreApiTests : IClassFixture<ShelterWebFactory>
         return JsonDocument.Parse(await r.Content.ReadAsStringAsync()).RootElement.GetProperty("id").GetInt32();
     }
 
-    // ── RBAC: unauthenticated → redirect to login ──────────────
+    // ── RBAC: unauthenticated → 401 ──────────────
 
     [Fact]
-    public async Task RestoreDog_Anonymous_RedirectsToLogin()
+    public async Task RestoreDog_Anonymous_Answers401()
     {
         var dogId = await CreateDogAsync("RbacRestoreDog");
         var response = await AnonClient().PostAsync($"/api/dogs/{dogId}/restore", new StringContent(""));
-        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
-        Assert.Contains("login", response.Headers.Location?.OriginalString ?? "");
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]
-    public async Task RestoreDonation_Anonymous_RedirectsToLogin()
+    public async Task RestoreDonation_Anonymous_Answers401()
     {
         var id = await CreateDonationAsync("RbacRestoreDonor");
         var response = await AnonClient().PostAsync($"/api/donations/{id}/restore", new StringContent(""));
-        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
-        Assert.Contains("login", response.Headers.Location?.OriginalString ?? "");
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]
-    public async Task RestoreExpense_Anonymous_RedirectsToLogin()
+    public async Task RestoreExpense_Anonymous_Answers401()
     {
         var id = await CreateExpenseAsync("RbacRestoreExpense");
         var response = await AnonClient().PostAsync($"/api/expenses/{id}/restore", new StringContent(""));
-        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
-        Assert.Contains("login", response.Headers.Location?.OriginalString ?? "");
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]
-    public async Task RestoreMedicalRecord_Anonymous_RedirectsToLogin()
+    public async Task RestoreMedicalRecord_Anonymous_Answers401()
     {
         var response = await AnonClient().PostAsync("/api/medical/1/restore", new StringContent(""));
-        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
-        Assert.Contains("login", response.Headers.Location?.OriginalString ?? "");
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]
-    public async Task RestoreMedication_Anonymous_RedirectsToLogin()
+    public async Task RestoreMedication_Anonymous_Answers401()
     {
         var response = await AnonClient().PostAsync("/api/medications/1/restore", new StringContent(""));
-        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
-        Assert.Contains("login", response.Headers.Location?.OriginalString ?? "");
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
-    // ── Manager → correct redirect tab ────────────────────────
+    // ── Manager → 204 ────────────────────────
 
     [Fact]
-    public async Task RestoreDog_AsManager_RedirectsToAdminDogTab()
+    public async Task RestoreDog_AsManager_Answers204()
     {
         var dogId = await CreateDogAsync("ManagerRestoreDog");
         var manager = await ManagerClientAsync();
         await manager.DeleteAsync($"/api/dogs/{dogId}");
         var response = await manager.PostAsync($"/api/dogs/{dogId}/restore", new StringContent(""));
-        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
-        Assert.Equal("/admin/deleted?tab=dogs", response.Headers.Location?.OriginalString);
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
     }
 
     [Fact]
-    public async Task RestoreDonation_AsManager_RedirectsToAdminDonationsTab()
+    public async Task RestoreDonation_AsManager_Answers204()
     {
         var id = await CreateDonationAsync("TabDonor");
         var manager = await ManagerClientAsync();
         await manager.PostAsync($"/api/donations/{id}/delete", new StringContent(""));
         var response = await manager.PostAsync($"/api/donations/{id}/restore", new StringContent(""));
-        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
-        Assert.Equal("/admin/deleted?tab=donations", response.Headers.Location?.OriginalString);
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
     }
 
     [Fact]
-    public async Task RestoreExpense_AsManager_RedirectsToAdminExpensesTab()
+    public async Task RestoreExpense_AsManager_Answers204()
     {
         var id = await CreateExpenseAsync("TabExpense");
         var manager = await ManagerClientAsync();
         await manager.PostAsync($"/api/expenses/{id}/delete", new StringContent(""));
         var response = await manager.PostAsync($"/api/expenses/{id}/restore", new StringContent(""));
-        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
-        Assert.Equal("/admin/deleted?tab=expenses", response.Headers.Location?.OriginalString);
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
     }
 
     [Fact]
-    public async Task RestoreMedicalRecord_AsManager_RedirectsToAdminMedicalTab()
+    public async Task RestoreMedicalRecord_AsManager_Answers204()
     {
         var dogId = await CreateDogAsync("MedTabDog");
         var medId = await CreateMedicalRecordAsync(dogId);
         var manager = await ManagerClientAsync();
         await manager.PostAsync($"/api/medical/{medId}/delete", new StringContent(""));
         var response = await manager.PostAsync($"/api/medical/{medId}/restore", new StringContent(""));
-        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
-        Assert.Equal("/admin/deleted?tab=medical", response.Headers.Location?.OriginalString);
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
     }
 
     [Fact]
-    public async Task RestoreMedication_AsManager_RedirectsToAdminMedicationsTab()
+    public async Task RestoreMedication_AsManager_Answers204()
     {
         var dogId = await CreateDogAsync("MedTabMedsDog");
         var medId = await CreateMedicationAsync(dogId);
         var manager = await ManagerClientAsync();
         await manager.PostAsync($"/api/medications/{medId}/delete", new StringContent(""));
         var response = await manager.PostAsync($"/api/medications/{medId}/restore", new StringContent(""));
-        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
-        Assert.Equal("/admin/deleted?tab=medications", response.Headers.Location?.OriginalString);
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
     }
 
     // ── End-to-end: record reappears after restore ─────────────
@@ -313,50 +303,45 @@ public class RestoreApiTests : IClassFixture<ShelterWebFactory>
     }
 
     [Fact]
-    public async Task RestoreDog_AsVolunteerRole_RedirectsToAccessDenied()
+    public async Task RestoreDog_AsVolunteerRole_Answers403()
     {
         var dogId = await CreateDogAsync("VrbacDog");
         var vol = await VolunteerRoleClientAsync("dog");
         var response = await vol.PostAsync($"/api/dogs/{dogId}/restore", new StringContent(""));
-        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
-        Assert.Equal("/", response.Headers.Location?.AbsolutePath);
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
     [Fact]
-    public async Task RestoreDonation_AsVolunteerRole_RedirectsToAccessDenied()
+    public async Task RestoreDonation_AsVolunteerRole_Answers403()
     {
         var id = await CreateDonationAsync("VrbacDonor");
         var vol = await VolunteerRoleClientAsync("donation");
         var response = await vol.PostAsync($"/api/donations/{id}/restore", new StringContent(""));
-        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
-        Assert.Equal("/", response.Headers.Location?.AbsolutePath);
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
     [Fact]
-    public async Task RestoreExpense_AsVolunteerRole_RedirectsToAccessDenied()
+    public async Task RestoreExpense_AsVolunteerRole_Answers403()
     {
         var id = await CreateExpenseAsync("VrbacExpense");
         var vol = await VolunteerRoleClientAsync("expense");
         var response = await vol.PostAsync($"/api/expenses/{id}/restore", new StringContent(""));
-        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
-        Assert.Equal("/", response.Headers.Location?.AbsolutePath);
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
     [Fact]
-    public async Task RestoreMedicalRecord_AsVolunteerRole_RedirectsToAccessDenied()
+    public async Task RestoreMedicalRecord_AsVolunteerRole_Answers403()
     {
         var vol = await VolunteerRoleClientAsync("medical");
         var response = await vol.PostAsync("/api/medical/1/restore", new StringContent(""));
-        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
-        Assert.Equal("/", response.Headers.Location?.AbsolutePath);
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
     [Fact]
-    public async Task RestoreMedication_AsVolunteerRole_RedirectsToAccessDenied()
+    public async Task RestoreMedication_AsVolunteerRole_Answers403()
     {
         var vol = await VolunteerRoleClientAsync("medication");
         var response = await vol.PostAsync("/api/medications/1/restore", new StringContent(""));
-        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
-        Assert.Equal("/", response.Headers.Location?.AbsolutePath);
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 }

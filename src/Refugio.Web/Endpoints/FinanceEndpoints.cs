@@ -60,16 +60,14 @@ public static class FinanceEndpoints
         }).RequireAuthorization("Manager");
 
         api.MapPost("/donations/{id:int}/restore", async (int id, IActorRegistry actors, CancellationToken ct) =>
-        {
-            await actors.Get<FinanceActor>().AskRequired<bool>(new RestoreDonation(id), ct);
-            return Results.Redirect("/admin/deleted?tab=donations");
-        }).RequireAuthorization("Manager");
+            await actors.Get<FinanceActor>().AskRequired<bool>(new RestoreDonation(id), ct)
+                ? Results.NoContent() : Results.NotFound())
+            .RequireAuthorization("Manager");
 
         api.MapPost("/donations/{id:int}/purge", async (int id, IActorRegistry actors, CancellationToken ct) =>
-        {
-            await actors.Get<FinanceActor>().AskRequired<bool>(new PurgeDonation(id), ct);
-            return Results.Redirect("/admin/deleted?tab=donations");
-        }).RequireAuthorization("Manager");
+            await actors.Get<FinanceActor>().AskRequired<bool>(new PurgeDonation(id), ct)
+                ? Results.NoContent() : Results.NotFound())
+            .RequireAuthorization("Manager");
 
         // Expenses
         api.MapGet("/expenses", async (IActorRegistry actors, CancellationToken ct) =>
@@ -118,16 +116,14 @@ public static class FinanceEndpoints
         }).RequireAuthorization("Manager");
 
         api.MapPost("/expenses/{id:int}/restore", async (int id, IActorRegistry actors, CancellationToken ct) =>
-        {
-            await actors.Get<FinanceActor>().AskRequired<bool>(new RestoreExpense(id), ct);
-            return Results.Redirect("/admin/deleted?tab=expenses");
-        }).RequireAuthorization("Manager");
+            await actors.Get<FinanceActor>().AskRequired<bool>(new RestoreExpense(id), ct)
+                ? Results.NoContent() : Results.NotFound())
+            .RequireAuthorization("Manager");
 
         api.MapPost("/expenses/{id:int}/purge", async (int id, IActorRegistry actors, CancellationToken ct) =>
-        {
-            await actors.Get<FinanceActor>().AskRequired<bool>(new PurgeExpense(id), ct);
-            return Results.Redirect("/admin/deleted?tab=expenses");
-        }).RequireAuthorization("Manager");
+            await actors.Get<FinanceActor>().AskRequired<bool>(new PurgeExpense(id), ct)
+                ? Results.NoContent() : Results.NotFound())
+            .RequireAuthorization("Manager");
 
         // Expense receipt gallery — multiple images per expense, no default
         api.MapGet("/expenses/{id:int}/photos", async (int id, IActorRegistry actors, CancellationToken ct) =>
@@ -135,6 +131,7 @@ public static class FinanceEndpoints
 
         api.MapPost("/expenses/{id:int}/photos", async (int id, HttpContext ctx, IActorRegistry actors, IWebHostEnvironment env, CancellationToken ct) =>
         {
+            if (await actors.Get<FinanceActor>().AskFor<ExpenseDto>(new GetExpense(id), ct) is null) return Results.NotFound();
             var dir = Path.Combine(env.WebRootPath, "photos", "finance", "expenses", id.ToString());
             var urls = await PhotoFiles.SaveGalleryUploads(ctx.Request.Form.Files, dir, $"/photos/finance/expenses/{id}");
             foreach (var url in urls)
@@ -145,6 +142,7 @@ public static class FinanceEndpoints
         // JSON upload variant for the React SPA.
         api.MapPost("/expenses/{id:int}/photos/upload", async (int id, HttpContext ctx, IActorRegistry actors, IWebHostEnvironment env, CancellationToken ct) =>
         {
+            if (await actors.Get<FinanceActor>().AskFor<ExpenseDto>(new GetExpense(id), ct) is null) return Results.NotFound();
             var dir = Path.Combine(env.WebRootPath, "photos", "finance", "expenses", id.ToString());
             var urls = await PhotoFiles.SaveGalleryUploads(ctx.Request.Form.Files, dir, $"/photos/finance/expenses/{id}");
             foreach (var url in urls)
@@ -155,9 +153,10 @@ public static class FinanceEndpoints
         api.MapPost("/expenses/photos/{photoId:int}/delete", async (int photoId, IActorRegistry actors, IWebHostEnvironment env, CancellationToken ct) =>
         {
             var url = await actors.Get<FinanceActor>().AskFor<string>(new RemoveExpensePhoto(photoId), ct);
+            if (url is null) return Results.NotFound();
             PhotoFiles.DeleteByUrl(env, url);
             return Results.NoContent();
-        }).RequireAuthorization();
+        }).RequireAuthorization("Manager");
 
         // Goals
         api.MapGet("/goals", async (IActorRegistry actors, CancellationToken ct) =>
@@ -203,16 +202,14 @@ public static class FinanceEndpoints
         }).RequireAuthorization("Manager");
 
         api.MapPost("/goals/{id:int}/restore", async (int id, IActorRegistry actors, CancellationToken ct) =>
-        {
-            await actors.Get<FinanceActor>().AskRequired<bool>(new RestoreGoal(id), ct);
-            return Results.Redirect("/admin/deleted?tab=goals");
-        }).RequireAuthorization("Manager");
+            await actors.Get<FinanceActor>().AskRequired<bool>(new RestoreGoal(id), ct)
+                ? Results.NoContent() : Results.NotFound())
+            .RequireAuthorization("Manager");
 
         api.MapPost("/goals/{id:int}/purge", async (int id, IActorRegistry actors, CancellationToken ct) =>
-        {
-            await actors.Get<FinanceActor>().AskRequired<bool>(new PurgeGoal(id), ct);
-            return Results.Redirect("/admin/deleted?tab=goals");
-        }).RequireAuthorization("Manager");
+            await actors.Get<FinanceActor>().AskRequired<bool>(new PurgeGoal(id), ct)
+                ? Results.NoContent() : Results.NotFound())
+            .RequireAuthorization("Manager");
 
         // Finance summary — CQRS read model stays direct.
         api.MapGet("/finances/summary", async (int? year, IFinanceQueries financeQueries) =>
