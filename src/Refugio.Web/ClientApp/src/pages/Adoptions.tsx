@@ -4,6 +4,8 @@ import { adoptionsApi } from '../api/adoptions';
 import { dogsApi } from '../api/dogs';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { StatusChip } from '../components/StatusChip';
+import { ErrorMessage } from '../components/ErrorMessage';
+import { actionErrorMessage } from '../api/errors';
 import { useAuth } from '../auth/AuthContext';
 import type { AdoptionDto, AdoptionStatus, AdoptionType, DogDto } from '../types';
 import { ADOPTION_STATUS_LABELS, ADOPTION_TYPE_LABELS } from '../labels';
@@ -26,6 +28,7 @@ export function Adoptions() {
   const [showNewForm, setShowNewForm] = useState(false);
   const [newForm, setNewForm] = useState({ dogId: '', applicantName: '', applicantEmail: '', applicantPhone: '', type: 'Adoption' as AdoptionType, notes: '' });
   const [newSaving, setNewSaving] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const load = () => {
     setLoading(true);
@@ -42,14 +45,22 @@ export function Adoptions() {
     };
     const n = next[current];
     if (!n) return;
-    await adoptionsApi.updateStatus(id, n);
-    setAllAdoptions(as => as.map(a => a.id === id ? { ...a, status: n } : a));
+    await changeStatus(id, n);
   };
 
   const rejectAdoption = async (id: number) => {
     if (!confirm('¿Rechazar esta adopción?')) return;
-    await adoptionsApi.updateStatus(id, 'Rejected');
-    setAllAdoptions(as => as.map(a => a.id === id ? { ...a, status: 'Rejected' } : a));
+    await changeStatus(id, 'Rejected');
+  };
+
+  const changeStatus = async (id: number, status: AdoptionStatus) => {
+    setActionError(null);
+    try {
+      await adoptionsApi.updateStatus(id, status);
+      setAllAdoptions(as => as.map(a => a.id === id ? { ...a, status } : a));
+    } catch (e) {
+      setActionError(actionErrorMessage(e));
+    }
   };
 
   const createAdoption = async (e: React.FormEvent) => {
@@ -103,6 +114,8 @@ export function Adoptions() {
           </button>
         </div>
       </div>
+
+      {actionError && <ErrorMessage message={actionError} />}
 
       {/* New application form */}
       {showNewForm && (

@@ -202,10 +202,12 @@ export function DogEdit() {
                       <span className="material-symbols-outlined" style={{ fontSize: 14 }}>star</span>
                     </button>
                   )}
-                  <button onClick={() => deletePhoto(p.id)} title="Eliminar"
-                    className="w-6 h-6 bg-error rounded flex items-center justify-center text-on-error">
-                    <span className="material-symbols-outlined" style={{ fontSize: 14 }}>delete</span>
-                  </button>
+                  {isManager && (
+                    <button onClick={() => deletePhoto(p.id)} title="Eliminar foto"
+                      className="w-6 h-6 bg-error rounded flex items-center justify-center text-on-error">
+                      <span className="material-symbols-outlined" style={{ fontSize: 14 }}>delete</span>
+                    </button>
+                  )}
                 </div>
                 {p.isDefault && (
                   <span className="absolute top-1 right-1 w-4 h-4 bg-primary rounded-full flex items-center justify-center">

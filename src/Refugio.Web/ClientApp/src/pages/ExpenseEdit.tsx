@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { financeApi } from '../api/finance';
+import { useAuth } from '../auth/AuthContext';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { ErrorMessage } from '../components/ErrorMessage';
 import { actionErrorMessage } from '../api/errors';
@@ -33,6 +34,8 @@ export function ExpenseEdit() {
   const isNew = id === 'new';
   const expenseId = isNew ? 0 : parseInt(id!, 10);
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const isManager = user?.role === 'Manager';
   const photoRef = useRef<HTMLInputElement>(null);
 
   const [loading, setLoading] = useState(!isNew);
@@ -271,9 +274,11 @@ export function ExpenseEdit() {
               <div key={p.id} className="relative group">
                 <img src={p.url} alt="" className="w-24 h-24 rounded-lg object-cover" />
                 <div className="absolute inset-0 bg-black/40 rounded-lg opacity-0 group-hover:opacity-100 flex items-center justify-center">
-                  <button onClick={() => deletePhoto(p.id)} className="w-6 h-6 bg-error rounded flex items-center justify-center text-on-error">
-                    <span className="material-symbols-outlined" style={{ fontSize: 14 }}>delete</span>
-                  </button>
+                  {isManager && (
+                    <button onClick={() => deletePhoto(p.id)} title="Eliminar foto" className="w-6 h-6 bg-error rounded flex items-center justify-center text-on-error">
+                      <span className="material-symbols-outlined" style={{ fontSize: 14 }}>delete</span>
+                    </button>
+                  )}
                 </div>
               </div>
             ))}

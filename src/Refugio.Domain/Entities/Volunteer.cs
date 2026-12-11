@@ -76,6 +76,7 @@ public class Volunteer : Entity, IAggregateRoot
 
     public void EnableLogin(string password)
     {
+        ValidatePassword(password);
         CanLogin = true;
         PasswordHash = PasswordHelper.Hash(password);
     }
@@ -87,6 +88,7 @@ public class Volunteer : Entity, IAggregateRoot
     public bool ChangePassword(string currentPassword, string newPassword)
     {
         if (!VerifyPassword(currentPassword)) return false;
+        ValidatePassword(newPassword);
         PasswordHash = PasswordHelper.Hash(newPassword);
         return true;
     }

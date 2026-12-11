@@ -195,10 +195,27 @@ public class VolunteerBehaviorTests
     public void ChangePassword_FailsOnWrongCurrent_SucceedsOnRight()
     {
         var volunteer = Volunteer.Register("Eve", "eve@t.com", null, Roles.Manager, null, canLogin: true, password: "oldpass");
-        Assert.False(volunteer.ChangePassword("wrong", "new"));
+        Assert.False(volunteer.ChangePassword("wrong", "newpass"));
         Assert.True(volunteer.VerifyPassword("oldpass"));
-        Assert.True(volunteer.ChangePassword("oldpass", "new"));
-        Assert.True(volunteer.VerifyPassword("new"));
+        Assert.True(volunteer.ChangePassword("oldpass", "newpass"));
+        Assert.True(volunteer.VerifyPassword("newpass"));
+    }
+
+    [Fact]
+    public void ChangePassword_WithShortNewPassword_ThrowsAndKeepsOld()
+    {
+        var volunteer = Volunteer.Register("Eve", "eve@t.com", null, Roles.Manager, null, canLogin: true, password: "oldpass");
+        Assert.Throws<ArgumentException>(() => volunteer.ChangePassword("oldpass", "12345"));
+        Assert.True(volunteer.VerifyPassword("oldpass"));
+    }
+
+    [Fact]
+    public void EnableLogin_WithShortPassword_ThrowsAndStaysDisabled()
+    {
+        var volunteer = Volunteer.Register("Eve", "eve@t.com", null, Roles.Manager, null);
+        Assert.Throws<ArgumentException>(() => volunteer.EnableLogin("12345"));
+        Assert.False(volunteer.CanLogin);
+        Assert.Null(volunteer.PasswordHash);
     }
 
     [Fact]

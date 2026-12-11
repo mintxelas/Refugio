@@ -14,8 +14,24 @@ const adoption = {
   adoptionFeeCharged: false, preAdoptionFeePaymentMethod: null, adoptionFeePaymentMethod: null,
 };
 
-function signInAs(role: 'Manager' | 'Volunteer') {
+const dog = {
+  id: 1, name: 'Rex', breed: 'Mix', ageMonths: 12, gender: 'Male', status: 'Available', photoUrl: null,
+  traits: null, notes: null, arrivalDate: '2025-04-15T00:00:00', weightKg: 10, deletedAt: null,
+};
+
+const expense = {
+  id: 3, description: 'Pienso', amount: 10, date: '2025-04-15T00:00:00', category: 'Other',
+  notes: null, deletedAt: null, taxLines: [],
+};
+
+function signInAs(role: 'Manager' | 'Volunteer', refuseStatusChanges = false) {
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+    if (url === '/api/antiforgery/token') return new Response('token');
+    if (refuseStatusChanges && url.endsWith('/status')) return new Response(null, { status: 403 });
+    if (url === '/api/dogs/1') return Response.json(dog);
+    if (url === '/api/dogs/1/photos') return Response.json([{ id: 9, dogId: 1, url: '/photos/a.jpg', isDefault: false, uploadedAt: '2025-04-15T00:00:00' }]);
+    if (url === '/api/expenses/3') return Response.json(expense);
+    if (url === '/api/expenses/3/photos') return Response.json([{ id: 8, expenseId: 3, url: '/photos/b.jpg', uploadedAt: '2025-04-15T00:00:00' }]);
     if (url === '/api/auth/me') return Response.json({ id: 2, name: 'Sam', email: 'sam@x.org', role });
     if (url === '/api/adoptions') return Response.json([adoption]);
     if (url === '/api/adoptions/5') return Response.json(adoption);
@@ -108,5 +124,43 @@ describe('adoption actions the API reserves for managers', () => {
     await open(path, heading);
 
     expect(screen.queryByRole('button', { name: action })).not.toBeNull();
+  });
+});
+
+const photoPages = [
+  ['/dogs/1/edit', 'Editar Rex'],
+  ['/funds/expenses/3', 'Editar gasto'],
+] as const;
+
+describe('photo deletion the API reserves for managers', () => {
+  afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+
+  it.each(photoPages)('on %s hides the delete button from a volunteer', async (path, heading) => {
+    signInAs('Volunteer');
+    await open(path, heading);
+    await waitFor(() => expect(document.querySelector('img[src^="/photos/"]')).not.toBeNull());
+
+    expect(screen.queryByTitle('Eliminar foto')).toBeNull();
+  });
+
+  it.each(photoPages)('on %s shows the delete button to a manager', async (path, heading) => {
+    signInAs('Manager');
+    await open(path, heading);
+
+    expect(await screen.findByTitle('Eliminar foto')).not.toBeNull();
+  });
+});
+
+describe('refused adoption status changes', () => {
+  afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+
+  it.each(['Avanzar', 'Rechazar'])('tell the manager when %s fails', async action => {
+    signInAs('Manager', true);
+    vi.stubGlobal('confirm', () => true);
+    await open('/adoptions', 'Adopciones');
+
+    screen.getAllByRole('button', { name: action })[0].click();
+
+    expect(await screen.findByText('No tienes permiso para esta acción.')).not.toBeNull();
   });
 });
