@@ -51,8 +51,9 @@ public class Dog : Entity, IAggregateRoot
 
     public void UpdateDetails(
         string name, string breed, int ageMonths, string gender, DogStatus status,
-        decimal weightKg, string? traits, string? notes, DateTime arrivalDate)
+        decimal weightKg, string? traits, string? notes, DateTime? arrivalDate)
     {
+        var arrival = RequireArrivalDate(arrivalDate);
         Name = name;
         Breed = breed;
         AgeMonths = ageMonths;
@@ -61,10 +62,13 @@ public class Dog : Entity, IAggregateRoot
         WeightKg = weightKg;
         Traits = traits;
         Notes = notes;
-        ArrivalDate = arrivalDate;
+        ArrivalDate = arrival;
     }
 
     public void SetPhotoUrl(string? photoUrl) => PhotoUrl = photoUrl;
+
+    /// <summary>A finalized foster application fosters the dog; any other finalized one adopts it.</summary>
+    public void PlaceFor(AdoptionType type) => Status = type == AdoptionType.Foster ? DogStatus.Foster : DogStatus.Adopted;
 }
 
 public enum DogStatus

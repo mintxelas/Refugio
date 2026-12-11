@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { adoptionsApi } from '../api/adoptions';
 import { dogsApi } from '../api/dogs';
 import { LoadingSpinner } from '../components/LoadingSpinner';
@@ -16,7 +16,6 @@ const PAGE_SIZE = 5;
 export function Adoptions() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { user } = useAuth();
-  const navigate = useNavigate();
   const isManager = user?.role === 'Manager';
 
   // Per-column limits
@@ -39,13 +38,14 @@ export function Adoptions() {
 
   useEffect(() => { load(); }, []);
 
-  const advanceStatus = async (id: number, current: AdoptionStatus) => {
-    const next: Record<AdoptionStatus, AdoptionStatus | null> = {
-      Applied: 'Interview', Interview: 'HomeCheck', HomeCheck: 'Approved', Approved: 'Finalized', Finalized: null, Rejected: null,
-    };
-    const n = next[current];
-    if (!n) return;
-    await changeStatus(id, n);
+  const advanceStatus = async (id: number) => {
+    setActionError(null);
+    try {
+      const advanced = await adoptionsApi.advance(id);
+      setAllAdoptions(as => as.map(a => a.id === id ? { ...a, status: advanced.status, updatedAt: advanced.updatedAt } : a));
+    } catch (e) {
+      setActionError(actionErrorMessage(e));
+    }
   };
 
   const rejectAdoption = async (id: number) => {
@@ -174,7 +174,7 @@ export function Adoptions() {
                     <p className="text-label-sm text-on-surface-variant mb-sm">{new Date(a.createdAt).toLocaleDateString()}</p>
                     <div className="flex gap-1">
                       {isManager && col !== 'Finalized' && (
-                        <button onClick={() => advanceStatus(a.id, col)}
+                        <button onClick={() => advanceStatus(a.id)}
                           className="flex-1 bg-primary/10 text-primary py-1 rounded text-label-sm hover:bg-primary/20 transition-all">
                           Avanzar
                         </button>

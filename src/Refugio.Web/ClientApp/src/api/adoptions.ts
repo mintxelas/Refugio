@@ -26,6 +26,9 @@ export const adoptionsApi = {
     preAdoptionFeePaymentMethod?: FeePaymentMethod | null; adoptionFeePaymentMethod?: FeePaymentMethod | null;
   }) => api.put<AdoptionDto>(`/api/adoptions/${id}`, body),
 
+  /** The server moves the adoption to the next pipeline status and answers with it. */
+  advance: (id: number) => api.post<AdoptionDto>(`/api/adoptions/${id}/advance`),
+
   updateStatus: (id: number, newStatus: AdoptionStatus) =>
     api.put<AdoptionDto>(`/api/adoptions/${id}/status`, { id, newStatus, notes: null }),
 

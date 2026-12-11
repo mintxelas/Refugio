@@ -11,6 +11,7 @@ public interface IDogService
     Task<List<DogDto>> GetDogsAsync(string? search = null, DogStatus? status = null);
     Task<Page<DogDto>> GetDogsPagedAsync(string? search, DogStatus? status, int page, int pageSize = 20);
     Task<DogDto?> GetDogAsync(int id);
+    Task<bool> DogExistsAsync(int id);
     Task<DogDto> CheckInDogAsync(CreateDogRequest request);
     Task<DogDto?> UpdateDogAsync(UpdateDogRequest request);
     Task<bool> DeleteDogAsync(int id);
@@ -49,7 +50,7 @@ public interface IDogService
 }
 
 /// <summary>Use cases for the Dog aggregate (dogs, medical records, medications, photo gallery).</summary>
-public class DogService(IDogRepository dogs, IUnitOfWork unitOfWork) : ShelterServiceBase(unitOfWork), IDogService
+public class DogService(IDogRepository dogs, IAdoptionRepository adoptions, IUnitOfWork unitOfWork) : ShelterServiceBase(unitOfWork), IDogService
 {
     public async Task<List<DogDto>> GetDogsAsync(string? search = null, DogStatus? status = null)
         => (await dogs.SearchAsync(search, status)).Select(d => d.ToDto()).ToList();
@@ -59,6 +60,8 @@ public class DogService(IDogRepository dogs, IUnitOfWork unitOfWork) : ShelterSe
 
     public async Task<DogDto?> GetDogAsync(int id)
         => (await dogs.GetWithMedicalHistoryAsync(id))?.ToDto();
+
+    public Task<bool> DogExistsAsync(int id) => dogs.ExistsAsync(id);
 
     public async Task<DogDto> CheckInDogAsync(CreateDogRequest request)
     {
@@ -82,11 +85,13 @@ public class DogService(IDogRepository dogs, IUnitOfWork unitOfWork) : ShelterSe
     }
 
     /// <summary>Delete dependents first: a dog with live adoptions, medical records or medications is refused.</summary>
-    public async Task<bool> DeleteDogAsync(int id)
+    public Task<bool> DeleteDogAsync(int id)
+        => SoftDeleteAsync(() => dogs.GetAsync(id), dogs.Remove, d => EnsureNoLiveDependentsAsync(d.Id));
+
+    private async Task EnsureNoLiveDependentsAsync(int dogId)
     {
-        if (await dogs.HasLiveDependentsAsync(id))
-            throw new DomainRuleViolation($"Dog {id} still has adoptions, medical records or medications. Delete them first.");
-        return await SoftDeleteAsync(() => dogs.GetAsync(id), dogs.Remove);
+        if (await adoptions.AnyForDogAsync(dogId) || await dogs.HasLiveMedicalDependentsAsync(dogId))
+            throw new DomainRuleViolation($"Dog {dogId} still has adoptions, medical records or medications. Delete them first.");
     }
 
     public Task<bool> RestoreDogAsync(int id) => RestoreAsync(() => dogs.GetDeletedByIdAsync(id));
@@ -99,7 +104,7 @@ public class DogService(IDogRepository dogs, IUnitOfWork unitOfWork) : ShelterSe
     {
         var dog = await dogs.GetDeletedByIdAsync(id);
         if (dog is null) return null;
-        var urls = await dogs.GetAllPhotoUrlsAsync(id);
+        var urls = (await dogs.GetPhotoUrlsAsync(id)).Concat(await adoptions.GetPhotoUrlsForDogAsync(id)).Distinct().ToList();
         dogs.RemovePermanently(dog);
         await UnitOfWork.SaveChangesAsync();
         return urls;
@@ -154,18 +159,16 @@ public class DogService(IDogRepository dogs, IUnitOfWork unitOfWork) : ShelterSe
     {
         var photo = await dogs.GetPhotoAsync(photoId);
         if (photo is null) return null;
-        var (wasDefault, dogId, url) = (photo.IsDefault, photo.DogId, photo.Url);
+        var url = photo.Url;
         dogs.RemovePhotoPermanently(photo);
-        await UnitOfWork.SaveChangesAsync();
-        if (wasDefault)
+        if (photo.IsDefault)
         {
-            // Promote the next most-recent remaining photo (if any) to default.
-            var next = await dogs.GetLatestPhotoAsync(dogId);
+            // Promote the next most-recent remaining photo (if any) to default, in the same save.
+            var next = await dogs.GetLatestPhotoAsync(photo.DogId, exceptPhotoId: photo.Id);
             next?.SetDefault(true);
-            var dog = await dogs.GetAsync(dogId);
-            dog?.SetPhotoUrl(next?.Url);
-            await UnitOfWork.SaveChangesAsync();
+            (await dogs.GetAsync(photo.DogId))?.SetPhotoUrl(next?.Url);
         }
+        await UnitOfWork.SaveChangesAsync();
         return url;
     }
 
@@ -182,7 +185,7 @@ public class DogService(IDogRepository dogs, IUnitOfWork unitOfWork) : ShelterSe
         if (!await dogs.ExistsAsync(request.DogId)) return null;
         var record = MedicalRecord.Create(
             request.DogId, request.VetName, request.Diagnosis, request.Treatment,
-            request.Notes, request.NextVisitDate);
+            request.Notes, request.NextVisitDate, request.VisitDate);
         dogs.AddMedicalRecord(record);
         await UnitOfWork.SaveChangesAsync();
         return record.ToDto(includeDog: false);
@@ -203,7 +206,8 @@ public class DogService(IDogRepository dogs, IUnitOfWork unitOfWork) : ShelterSe
 
     /// <summary>A medical record may only be restored while its parent dog is still alive.</summary>
     public Task<bool> RestoreMedicalRecordAsync(int id)
-        => RestoreChildAsync(() => dogs.GetDeletedMedicalRecordByIdAsync(id), r => dogs.ExistsAsync(r.DogId));
+        => RestoreAsync(() => dogs.GetDeletedMedicalRecordByIdAsync(id),
+            r => EnsureAsync(dogs.ExistsAsync(r.DogId), $"Medical record {r.Id} cannot be restored while its dog is deleted."));
 
     public Task<bool> PurgeMedicalRecordAsync(int id)
         => PurgeAsync(() => dogs.GetDeletedMedicalRecordByIdAsync(id), dogs.RemoveMedicalRecordPermanently);
@@ -257,7 +261,8 @@ public class DogService(IDogRepository dogs, IUnitOfWork unitOfWork) : ShelterSe
 
     /// <summary>Same parent-dog liveness rule as medical records.</summary>
     public Task<bool> RestoreMedicationAsync(int id)
-        => RestoreChildAsync(() => dogs.GetDeletedMedicationByIdAsync(id), m => dogs.ExistsAsync(m.DogId));
+        => RestoreAsync(() => dogs.GetDeletedMedicationByIdAsync(id),
+            m => EnsureAsync(dogs.ExistsAsync(m.DogId), $"Medication {m.Id} cannot be restored while its dog is deleted."));
 
     public Task<bool> PurgeMedicationAsync(int id)
         => PurgeAsync(() => dogs.GetDeletedMedicationByIdAsync(id), dogs.RemoveMedicationPermanently);

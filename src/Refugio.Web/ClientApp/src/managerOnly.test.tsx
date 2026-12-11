@@ -27,7 +27,7 @@ const expense = {
 function signInAs(role: 'Manager' | 'Volunteer', refuseStatusChanges = false) {
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
     if (url === '/api/antiforgery/token') return new Response('token');
-    if (refuseStatusChanges && url.endsWith('/status')) return new Response(null, { status: 403 });
+    if (refuseStatusChanges && (url.endsWith('/status') || url.endsWith('/advance'))) return new Response(null, { status: 403 });
     if (url === '/api/dogs/1') return Response.json(dog);
     if (url === '/api/dogs/1/photos') return Response.json([{ id: 9, dogId: 1, url: '/photos/a.jpg', isDefault: false, uploadedAt: '2025-04-15T00:00:00' }]);
     if (url === '/api/expenses/3') return Response.json(expense);

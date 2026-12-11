@@ -32,4 +32,4 @@ Scheduled shelter events (walks, adoption days, vet checkups…) shown on a week
 - **API:** `GET /api/events/{id}`, `PUT /api/events/{id}` → 200/404.
 
 ### UC-E4: Delete an event
-- **API:** `DELETE /api/events/{id}` (204/404) or `POST /api/events/{id}/delete` (Manager, redirect `/calendar`). Soft delete.
+- **API:** `DELETE /api/events/{id}` (Manager, 204/404). Hard delete: events are not in the admin restore tab.

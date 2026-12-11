@@ -6,6 +6,7 @@ namespace Refugio.Actors.Messages;
 public sealed record GetAdoptions(AdoptionStatus? Status);
 public sealed record GetAdoptionsPaged(AdoptionStatus? Status, int Page, int PageSize);
 public sealed record GetAdoption(int Id);
+public sealed record AdoptionExists(int Id);
 public sealed record AdvanceAdoption(int Id);
 public sealed record DeleteAdoption(int Id);
 public sealed record RestoreAdoption(int Id);

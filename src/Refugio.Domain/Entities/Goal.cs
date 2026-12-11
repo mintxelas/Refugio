@@ -26,7 +26,7 @@ public class Goal : Entity, IAggregateRoot
     /// <summary>A goal runs from the day it was created; its deadline may fall on that day, not before.</summary>
     public void Update(string title, string? description, decimal targetAmount, decimal currentAmount, DateTime? deadline)
     {
-        DateRange.EnsureOrdered(CreatedAt.Date, deadline, "Goal");
+        DateOrder.Ensure(CreatedAt.Date, deadline, "Goal");
         Title = title;
         Description = description;
         TargetAmount = new Money(targetAmount);

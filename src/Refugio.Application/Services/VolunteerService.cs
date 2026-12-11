@@ -123,15 +123,9 @@ public class VolunteerService(IVolunteerRepository volunteers, IUnitOfWork unitO
         return true;
     }
 
-    public async Task<bool> DeleteAsync(int id)
-    {
-        var volunteer = await volunteers.GetAsync(id);
-        if (volunteer is null) return false;
-        if (volunteer.IsActiveManager()) await EnsureAnotherActiveManagerAsync(id);
-        volunteers.Remove(volunteer);
-        await UnitOfWork.SaveChangesAsync();
-        return true;
-    }
+    public Task<bool> DeleteAsync(int id)
+        => SoftDeleteAsync(() => volunteers.GetAsync(id), volunteers.Remove,
+            v => v.IsActiveManager() ? EnsureAnotherActiveManagerAsync(v.Id) : Task.CompletedTask);
     public Task<bool> RestoreAsync(int id) => RestoreAsync(() => volunteers.GetDeletedByIdAsync(id));
     public Task<bool> PurgeAsync(int id) => PurgeAsync(() => volunteers.GetDeletedByIdAsync(id), volunteers.RemovePermanently);
 

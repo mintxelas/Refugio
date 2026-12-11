@@ -33,5 +33,8 @@ public class VolunteerRepository(ShelterDbContext db) : EfRepository<Volunteer>(
                                        && v.Status == VolunteerStatus.Active && v.CanLogin);
 
     public Task<bool> EmailTakenAsync(string email, int exceptId = 0)
-        => Db.Volunteers.IgnoreQueryFilters().AnyAsync(v => v.Email == email && v.Id != exceptId);
+    {
+        var normalized = Volunteer.NormalizeEmail(email);
+        return Db.Volunteers.IgnoreQueryFilters().AnyAsync(v => v.Email == normalized && v.Id != exceptId);
+    }
 }

@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { adoptionsApi } from '../api/adoptions';
-import { dogsApi } from '../api/dogs';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { ErrorMessage } from '../components/ErrorMessage';
 import { useAuth } from '../auth/AuthContext';
-import type { AdoptionDto, AdoptionStatus, AdoptionType, DogDto, FeePaymentMethod } from '../types';
+import type { AdoptionDto, AdoptionStatus, AdoptionType, FeePaymentMethod } from '../types';
 import { ADOPTION_STATUS_LABELS, ADOPTION_TYPE_LABELS, FEE_PAYMENT_METHOD_LABELS } from '../labels';
 
 const STATUSES: AdoptionStatus[] = ['Applied', 'Interview', 'HomeCheck', 'Approved', 'Finalized', 'Rejected'];
@@ -21,7 +20,6 @@ export function AdoptionEdit() {
   const isManager = user?.role === 'Manager';
 
   const [adoption, setAdoption] = useState<AdoptionDto | null>(null);
-  const [dogs, setDogs] = useState<DogDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
@@ -36,10 +34,9 @@ export function AdoptionEdit() {
   });
 
   useEffect(() => {
-    Promise.all([adoptionsApi.get(adoptionId), dogsApi.list()])
-      .then(([a, d]) => {
+    adoptionsApi.get(adoptionId)
+      .then(a => {
         setAdoption(a);
-        setDogs(d);
         setForm({
           applicantName: a.applicantName, applicantEmail: a.applicantEmail ?? '',
           applicantPhone: a.applicantPhone ?? '', type: a.type,

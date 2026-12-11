@@ -20,7 +20,7 @@ public class Medication : Entity, IHasDogId
         int dogId, string name, string dosage, string frequency,
         DateTime startDate, DateTime? endDate)
     {
-        DateRange.EnsureOrdered(startDate, endDate, "Medication");
+        DateOrder.Ensure(startDate, endDate, "Medication");
         return new Medication
         {
             DogId = dogId,
@@ -36,7 +36,7 @@ public class Medication : Entity, IHasDogId
         string name, string dosage, string frequency,
         DateTime startDate, DateTime? endDate, bool isActive)
     {
-        DateRange.EnsureOrdered(startDate, endDate, "Medication");
+        DateOrder.Ensure(startDate, endDate, "Medication");
         Name = name;
         Dosage = dosage;
         Frequency = frequency;

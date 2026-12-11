@@ -31,7 +31,6 @@ export interface DogDto {
   deletedAt: string | null;
   medicalRecords?: MedicalRecordDto[];
   medications?: MedicationDto[];
-  photos?: DogPhotoDto[];
 }
 
 export interface MedicalRecordDto {
@@ -112,10 +111,9 @@ export interface ExpenseDto {
   description: string;
   amount: number;
   date: string;
-  category: string;
+  category: ExpenseCategory;
   notes: string | null;
   deletedAt: string | null;
-  photos?: ExpensePhotoDto[];
   taxLines?: ExpenseTaxLineDto[];
 }
 
@@ -186,8 +184,8 @@ export interface DashboardStats {
   totalDogs: number;
   newAdoptions: number;
   urgentMeds: number;
-  totalDonations: number;
-  donationGoal: number;
+  goalsRaised: number;
+  goalsTarget: number;
 }
 
 export interface MonthSummary {

@@ -48,7 +48,7 @@ public class HardeningTests : IClassFixture<ShelterWebFactory>
     [Fact]
     public async Task Responses_CarrySecurityHeaders()
     {
-        var response = await AnonClient().GetAsync("/api/dashboard");
+        var response = await AnonClient().GetAsync("/api/dogs");
 
         Assert.Equal("nosniff", response.Headers.GetValues("X-Content-Type-Options").Single());
         Assert.Equal("same-origin", response.Headers.GetValues("Referrer-Policy").Single());
@@ -61,7 +61,7 @@ public class HardeningTests : IClassFixture<ShelterWebFactory>
     [Fact]
     public async Task Cors_OutsideDevelopment_GrantsNoCrossOriginCredentials()
     {
-        var request = new HttpRequestMessage(HttpMethod.Get, "/api/dashboard");
+        var request = new HttpRequestMessage(HttpMethod.Get, "/api/dogs");
         request.Headers.Add("Origin", "http://localhost:8081");
 
         var response = await AnonClient().SendAsync(request);
@@ -149,7 +149,7 @@ public class HardeningTests : IClassFixture<ShelterWebFactory>
     public async Task Login_InactiveVolunteer_IsRejected()
     {
         var id = await CreateVolunteerAsync("harden_inactive@test.com");
-        await (await ManagerClientAsync()).PostAsync($"/api/volunteers/{id}/deactivate", null);
+        await (await ManagerClientAsync()).PutAsJsonAsync($"/api/volunteers/{id}/status", new { Status = "Inactive" });
 
         var client = AnonClient();
         await ShelterWebFactory.AttachCsrfTokenAsync(client);
@@ -166,7 +166,7 @@ public class HardeningTests : IClassFixture<ShelterWebFactory>
         var vol = await LoginAsync("harden_deact_session@test.com");
         Assert.Equal(HttpStatusCode.OK, (await vol.GetAsync("/api/auth/me")).StatusCode);
 
-        await (await ManagerClientAsync()).PostAsync($"/api/volunteers/{id}/deactivate", null);
+        await (await ManagerClientAsync()).PutAsJsonAsync($"/api/volunteers/{id}/status", new { Status = "Inactive" });
 
         Assert.NotEqual(HttpStatusCode.OK, (await vol.GetAsync("/api/auth/me")).StatusCode);
     }

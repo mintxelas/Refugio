@@ -37,28 +37,20 @@ public class RbacTests : IClassFixture<ShelterWebFactory>
     }
 
     [Fact]
-    public async Task UnauthenticatedPost_ToManagerEndpoint_Answers401()
+    public async Task UnauthenticatedDelete_ToManagerEndpoint_Answers401()
     {
         var dogId = await CreateDogAsync();
-        var response = await AnonClient().PostAsync($"/api/dogs/{dogId}/delete", new StringContent(""));
+        var response = await AnonClient().DeleteAsync($"/api/dogs/{dogId}");
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]
-    public async Task ManagerPost_ToManagerEndpoint_RedirectsToDogs()
+    public async Task ManagerDelete_ToManagerEndpoint_Answers204()
     {
         var dogId = await CreateDogAsync();
         var managerClient = await _factory.CreateAuthenticatedClientAsync();
-        var response = await managerClient.PostAsync($"/api/dogs/{dogId}/delete", new StringContent(""));
-        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
-        Assert.Equal("/dogs", response.Headers.Location?.OriginalString);
-    }
-
-    [Fact]
-    public async Task UnauthenticatedGet_ToExportEndpoint_Answers401()
-    {
-        var response = await AnonClient().GetAsync("/api/export/donations");
-        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        var response = await managerClient.DeleteAsync($"/api/dogs/{dogId}");
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
     }
 
     [Fact]

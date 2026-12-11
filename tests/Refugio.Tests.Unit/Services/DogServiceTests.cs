@@ -259,7 +259,7 @@ public class DogServiceTests : ServiceTestBase
     }
 
     [Fact]
-    public async Task PurgeDog_ReturnsTrue_AndRecordGoneFromGetDeleted()
+    public async Task PurgeDog_ReturnsPhotoUrls_AndRecordGoneFromGetDeleted()
     {
         var seeded = await SeedDog("Purge", deletedAt: DateTime.UtcNow);
         Assert.NotNull(await Svc(s => s.PurgeDogAsync(seeded.Id)));
@@ -268,13 +268,13 @@ public class DogServiceTests : ServiceTestBase
     }
 
     [Fact]
-    public async Task PurgeDog_ReturnsFalse_WhenNotFound()
+    public async Task PurgeDog_ReturnsNull_WhenNotFound()
     {
         Assert.Null(await Svc(s => s.PurgeDogAsync(99999)));
     }
 
     [Fact]
-    public async Task PurgeDog_ReturnsFalse_WhenRecordIsLive()
+    public async Task PurgeDog_ReturnsNull_WhenRecordIsLive()
     {
         var seeded = await SeedDog("LiveDog");
         Assert.Null(await Svc(s => s.PurgeDogAsync(seeded.Id)));
@@ -659,5 +659,93 @@ public class DogServiceTests : ServiceTestBase
     public async Task RemoveDogPhoto_ReturnsNull_WhenNotFound()
     {
         Assert.Null(await Svc(s => s.RemoveDogPhotoAsync(99999)));
+    }
+
+    private Task<Adoption> SeedAdoptionFor(int dogId, DateTime? deletedAt = null)
+        => SeedAsync(db =>
+        {
+            var adoption = Adoption.Submit(dogId, "Ana", null, null, AdoptionType.Adoption, null);
+            adoption.DeletedAt = deletedAt;
+            db.Adoptions.Add(adoption);
+            return adoption;
+        });
+
+    [Theory]
+    [InlineData("adoption")]
+    [InlineData("medical record")]
+    [InlineData("medication")]
+    public async Task DeleteDog_Throws_WhenDogHasALiveDependent(string dependent)
+    {
+        var dog = await SeedDog("Busy");
+        switch (dependent)
+        {
+            case "adoption": await SeedAdoptionFor(dog.Id); break;
+            case "medical record": await SeedMedicalRecord(dog.Id); break;
+            default: await SeedMedication(dog.Id); break;
+        }
+
+        await Assert.ThrowsAsync<DomainRuleViolation>(() => Svc(s => s.DeleteDogAsync(dog.Id)));
+        Assert.Null((await ReadDirectAsync<Dog>(dog.Id))!.DeletedAt);
+    }
+
+    [Fact]
+    public async Task DeleteDog_Succeeds_WithOnlyPhotos()
+    {
+        var dog = await SeedDog("Photogenic");
+        await SeedAsync(db => { var p = DogPhoto.Create(dog.Id, "/photos/a.jpg"); db.DogPhotos.Add(p); return p; });
+
+        Assert.True(await Svc(s => s.DeleteDogAsync(dog.Id)));
+    }
+
+    [Fact]
+    public async Task DeleteDog_Succeeds_OnceDependentsAreSoftDeleted()
+    {
+        var dog = await SeedDog("Cleared");
+        await SeedAdoptionFor(dog.Id, deletedAt: DateTime.UtcNow);
+        await SeedMedicalRecord(dog.Id, deletedAt: DateTime.UtcNow);
+        await SeedMedication(dog.Id, deletedAt: DateTime.UtcNow);
+
+        Assert.True(await Svc(s => s.DeleteDogAsync(dog.Id)));
+    }
+
+    // F29: the visit date given at creation is the one stored.
+    [Fact]
+    public async Task AddMedicalRecord_KeepsTheGivenVisitDate()
+    {
+        var dog = await SeedDog("Visited");
+        var visit = new DateTime(2025, 2, 3, 0, 0, 0, DateTimeKind.Utc);
+
+        var record = await Svc(s => s.AddMedicalRecordAsync(
+            new CreateMedicalRecordRequest(dog.Id, "Dr. Who", "Cough", "Rest", null, null, visit)));
+
+        Assert.Equal(visit, record!.VisitDate);
+    }
+
+    [Fact]
+    public async Task UpdateDog_KeepsPhotoUrl()
+    {
+        var dog = await SeedDog("Pictured", photoUrl: "/photos/main.jpg");
+
+        await Svc(s => s.UpdateDogAsync(new UpdateDogRequest(
+            dog.Id, "Renamed", "Lab", 12, "M", DogStatus.Available, 10m, null, null, DateTime.UtcNow)));
+
+        Assert.Equal("/photos/main.jpg", (await ReadDirectAsync<Dog>(dog.Id))!.PhotoUrl);
+    }
+
+    [Fact]
+    public async Task PurgeDog_ReturnsDogPhotoAdoptionPhotoAndMainPhotoUrls()
+    {
+        var dog = await SeedDog("Everything", deletedAt: DateTime.UtcNow, photoUrl: "/photos/main.jpg");
+        var adoption = await SeedAdoptionFor(dog.Id, deletedAt: DateTime.UtcNow);
+        await SeedAsync(db =>
+        {
+            db.DogPhotos.Add(DogPhoto.Create(dog.Id, "/photos/dog.jpg"));
+            db.AdoptionPhotos.Add(AdoptionPhoto.Create(adoption.Id, "/photos/adoption.jpg"));
+            return dog;
+        });
+
+        var urls = await Svc(s => s.PurgeDogAsync(dog.Id));
+
+        Assert.Equivalent(new[] { "/photos/main.jpg", "/photos/dog.jpg", "/photos/adoption.jpg" }, urls);
     }
 }

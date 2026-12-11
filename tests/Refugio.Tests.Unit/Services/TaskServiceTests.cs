@@ -120,6 +120,15 @@ public class TaskServiceTests : ServiceTestBase
         Assert.True(await Svc(s => s.DeleteAsync(seeded.Id)));
     }
 
+    // F39: tasks have no restore or purge, so deleting one removes the row.
+    [Fact]
+    public async Task Delete_RemovesTheRowForGood()
+    {
+        var seeded = await SeedTask();
+        await Svc(s => s.DeleteAsync(seeded.Id));
+        Assert.Null(await ReadDirectAsync<ShelterTask>(seeded.Id));
+    }
+
     [Fact]
     public async Task Delete_ReturnsFalse_WhenNotFound()
     {

@@ -1,6 +1,6 @@
 # Refugio — Feature Specifications
 
-Refugio is a dog-shelter management application (Haven Sanctuary) built with ASP.NET Core 9, Blazor static SSR, and a DDD architecture (Domain / Application / Infrastructure / Web). The UI consumes the app's own REST API over real HTTP via `ShelterApiClient`. Persistence is SQLite via EF Core with soft delete on every entity.
+Refugio is a dog-shelter management application (Haven Sanctuary) built with .NET 10, a React SPA, Akka.NET area actors, and a DDD architecture (Domain / Application / Infrastructure / Web). The UI consumes the app's own REST API over real HTTP via `ShelterApiClient`. Persistence is SQLite via EF Core with soft delete on every entity.
 
 ## Feature index
 
@@ -17,7 +17,7 @@ Refugio is a dog-shelter management application (Haven Sanctuary) built with ASP
 | [Settings & Branding](feature-settings.md) | Shelter name, phrase, logo upload |
 | [Dashboard & Reports](feature-dashboard-reports.md) | Home KPIs, adoption conversion, shelter-stay stats |
 | [Admin — Deleted Records](feature-admin-deleted.md) | Soft delete, restore, permanent purge across all entities |
-| [Localization](feature-localization.md) | 4 cultures, language switcher, per-user preferred language |
+| [Localization](feature-localization.md) | Superseded: the SPA is Spanish only |
 
 ## Cross-cutting rules
 
@@ -26,5 +26,5 @@ Refugio is a dog-shelter management application (Haven Sanctuary) built with ASP
 - **Unit of Work:** repositories never save; `IUnitOfWork.SaveChangesAsync()` is the single commit point and dispatches domain events after a successful save.
 - **API as contract:** every page renders by calling `/api/*` endpoints with forwarded cookies, so auth/RBAC/serialization apply to in-app calls exactly as to external consumers. DTOs in `Refugio.Application.Contracts` are the wire contract.
 - **Enums stored as strings** (`HasConversion<string>()`); C# member names are permanent identifiers and the JSON representation.
-- **Blazor pure static SSR:** no interactive directives; every mutation is a POST form with antiforgery, server-side validation, then redirect (POST-redirect-GET).
+- **React SPA:** every mutation is a JSON call to `/api/*` with an antiforgery token; the server validates and answers 200, 204, 400, 404 or 409 (problem details). There are no form posts and no redirects. Deletes use the `DELETE` verb.
 - **Authorization:** all pages require login; destructive operations (delete/restore/purge) require the `Manager` policy.

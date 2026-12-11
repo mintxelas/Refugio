@@ -125,7 +125,7 @@ public class PurgeApiTests : IClassFixture<ShelterWebFactory>
     {
         var id = await CreateDonationAsync("PurgeTabDonor");
         var manager = await ManagerClientAsync();
-        await manager.PostAsync($"/api/donations/{id}/delete", new StringContent(""));
+        await manager.DeleteAsync($"/api/donations/{id}");
         var response = await manager.PostAsync($"/api/donations/{id}/purge", new StringContent(""));
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
     }
@@ -135,7 +135,7 @@ public class PurgeApiTests : IClassFixture<ShelterWebFactory>
     {
         var id = await CreateExpenseAsync("PurgeTabExpense");
         var manager = await ManagerClientAsync();
-        await manager.PostAsync($"/api/expenses/{id}/delete", new StringContent(""));
+        await manager.DeleteAsync($"/api/expenses/{id}");
         var response = await manager.PostAsync($"/api/expenses/{id}/purge", new StringContent(""));
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
     }
@@ -146,7 +146,7 @@ public class PurgeApiTests : IClassFixture<ShelterWebFactory>
         var dogId = await CreateDogAsync("PurgeMedTabDog");
         var medId = await CreateMedicalRecordAsync(dogId);
         var manager = await ManagerClientAsync();
-        await manager.PostAsync($"/api/medical/{medId}/delete", new StringContent(""));
+        await manager.DeleteAsync($"/api/medical/{medId}");
         var response = await manager.PostAsync($"/api/medical/{medId}/purge", new StringContent(""));
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
     }
@@ -157,7 +157,7 @@ public class PurgeApiTests : IClassFixture<ShelterWebFactory>
         var dogId = await CreateDogAsync("PurgeMedMedsDog");
         var medId = await CreateMedicationAsync(dogId);
         var manager = await ManagerClientAsync();
-        await manager.PostAsync($"/api/medications/{medId}/delete", new StringContent(""));
+        await manager.DeleteAsync($"/api/medications/{medId}");
         var response = await manager.PostAsync($"/api/medications/{medId}/purge", new StringContent(""));
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
     }
@@ -186,7 +186,7 @@ public class PurgeApiTests : IClassFixture<ShelterWebFactory>
         var id = await CreateDonationAsync("E2EPurgeDonor");
         var manager = await ManagerClientAsync();
 
-        await manager.PostAsync($"/api/donations/{id}/delete", new StringContent(""));
+        await manager.DeleteAsync($"/api/donations/{id}");
         await manager.PostAsync($"/api/donations/{id}/purge", new StringContent(""));
 
         var response = await manager.GetAsync($"/api/donations/{id}");
@@ -199,7 +199,7 @@ public class PurgeApiTests : IClassFixture<ShelterWebFactory>
         var id = await CreateExpenseAsync("E2EPurgeExpense");
         var manager = await ManagerClientAsync();
 
-        await manager.PostAsync($"/api/expenses/{id}/delete", new StringContent(""));
+        await manager.DeleteAsync($"/api/expenses/{id}");
         await manager.PostAsync($"/api/expenses/{id}/purge", new StringContent(""));
 
         var response = await manager.GetAsync($"/api/expenses/{id}");

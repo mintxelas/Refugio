@@ -24,7 +24,7 @@ public class ExpenseRepository(ShelterDbContext db) : EfRepository<Expense>(db),
         => Db.Expenses.Include(e => e.TaxLines).OrderByDescending(e => e.Date).ToListAsync();
 
     public Task<Page<Expense>> GetPagedAsync(int page, int pageSize)
-        => Db.Expenses.OrderByDescending(e => e.Date).ToPageAsync(page, pageSize);
+        => Db.Expenses.Include(e => e.TaxLines).OrderByDescending(e => e.Date).ToPageAsync(page, pageSize);
 
     public Task<bool> ExistsAsync(int expenseId)
         => Db.Expenses.AnyAsync(e => e.Id == expenseId);

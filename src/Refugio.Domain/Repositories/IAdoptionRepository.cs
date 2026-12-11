@@ -11,6 +11,11 @@ public interface IAdoptionRepository : IRepository<Adoption>
     /// <summary>Single adoption with its dog and photos, untracked (read view).</summary>
     Task<Adoption?> GetWithDogAsync(int id);
 
+    /// <summary>Whether the dog has a live adoption of any status.</summary>
+    Task<bool> AnyForDogAsync(int dogId);
+    /// <summary>Every photo URL of the dog's adoptions, deleted rows included.</summary>
+    Task<List<string>> GetPhotoUrlsForDogAsync(int dogId);
+
     // Photos
     Task<List<AdoptionPhoto>> GetPhotosAsync(int adoptionId);
     Task<AdoptionPhoto?> GetPhotoAsync(int photoId);

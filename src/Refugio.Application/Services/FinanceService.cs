@@ -24,6 +24,7 @@ public interface IFinanceService
     Task<List<ExpenseDto>> GetExpensesAsync();
     Task<Page<ExpenseDto>> GetExpensesPagedAsync(int page, int pageSize = 25);
     Task<ExpenseDto?> GetExpenseAsync(int id);
+    Task<bool> ExpenseExistsAsync(int id);
     Task<ExpenseDto> RecordExpenseAsync(CreateExpenseRequest request);
     Task<ExpenseDto?> UpdateExpenseAsync(UpdateExpenseRequest request);
     Task<bool> DeleteExpenseAsync(int id);
@@ -77,7 +78,7 @@ public class FinanceService(
     {
         var donation = await donations.GetAsync(request.Id);
         if (donation is null) return null;
-        donation.Update(request.DonorName, request.Amount, request.Category, request.Notes, request.TaxId, request.Date);
+        donation.Update(request.DonorName, request.Amount, request.Category, request.Notes, request.Date, request.TaxId);
         await UnitOfWork.SaveChangesAsync();
         return donation.ToDto();
     }
@@ -99,6 +100,8 @@ public class FinanceService(
 
     public async Task<Page<ExpenseDto>> GetExpensesPagedAsync(int page, int pageSize = 25)
         => (await expenses.GetPagedAsync(page, pageSize)).ToDto(e => e.ToDto());
+
+    public Task<bool> ExpenseExistsAsync(int id) => expenses.ExistsAsync(id);
 
     public async Task<ExpenseDto?> GetExpenseAsync(int id)
         => (await expenses.GetAsync(id))?.ToDto();

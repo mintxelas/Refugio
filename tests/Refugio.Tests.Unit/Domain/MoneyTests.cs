@@ -15,6 +15,20 @@ public class MoneyTests
     public void Ctor_AcceptsZeroAndPositiveValues(decimal value) =>
         Assert.Equal(value, new Money(value).Value);
 
+    // Half-up, as Spanish invoicing (AEAT) rounds; the SPA uses the same rule.
+    [Theory]
+    [InlineData(21, 0.50, 0.11)]
+    [InlineData(10, 0.35, 0.04)]
+    [InlineData(10, 0.25, 0.03)]
+    [InlineData(21, 100, 21)]
+    [InlineData(0, 100, 0)]
+    public void Percent_RoundsHalfUpToTheCent(decimal rate, decimal amount, decimal expected) =>
+        Assert.Equal(expected, new Money(amount).Percent(rate).Value);
+
+    [Fact]
+    public void Percent_RejectsANegativeRate() =>
+        Assert.Throws<ArgumentException>(() => new Money(100m).Percent(-1m));
+
     [Fact]
     public void ImplicitConversion_ToAndFromDecimal_RoundTrips()
     {

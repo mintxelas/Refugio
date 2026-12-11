@@ -4,6 +4,7 @@ import { dogsApi } from '../api/dogs';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { ErrorMessage } from '../components/ErrorMessage';
 import { useAuth } from '../auth/AuthContext';
+import { localDate } from '../dates';
 
 const INPUT = 'w-full px-md py-2.5 bg-surface-container border border-outline-variant rounded-lg text-body-md focus:ring-2 focus:ring-primary focus:border-primary transition-all';
 const LBL = 'block text-label-md font-label-md text-on-surface mb-1';
@@ -28,7 +29,7 @@ export function MedicalRecordEdit() {
 
   const [form, setForm] = useState({
     vetName: '', diagnosis: '', treatment: '', notes: '',
-    visitDate: new Date().toISOString().substring(0, 10), nextVisitDate: '',
+    visitDate: localDate(new Date()), nextVisitDate: '',
   });
 
   useEffect(() => {

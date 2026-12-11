@@ -381,4 +381,64 @@ public class FinanceServiceTests : ServiceTestBase
     {
         Assert.False(await Svc(s => s.RestoreGoalAsync(99999)));
     }
+
+    private static readonly DateTime Past = new(2025, 4, 15, 0, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime Later = new(2025, 5, 20, 0, 0, 0, DateTimeKind.Utc);
+
+    [Fact]
+    public async Task RecordDonation_KeepsTheGivenDate()
+    {
+        var donation = await Svc(s => s.RecordDonationAsync(new CreateDonationRequest("Dated", 10m, DonationCategory.OneTime, null, Date: Past)));
+        Assert.Equal(Past, donation.Date);
+    }
+
+    [Fact]
+    public async Task UpdateDonation_ChangesTheDate_WhenGiven()
+    {
+        var seeded = await SeedDonation(date: Past);
+        var updated = await Svc(s => s.UpdateDonationAsync(new UpdateDonationRequest(seeded.Id, "A", 10m, DonationCategory.OneTime, null, Date: Later)));
+        Assert.Equal(Later, updated!.Date);
+    }
+
+    [Fact]
+    public async Task UpdateDonation_KeepsTheOldDate_WhenNoneGiven()
+    {
+        var seeded = await SeedDonation(date: Past);
+        var updated = await Svc(s => s.UpdateDonationAsync(new UpdateDonationRequest(seeded.Id, "A", 10m, DonationCategory.OneTime, null)));
+        Assert.Equal(Past, updated!.Date);
+    }
+
+    [Fact]
+    public async Task RecordExpense_KeepsTheGivenDate()
+    {
+        var expense = await Svc(s => s.RecordExpenseAsync(new CreateExpenseRequest("Dated", 121m, ExpenseCategory.Medical, null, OneTaxLine(), Past)));
+        Assert.Equal(Past, expense.Date);
+    }
+
+    [Fact]
+    public async Task UpdateExpense_ChangesTheDate_WhenGiven()
+    {
+        var seeded = await SeedExpense(date: Past);
+        var updated = await Svc(s => s.UpdateExpenseAsync(new UpdateExpenseRequest(seeded.Id, "E", 121m, ExpenseCategory.Medical, null, OneTaxLine(), Later)));
+        Assert.Equal(Later, updated!.Date);
+    }
+
+    [Fact]
+    public async Task UpdateExpense_KeepsTheOldDate_WhenNoneGiven()
+    {
+        var seeded = await SeedExpense(date: Past);
+        var updated = await Svc(s => s.UpdateExpenseAsync(new UpdateExpenseRequest(seeded.Id, "E", 121m, ExpenseCategory.Medical, null, OneTaxLine())));
+        Assert.Equal(Past, updated!.Date);
+    }
+
+    // F31: a page of expenses carries each expense's tax lines, like the single-expense read.
+    [Fact]
+    public async Task GetExpensesPaged_IncludesTaxLines()
+    {
+        await SeedExpense("With lines");
+
+        var page = await Svc(s => s.GetExpensesPagedAsync(1, 10));
+
+        Assert.Single(Assert.Single(page.Items).TaxLines!);
+    }
 }

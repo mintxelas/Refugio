@@ -123,7 +123,6 @@ export function VolunteerEdit() {
             )}
           </div>
           <div><label className={LBL}>Notas</label><textarea value={form.notes} onChange={e => set('notes', e.target.value)} rows={2} className={INPUT} /></div>
-          <div><label className={LBL}>Idioma preferido</label><input value={form.preferredLanguage} onChange={e => set('preferredLanguage', e.target.value)} className={INPUT} placeholder="en-US, es-ES..." /></div>
 
           <div className="border-t border-outline-variant/30 pt-md">
             <h4 className="font-label-md text-label-md text-on-surface mb-sm">Acceso al sistema</h4>

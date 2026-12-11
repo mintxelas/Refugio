@@ -14,6 +14,16 @@ describe('api errors', () => {
     await expect(api.post('/api/dogs/1/restore')).rejects.toEqual(new ApiError(403, 'forbidden'));
   });
 
+  it('rejects a 409 with the detail of the problem answer', async () => {
+    stubFetch(409, JSON.stringify({ title: 'Conflict', status: 409, detail: 'Dog 5 still has adoptions.' }));
+    await expect(api.del('/api/dogs/5')).rejects.toEqual(new ApiError(409, 'Dog 5 still has adoptions.'));
+  });
+
+  it('rejects another error with the body text', async () => {
+    stubFetch(500, 'boom');
+    await expect(api.get('/api/dogs')).rejects.toEqual(new ApiError(500, 'boom'));
+  });
+
   it('rejects a 401 with an unauthorized ApiError', async () => {
     stubFetch(401);
     await expect(api.get('/api/volunteers')).rejects.toEqual(new ApiError(401, 'unauthorized'));

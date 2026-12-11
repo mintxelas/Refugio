@@ -61,36 +61,15 @@ public static class VolunteerEndpoints
             return volunteer is null ? Results.NotFound() : Results.Ok(volunteer);
         }).RequireAuthorization("Manager");
 
-        api.MapPost("/volunteers/{id:int}/activate", async (int id, IActorRegistry actors, CancellationToken ct) =>
-        {
-            await actors.Get<VolunteerActor>().AskFor<VolunteerDto>(new ChangeVolunteerStatus(id, VolunteerStatus.Active), ct);
-            return Results.Redirect("/volunteers");
-        }).RequireAuthorization("Manager");
-
-        api.MapPost("/volunteers/{id:int}/deactivate", async (int id, IActorRegistry actors, CancellationToken ct) =>
-        {
-            await actors.Get<VolunteerActor>().AskFor<VolunteerDto>(new ChangeVolunteerStatus(id, VolunteerStatus.Inactive), ct);
-            return Results.Redirect("/volunteers");
-        }).RequireAuthorization("Manager");
-
         api.MapDelete("/volunteers/{id:int}", async (int id, IActorRegistry actors, CancellationToken ct) =>
-            await actors.Get<VolunteerActor>().AskRequired<bool>(new DeleteVolunteer(id), ct)
-                ? Results.NoContent() : Results.NotFound()).RequireAuthorization("Manager");
-
-        api.MapPost("/volunteers/{id:int}/delete", async (int id, IActorRegistry actors, CancellationToken ct) =>
-        {
-            await actors.Get<VolunteerActor>().AskRequired<bool>(new DeleteVolunteer(id), ct);
-            return Results.Redirect("/volunteers");
-        }).RequireAuthorization("Manager");
+            await actors.AskNoContentAsync<VolunteerActor>(new DeleteVolunteer(id), ct)).RequireAuthorization("Manager");
 
         api.MapPost("/volunteers/{id:int}/restore", async (int id, IActorRegistry actors, CancellationToken ct) =>
-            await actors.Get<VolunteerActor>().AskRequired<bool>(new RestoreVolunteer(id), ct)
-                ? Results.NoContent() : Results.NotFound())
+            await actors.AskNoContentAsync<VolunteerActor>(new RestoreVolunteer(id), ct))
             .RequireAuthorization("Manager");
 
         api.MapPost("/volunteers/{id:int}/purge", async (int id, IActorRegistry actors, CancellationToken ct) =>
-            await actors.Get<VolunteerActor>().AskRequired<bool>(new PurgeVolunteer(id), ct)
-                ? Results.NoContent() : Results.NotFound())
+            await actors.AskNoContentAsync<VolunteerActor>(new PurgeVolunteer(id), ct))
             .RequireAuthorization("Manager");
 
         api.MapPost("/volunteers/{id:int}/photo", async (int id, HttpContext ctx, IActorRegistry actors, IWebHostEnvironment env, CancellationToken ct) =>
@@ -112,38 +91,6 @@ public static class VolunteerEndpoints
                 foreach (var f in Directory.GetFiles(dir, "primary.*")) File.Delete(f);
             return Results.Redirect($"/volunteers/{id}");
         }).RequireAuthorization();
-
-        // Events / Calendar
-        api.MapGet("/events", async (DateTime? from, DateTime? to, IActorRegistry actors, CancellationToken ct) =>
-            Results.Ok(await actors.Get<EventActor>().AskRequired<List<ShelterEventDto>>(new GetEvents(from, to), ct)));
-
-        api.MapGet("/events/{id:int}", async (int id, IActorRegistry actors, CancellationToken ct) =>
-        {
-            var shelterEvent = await actors.Get<EventActor>().AskFor<ShelterEventDto>(new GetEvent(id), ct);
-            return shelterEvent is null ? Results.NotFound() : Results.Ok(shelterEvent);
-        });
-
-        api.MapPost("/events", async (CreateEventRequest request, IActorRegistry actors, CancellationToken ct) =>
-        {
-            var shelterEvent = await actors.Get<EventActor>().AskRequired<ShelterEventDto>(request, ct);
-            return Results.Created($"/api/events/{shelterEvent.Id}", shelterEvent);
-        });
-
-        api.MapPut("/events/{id:int}", async (int id, UpdateEventRequest request, IActorRegistry actors, CancellationToken ct) =>
-        {
-            var shelterEvent = await actors.Get<EventActor>().AskFor<ShelterEventDto>(request with { Id = id }, ct);
-            return shelterEvent is null ? Results.NotFound() : Results.Ok(shelterEvent);
-        });
-
-        api.MapDelete("/events/{id:int}", async (int id, IActorRegistry actors, CancellationToken ct) =>
-            await actors.Get<EventActor>().AskRequired<bool>(new DeleteEvent(id), ct)
-                ? Results.NoContent() : Results.NotFound()).RequireAuthorization("Manager");
-
-        api.MapPost("/events/{id:int}/delete", async (int id, IActorRegistry actors, CancellationToken ct) =>
-        {
-            await actors.Get<EventActor>().AskRequired<bool>(new DeleteEvent(id), ct);
-            return Results.Redirect("/calendar");
-        }).RequireAuthorization("Manager");
 
         return api;
     }

@@ -11,7 +11,6 @@ public record ExpenseTaxLineDto(int Id, decimal IvaPercent, decimal Base, decima
 public record ExpenseDto(
     int Id, string Description, decimal Amount, DateTime Date,
     ExpenseCategory Category, string? Notes, DateTime? DeletedAt,
-    List<ExpensePhotoDto>? Photos = null,
     List<ExpenseTaxLineDto>? TaxLines = null);
 
 public record ExpensePhotoDto(int Id, int ExpenseId, string Url, DateTime UploadedAt);

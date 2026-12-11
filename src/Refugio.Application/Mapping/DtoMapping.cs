@@ -10,8 +10,7 @@ public static class DtoMapping
         dog.Id, dog.Name, dog.Breed, dog.AgeMonths, dog.Gender, dog.Status,
         dog.PhotoUrl, dog.Traits, dog.Notes, dog.ArrivalDate, dog.WeightKg, dog.DeletedAt,
         dog.MedicalRecords.Select(r => r.ToDto(includeDog: false)).ToList(),
-        dog.Medications.Select(m => m.ToDto(includeDog: false)).ToList(),
-        dog.Photos.Select(p => p.ToDto()).ToList());
+        dog.Medications.Select(m => m.ToDto(includeDog: false)).ToList());
 
     public static MedicalRecordDto ToDto(this MedicalRecord record, bool includeDog = true) => new(
         record.Id, record.DogId, record.VisitDate, record.VetName, record.Diagnosis,
@@ -54,7 +53,6 @@ public static class DtoMapping
     public static ExpenseDto ToDto(this Expense expense) => new(
         expense.Id, expense.Description, expense.Amount, expense.Date,
         expense.Category, expense.Notes, expense.DeletedAt,
-        expense.Photos.Select(p => p.ToDto()).ToList(),
         expense.TaxLines.Select(t => t.ToDto()).ToList());
 
     public static ExpensePhotoDto ToDto(this ExpensePhoto photo)

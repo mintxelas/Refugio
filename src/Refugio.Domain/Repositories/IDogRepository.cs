@@ -13,16 +13,17 @@ public interface IDogRepository : IRepository<Dog>
     Task<Page<Dog>> SearchPagedAsync(string? search, DogStatus? status, int page, int pageSize);
     Task<Dog?> GetWithMedicalHistoryAsync(int id);
     Task<bool> ExistsAsync(int dogId);
-    /// <summary>Whether the dog still has live adoptions (any status), medical records or medications.</summary>
-    Task<bool> HasLiveDependentsAsync(int dogId);
-    /// <summary>Every stored photo URL of the dog and of its adoptions, deleted rows included.</summary>
-    Task<List<string>> GetAllPhotoUrlsAsync(int dogId);
+    /// <summary>Whether the dog still has live medical records or medications.</summary>
+    Task<bool> HasLiveMedicalDependentsAsync(int dogId);
+    /// <summary>The main photo URL and every gallery photo URL of the dog, deleted rows included.</summary>
+    Task<List<string>> GetPhotoUrlsAsync(int dogId);
 
     // Photos
     Task<List<DogPhoto>> GetPhotosAsync(int dogId);
     Task<DogPhoto?> GetPhotoAsync(int photoId);
     Task<bool> HasPhotosAsync(int dogId);
-    Task<DogPhoto?> GetLatestPhotoAsync(int dogId);
+    /// <summary>The most recent photo of the dog, leaving out <paramref name="exceptPhotoId"/> (0 leaves none out).</summary>
+    Task<DogPhoto?> GetLatestPhotoAsync(int dogId, int exceptPhotoId = 0);
     void AddPhoto(DogPhoto photo);
     void RemovePhotoPermanently(DogPhoto photo);
 

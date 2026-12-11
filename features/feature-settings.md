@@ -17,7 +17,7 @@ Single-row aggregate holding the shelter's branding: name, phrase, and logo. Cac
 ## Use cases
 
 ### UC-S1: View settings
-- **UI:** `/settings` (page visible to all authenticated users; edits Manager-only).
+- **UI:** `/settings` (page visible to all authenticated users; edits Manager-only). Volunteer create and edit (`/volunteers/:id`) are Manager-only too.
 - **API:** `GET /api/settings` (auth) → `SettingsDto`.
 
 ### UC-S2: Update name / phrase (Manager)

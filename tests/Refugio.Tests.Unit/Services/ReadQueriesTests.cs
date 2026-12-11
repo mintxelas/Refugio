@@ -16,8 +16,8 @@ public class DashboardQueriesTests : ServiceTestBase
         var stats = await Query(q => q.GetStatsAsync());
         Assert.Equal(0, stats.TotalDogs);
         Assert.Equal(0, stats.NewAdoptions);
-        Assert.Equal(0m, stats.TotalDonations);
-        Assert.Equal(0m, stats.DonationGoal);
+        Assert.Equal(0m, stats.GoalsRaised);
+        Assert.Equal(0m, stats.GoalsTarget);
     }
 
     [Fact]
@@ -28,30 +28,21 @@ public class DashboardQueriesTests : ServiceTestBase
         Assert.Equal(1, stats.TotalDogs);
     }
 
+    // F37: the figures are the ones Funds shows for each goal, so only goals still running count.
     [Fact]
-    public async Task GetStats_DonationGoal_IsSumOfGoalTargets()
+    public async Task GetStats_GoalFigures_CoverOnlyActiveGoals()
     {
+        var past = DateTime.UtcNow.AddDays(-30);
         await SeedAsync(db =>
         {
-            db.Goals.Add(Goal.Create("Van", null, 10000m, 0m));
+            db.Goals.Add(Goal.Create("Van", null, 10000m, 400m, DateTime.UtcNow.AddDays(30)));
             db.Goals.Add(Goal.Create("Heating", null, 2000m, 500m));
+            db.Goals.Add(Goal.Create("Old roof", null, 7000m, 7000m, past.AddDays(10), past));
             return db;
         });
         var stats = await Query(q => q.GetStatsAsync());
-        Assert.Equal(12000m, stats.DonationGoal);
-    }
-
-    [Fact]
-    public async Task GetStats_SumsDonations()
-    {
-        await SeedAsync(db =>
-        {
-            db.Donations.Add(Donation.Record("A", 100m, DonationCategory.OneTime));
-            db.Donations.Add(Donation.Record("B", 50m, DonationCategory.Monthly));
-            return db;
-        });
-        var stats = await Query(q => q.GetStatsAsync());
-        Assert.Equal(150m, stats.TotalDonations);
+        Assert.Equal(900m, stats.GoalsRaised);
+        Assert.Equal(12000m, stats.GoalsTarget);
     }
 
     [Fact]
@@ -73,6 +64,25 @@ public class DashboardQueriesTests : ServiceTestBase
         Assert.Equal("Soon", urgent[0].Name);
         Assert.Equal(dog.Id, urgent[0].DogId);
         Assert.Equal("MedDog", urgent[0].DogName);
+    }
+
+    // F34: "urgent" means ending within 3 days; a course that already ended is not urgent.
+    [Fact]
+    public async Task UrgentMeds_ExcludeCoursesThatAlreadyEnded()
+    {
+        var dog = await SeedAsync(db => { var d = Dog.CheckIn("OldMeds", "Lab", 12, "M", 10m, arrivalDate: DateTime.UtcNow); db.Dogs.Add(d); return d; });
+        await SeedAsync(db =>
+        {
+            db.Medications.Add(Medication.Create(dog.Id, "Ended", "5mg", "Daily", DateTime.UtcNow.AddDays(-60), DateTime.UtcNow.AddDays(-30)));
+            db.Medications.Add(Medication.Create(dog.Id, "Soon", "5mg", "Daily", DateTime.UtcNow.AddDays(-5), DateTime.UtcNow.AddDays(1)));
+            return db;
+        });
+
+        var stats = await Query(q => q.GetStatsAsync());
+        var urgent = await Query(q => q.GetUrgentMedicationsAsync());
+
+        Assert.Equal("Soon", Assert.Single(urgent).Name);
+        Assert.Equal(1, stats.UrgentMeds);
     }
 
     // F21 (P24): a deleted dog's live medication counts neither in the stats nor in the list.
@@ -313,12 +323,13 @@ public class VolunteerQueriesTests : ServiceTestBase
     }
 
     [Fact]
-    public async Task GetManagerEmails_ReturnsOnlyLoginEnabledManagers()
+    public async Task GetManagerEmails_ReturnsOnlyActiveLoginEnabledManagers()
     {
         await SeedAsync(db =>
         {
             db.Volunteers.Add(Volunteer.Register("M1", "m1@t.com", null, "Manager", null, canLogin: true, password: "x12345"));
             db.Volunteers.Add(Volunteer.Register("M2", "m2@t.com", null, "Manager", null)); // no login
+            db.Volunteers.Add(Volunteer.Register("M3", "m3@t.com", null, "Manager", null, canLogin: true, password: "x12345", status: VolunteerStatus.Inactive));
             db.Volunteers.Add(Volunteer.Register("V1", "v1@t.com", null, "Volunteer", null, canLogin: true, password: "x12345"));
             return db;
         });

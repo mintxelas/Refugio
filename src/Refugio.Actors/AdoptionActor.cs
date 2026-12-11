@@ -16,6 +16,7 @@ public sealed class AdoptionActor : ShelterActorBase<IAdoptionService>
         Query<GetAdoptions>(async (s, m) => await s.GetAdoptionsAsync(m.Status));
         Query<GetAdoptionsPaged>(async (s, m) => await s.GetAdoptionsPagedAsync(m.Status, m.Page, m.PageSize));
         Query<GetAdoption>(async (s, m) => await s.GetAdoptionAsync(m.Id));
+        Query<AdoptionExists>(async (s, m) => await s.AdoptionExistsAsync(m.Id));
         Query<GetDeletedAdoptions>(async (s, _) => await s.GetDeletedAsync());
         Query<GetDeletedAdoption>(async (s, m) => await s.GetDeletedByIdAsync(m.Id));
         Command<CreateAdoptionRequest>(async (s, m) => await s.SubmitAsync(m));

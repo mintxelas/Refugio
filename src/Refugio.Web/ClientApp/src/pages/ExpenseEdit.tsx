@@ -8,6 +8,7 @@ import { actionErrorMessage } from '../api/errors';
 import type { ExpensePhotoDto, ExpenseCategory } from '../types';
 import { EXPENSE_CATEGORY_LABELS } from '../labels';
 import { expectedImporte } from '../taxLines';
+import { localDate } from '../dates';
 
 const CATEGORIES: ExpenseCategory[] = ['Medical', 'Food', 'Facilities', 'Supplies', 'Transport', 'Other'];
 const INPUT = 'w-full px-md py-2.5 bg-surface-container border border-outline-variant rounded-lg text-body-md focus:ring-2 focus:ring-primary focus:border-primary transition-all';
@@ -47,7 +48,7 @@ export function ExpenseEdit() {
 
   const [form, setForm] = useState({
     description: '', amount: '', category: 'Other', notes: '',
-    date: new Date().toISOString().substring(0, 10),
+    date: localDate(new Date()),
   });
 
   useEffect(() => {

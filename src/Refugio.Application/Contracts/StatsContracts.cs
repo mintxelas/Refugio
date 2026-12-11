@@ -1,6 +1,6 @@
 namespace Refugio.Application.Contracts;
 
-public record DashboardStats(int TotalDogs, int NewAdoptions, int UrgentMeds, decimal TotalDonations, decimal DonationGoal);
+public record DashboardStats(int TotalDogs, int NewAdoptions, int UrgentMeds, decimal GoalsRaised, decimal GoalsTarget);
 
 public record MonthSummary(int Month, decimal Income, decimal Expenses);
 public record FinanceSummary(decimal TotalIncome, decimal TotalExpenses, List<MonthSummary> Monthly);

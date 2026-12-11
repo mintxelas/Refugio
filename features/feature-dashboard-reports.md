@@ -6,7 +6,7 @@ Cross-aggregate aggregations exposed as CQRS-lite read models: interfaces in `Re
 
 | Interface | Method | Returns | Consumed by |
 |---|---|---|---|
-| `IDashboardQueries` | `GetStatsAsync()` | `DashboardStats` | `GET /api/dashboard` → home page KPIs |
+| `IDashboardQueries` | `GetStatsAsync()` | `DashboardStats` | `GET /api/dashboard` (login required) → home page KPIs |
 | `IFinanceQueries` | `GetSummaryAsync(year)` | `FinanceSummary` | `GET /api/finances/summary?year=` → `/funds` summary tab |
 | `IAdoptionQueries` | `GetConversionStatsAsync(year)` | `AdoptionConversionStats` | `GET /api/reports/adoption-conversion?year=` → `/reports` |
 | `IAdoptionQueries` | `GetShelterStayStatsAsync()` | `ShelterStayStats` | `GET /api/reports/shelter-stay` → `/reports` |
@@ -18,7 +18,7 @@ Cross-aggregate aggregations exposed as CQRS-lite read models: interfaces in `Re
 
 ### UC-R1: Home dashboard
 - **UI:** `/` — KPI cards, upcoming tasks, recent dogs.
-- **API:** `GET /api/dashboard` (`DashboardStats`), plus task and dog list calls.
+- **API:** `GET /api/dashboard` (`DashboardStats`: `TotalDogs`, `NewAdoptions`, `UrgentMeds`, `GoalsRaised`, `GoalsTarget`; urgent means an active course ending within 3 days and not already ended), plus task and dog list calls.
 - **Rule:** donation-goal percentage is guarded against `DivideByZeroException` when the Goals table is empty (renders 0%).
 
 ### UC-R2: Adoption conversion report

@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { eventsApi } from '../api/events';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import type { ShelterEventDto } from '../types';
+import { localDate, localDateTimeSeconds } from '../dates';
 
 function startOfWeek(d: Date): Date {
   const day = d.getDay(); // 0=Sun
@@ -20,7 +21,7 @@ function addDays(d: Date, n: number): Date {
 }
 
 function toIsoDate(d: Date): string {
-  return d.toISOString().substring(0, 10);
+  return localDate(d);
 }
 
 const HOURS = Array.from({ length: 14 }, (_, i) => i + 8); // 8am–9pm
@@ -35,8 +36,8 @@ export function Calendar() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const from = weekStart.toISOString();
-    const to = addDays(weekStart, 7).toISOString();
+    const from = localDateTimeSeconds(weekStart);
+    const to = localDateTimeSeconds(addDays(weekStart, 7));
     setLoading(true);
     eventsApi.list(from, to)
       .then(setEvents)

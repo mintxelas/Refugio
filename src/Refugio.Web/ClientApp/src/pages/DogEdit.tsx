@@ -5,9 +5,10 @@ import { useAuth } from '../auth/AuthContext';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { ErrorMessage } from '../components/ErrorMessage';
 import { actionErrorMessage } from '../api/errors';
-import { ApiError } from '../api/client';
 import type { DogDto, DogPhotoDto, DogStatus } from '../types';
 import { DOG_STATUS_LABELS } from '../labels';
+import { localDate } from '../dates';
+import { validateDogForm } from '../dogForm';
 
 const DOG_STATUSES: DogStatus[] = ['Available', 'Adopted', 'Foster', 'Medical', 'Quarantine'];
 const INPUT = 'w-full px-md py-2.5 bg-surface-container border border-outline-variant rounded-lg text-body-md focus:ring-2 focus:ring-primary focus:border-primary transition-all';
@@ -26,7 +27,7 @@ export function DogEdit() {
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localDate(new Date());
 
   const [form, setForm] = useState({
     name: '', breed: '', ageMonths: '', gender: 'Male',
@@ -53,12 +54,7 @@ export function DogEdit() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const errs: string[] = [];
-    if (!form.name.trim()) errs.push('El nombre es obligatorio.');
-    if (!form.breed.trim()) errs.push('La raza es obligatoria.');
-    if (isNaN(parseInt(form.ageMonths, 10))) errs.push('La edad debe ser un número.');
-    if (isNaN(parseFloat(form.weightKg)) || parseFloat(form.weightKg) <= 0) errs.push('El peso debe ser mayor que 0.');
-    if (!form.arrivalDate) errs.push('La fecha de entrada es obligatoria.');
+    const errs = validateDogForm(form);
     if (errs.length) { setErrors(errs); return; }
     setErrors([]);
     setSaving(true);
@@ -118,9 +114,7 @@ export function DogEdit() {
       await dogsApi.delete(dogId);
       navigate('/dogs');
     } catch (e) {
-      setErrors([e instanceof ApiError && e.status === 409
-        ? 'No se puede eliminar: el perro tiene adopciones, historiales médicos o medicamentos. Elimínalos primero.'
-        : actionErrorMessage(e)]);
+      setErrors([actionErrorMessage(e)]);
     }
   };
 

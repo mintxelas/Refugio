@@ -11,6 +11,7 @@ public interface IAdoptionService
     Task<List<AdoptionDto>> GetAdoptionsAsync(AdoptionStatus? status = null);
     Task<Page<AdoptionDto>> GetAdoptionsPagedAsync(AdoptionStatus? status, int page, int pageSize = 25);
     Task<AdoptionDto?> GetAdoptionAsync(int id);
+    Task<bool> AdoptionExistsAsync(int id);
     Task<AdoptionDto> SubmitAsync(CreateAdoptionRequest request);
     Task<AdoptionDto?> UpdateAsync(UpdateAdoptionRequest request);
     Task<AdoptionDto?> ChangeStatusAsync(UpdateAdoptionStatusRequest request);
@@ -40,6 +41,8 @@ public class AdoptionService(IAdoptionRepository adoptions, IDogRepository dogs,
     public async Task<Page<AdoptionDto>> GetAdoptionsPagedAsync(AdoptionStatus? status, int page, int pageSize = 25)
         => (await adoptions.GetPagedAsync(status, page, pageSize)).ToDto(a => a.ToDto());
 
+    public async Task<bool> AdoptionExistsAsync(int id) => await adoptions.GetAsync(id) is not null;
+
     public async Task<AdoptionDto?> GetAdoptionAsync(int id)
         => (await adoptions.GetWithDogAsync(id))?.ToDto();
 
@@ -62,12 +65,14 @@ public class AdoptionService(IAdoptionRepository adoptions, IDogRepository dogs,
     {
         var adoption = await adoptions.GetAsync(request.Id);
         if (adoption is null) return null;
+        var wasFinalized = adoption.Status == AdoptionStatus.Finalized;
         adoption.UpdateDetails(
             request.ApplicantName, request.ApplicantEmail, request.ApplicantPhone,
             request.Type, request.Status, request.Notes,
             request.PreAdoptionDate, request.AdoptionDate,
             request.PreAdoptionFeeCharged, request.AdoptionFeeCharged,
             request.PreAdoptionFeePaymentMethod, request.AdoptionFeePaymentMethod);
+        await PlaceDogIfFinalizedAsync(adoption, wasFinalized);
         await UnitOfWork.SaveChangesAsync();
         return adoption.ToDto();
     }
@@ -76,7 +81,9 @@ public class AdoptionService(IAdoptionRepository adoptions, IDogRepository dogs,
     {
         var adoption = await adoptions.GetAsync(request.Id);
         if (adoption is null) return null;
+        var wasFinalized = adoption.Status == AdoptionStatus.Finalized;
         adoption.ChangeStatus(request.NewStatus, request.Notes);
+        await PlaceDogIfFinalizedAsync(adoption, wasFinalized);
         await UnitOfWork.SaveChangesAsync();
         return adoption.ToDto();
     }
@@ -85,15 +92,25 @@ public class AdoptionService(IAdoptionRepository adoptions, IDogRepository dogs,
     {
         var adoption = await adoptions.GetAsync(id);
         if (adoption is null) return null;
+        var wasFinalized = adoption.Status == AdoptionStatus.Finalized;
         adoption.ChangeStatus(adoption.NextStatus());
+        await PlaceDogIfFinalizedAsync(adoption, wasFinalized);
         await UnitOfWork.SaveChangesAsync();
         return adoption.ToDto();
+    }
+
+    /// <summary>Cross-aggregate rule: the moment an adoption is finalized, its dog is placed (same save).</summary>
+    private async Task PlaceDogIfFinalizedAsync(Adoption adoption, bool wasFinalized)
+    {
+        if (wasFinalized || adoption.Status != AdoptionStatus.Finalized) return;
+        (await dogs.GetAsync(adoption.DogId))?.PlaceFor(adoption.Type);
     }
 
     public Task<bool> DeleteAsync(int id) => SoftDeleteAsync(() => adoptions.GetAsync(id), adoptions.Remove);
     /// <summary>Same parent-dog liveness rule as medical records and medications.</summary>
     public Task<bool> RestoreAsync(int id)
-        => RestoreChildAsync(() => adoptions.GetDeletedByIdAsync(id), a => dogs.ExistsAsync(a.DogId));
+        => RestoreAsync(() => adoptions.GetDeletedByIdAsync(id),
+            a => EnsureAsync(dogs.ExistsAsync(a.DogId), $"Adoption {a.Id} cannot be restored while its dog is deleted."));
     public Task<bool> PurgeAsync(int id) => PurgeAsync(() => adoptions.GetDeletedByIdAsync(id), adoptions.RemovePermanently);
 
     public async Task<List<AdoptionDto>> GetDeletedAsync()

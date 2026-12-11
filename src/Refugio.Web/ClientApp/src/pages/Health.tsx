@@ -5,6 +5,7 @@ import { LoadingSpinner } from '../components/LoadingSpinner';
 import { ErrorMessage } from '../components/ErrorMessage';
 import type { DogDto, MedicalRecordDto, MedicationDto, UpcomingVisit } from '../types';
 import { dashboardApi } from '../api/dashboard';
+import { localDate } from '../dates';
 
 const INPUT = 'w-full px-md py-2.5 bg-surface-container border border-outline-variant rounded-lg text-body-md focus:ring-2 focus:ring-primary focus:border-primary transition-all';
 const LBL = 'block text-label-md font-label-md text-on-surface mb-1';
@@ -28,7 +29,7 @@ export function Health() {
   const [medSaving, setMedSaving] = useState(false);
 
   // Add medication form
-  const [medcForm, setMedcForm] = useState({ name: '', dosage: '', frequency: '', startDate: new Date().toISOString().substring(0, 10), endDate: '' });
+  const [medcForm, setMedcForm] = useState({ name: '', dosage: '', frequency: '', startDate: localDate(new Date()), endDate: '' });
   const [medcSaving, setMedcSaving] = useState(false);
 
   useEffect(() => {
@@ -79,7 +80,7 @@ export function Health() {
         endDate: medcForm.endDate || null,
       });
       setMedications(ms => [med, ...ms]);
-      setMedcForm({ name: '', dosage: '', frequency: '', startDate: new Date().toISOString().substring(0, 10), endDate: '' });
+      setMedcForm({ name: '', dosage: '', frequency: '', startDate: localDate(new Date()), endDate: '' });
     } catch {
       setErrors(['Error al añadir el medicamento.']);
     } finally {

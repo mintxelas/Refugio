@@ -51,6 +51,8 @@ public class Volunteer : Entity, IAggregateRoot
     {
         ValidateRole(role);
         if (canLogin && !string.IsNullOrWhiteSpace(newPassword)) ValidatePassword(newPassword);
+        if (canLogin && string.IsNullOrWhiteSpace(newPassword) && PasswordHash is null)
+            throw new ArgumentException("A password is required to enable login.");
         Name = name;
         Email = NormalizeEmail(email);
         Phone = phone;
@@ -70,7 +72,11 @@ public class Volunteer : Entity, IAggregateRoot
 
     public void ChangeStatus(VolunteerStatus status) => Status = status;
 
-    public void ChangeRole(string role) => Role = role;
+    public void ChangeRole(string role)
+    {
+        ValidateRole(role);
+        Role = role;
+    }
 
     public void SetPhotoUrl(string? photoUrl) => PhotoUrl = photoUrl;
 

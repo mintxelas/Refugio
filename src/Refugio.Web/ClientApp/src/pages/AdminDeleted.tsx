@@ -11,6 +11,8 @@ import type {
   DogDto, MedicalRecordDto, MedicationDto, AdoptionDto,
   DonationDto, ExpenseDto, GoalDto, VolunteerDto,
 } from '../types';
+import { formatEuro } from '../format';
+import { DOG_STATUS_LABELS, ADOPTION_TYPE_LABELS, ADOPTION_STATUS_LABELS, DONATION_CATEGORY_LABELS, EXPENSE_CATEGORY_LABELS } from '../labels';
 
 type Tab = 'dogs' | 'medical' | 'medications' | 'adoptions' | 'donations' | 'expenses' | 'goals' | 'volunteers';
 
@@ -124,7 +126,7 @@ export function AdminDeleted() {
             <DeletedTable
               items={dogs}
               columns={['Nombre', 'Raza', 'Estado', 'Eliminado']}
-              renderRow={d => [d.name, d.breed, d.status, new Date(d.deletedAt!).toLocaleDateString()]}
+              renderRow={d => [d.name, d.breed, DOG_STATUS_LABELS[d.status], new Date(d.deletedAt!).toLocaleDateString()]}
               onRestore={restoreDog}
               onPurge={purgeDog}
             />
@@ -135,6 +137,7 @@ export function AdminDeleted() {
               columns={['Diagnóstico', 'Veterinario', 'Visita', 'Eliminado']}
               renderRow={r => [r.diagnosis, r.vetName, new Date(r.visitDate).toLocaleDateString(), new Date(r.deletedAt!).toLocaleDateString()]}
               onRestore={restoreMedical}
+              canRestore={r => !r.dog?.deletedAt}
               onPurge={purgeMedical}
             />
           )}
@@ -144,6 +147,7 @@ export function AdminDeleted() {
               columns={['Nombre', 'Dosis', 'Frecuencia', 'Eliminado']}
               renderRow={m => [m.name, m.dosage, m.frequency, new Date(m.deletedAt!).toLocaleDateString()]}
               onRestore={restoreMedication}
+              canRestore={r => !r.dog?.deletedAt}
               onPurge={purgeMedication}
             />
           )}
@@ -151,7 +155,7 @@ export function AdminDeleted() {
             <DeletedTable
               items={adoptions}
               columns={['Solicitante', 'Tipo', 'Estado', 'Eliminado']}
-              renderRow={a => [a.applicantName, a.type, a.status, new Date(a.deletedAt!).toLocaleDateString()]}
+              renderRow={a => [a.applicantName, ADOPTION_TYPE_LABELS[a.type], ADOPTION_STATUS_LABELS[a.status], new Date(a.deletedAt!).toLocaleDateString()]}
               onRestore={restoreAdoption}
               onPurge={purgeAdoption}
             />
@@ -160,7 +164,7 @@ export function AdminDeleted() {
             <DeletedTable
               items={donations}
               columns={['Donante', 'Importe', 'Categoría', 'Eliminado']}
-              renderRow={d => [d.donorName, `$${d.amount}`, d.category, new Date(d.deletedAt!).toLocaleDateString()]}
+              renderRow={d => [d.donorName, formatEuro(d.amount), DONATION_CATEGORY_LABELS[d.category], new Date(d.deletedAt!).toLocaleDateString()]}
               onRestore={restoreDonation}
               onPurge={purgeDonation}
             />
@@ -169,7 +173,7 @@ export function AdminDeleted() {
             <DeletedTable
               items={expenses}
               columns={['Descripción', 'Importe', 'Categoría', 'Eliminado']}
-              renderRow={e => [e.description, `$${e.amount}`, e.category, new Date(e.deletedAt!).toLocaleDateString()]}
+              renderRow={e => [e.description, formatEuro(e.amount), EXPENSE_CATEGORY_LABELS[e.category], new Date(e.deletedAt!).toLocaleDateString()]}
               onRestore={restoreExpense}
               onPurge={purgeExpense}
             />
@@ -178,7 +182,7 @@ export function AdminDeleted() {
             <DeletedTable
               items={goals}
               columns={['Título', 'Objetivo', 'Actual', 'Eliminado']}
-              renderRow={g => [g.title, `$${g.targetAmount}`, `$${g.currentAmount}`, new Date(g.deletedAt!).toLocaleDateString()]}
+              renderRow={g => [g.title, formatEuro(g.targetAmount), formatEuro(g.currentAmount), new Date(g.deletedAt!).toLocaleDateString()]}
               onRestore={restoreGoal}
               onPurge={purgeGoal}
             />
@@ -204,10 +208,11 @@ interface DeletedTableProps<T extends { id: number }> {
   renderRow: (item: T) => string[];
   onRestore: (id: number) => void;
   onPurge: (id: number) => void;
+  canRestore?: (item: T) => boolean;
 }
 
 function DeletedTable<T extends { id: number }>({
-  items, columns, renderRow, onRestore, onPurge,
+  items, columns, renderRow, onRestore, onPurge, canRestore,
 }: DeletedTableProps<T>) {
   if (items.length === 0) {
     return <p className="p-md text-body-sm text-on-surface-variant text-center">No hay registros eliminados.</p>;
@@ -230,10 +235,12 @@ function DeletedTable<T extends { id: number }>({
               <td key={i} className="px-md py-3 text-body-sm">{cell}</td>
             ))}
             <td className="px-md py-3 text-right">
-              <button onClick={() => onRestore(item.id)}
-                className="text-primary hover:underline text-label-sm mr-3">
-                Restaurar
-              </button>
+              {(canRestore?.(item) ?? true) && (
+                <button onClick={() => onRestore(item.id)}
+                  className="text-primary hover:underline text-label-sm mr-3">
+                  Restaurar
+                </button>
+              )}
               <button onClick={() => onPurge(item.id)}
                 className="text-error hover:underline text-label-sm">
                 Purgar

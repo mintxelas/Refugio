@@ -38,6 +38,14 @@ public class AdoptionRepository(ShelterDbContext db) : EfRepository<Adoption>(db
             .Include(a => a.Dog)
             .FirstOrDefaultAsync(a => a.Id == id);
 
+    public Task<bool> AnyForDogAsync(int dogId) => Db.Adoptions.AnyAsync(a => a.DogId == dogId);
+
+    public Task<List<string>> GetPhotoUrlsForDogAsync(int dogId)
+        => Db.AdoptionPhotos.IgnoreQueryFilters()
+            .Where(p => Db.Adoptions.IgnoreQueryFilters().Any(a => a.Id == p.AdoptionId && a.DogId == dogId))
+            .Select(p => p.Url)
+            .ToListAsync();
+
     public Task<List<AdoptionPhoto>> GetPhotosAsync(int adoptionId)
         => Db.AdoptionPhotos
             .Where(p => p.AdoptionId == adoptionId)

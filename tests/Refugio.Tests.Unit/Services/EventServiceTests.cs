@@ -98,6 +98,15 @@ public class EventServiceTests : ServiceTestBase
         Assert.Empty(await Svc(s => s.GetEventsAsync()));
     }
 
+    // F39: events have no restore or purge, so deleting one removes the row.
+    [Fact]
+    public async Task Delete_RemovesTheRowForGood()
+    {
+        var seeded = await SeedEvent();
+        await Svc(s => s.DeleteAsync(seeded.Id));
+        Assert.Null(await ReadDirectAsync<ShelterEvent>(seeded.Id));
+    }
+
     [Fact]
     public async Task Delete_ReturnsFalse_WhenNotFound()
     {

@@ -23,9 +23,11 @@ public class DashboardQueries(ShelterDbContext db) : IDashboardQueries
             .Where(a => a.FinalizedAt >= DateTime.UtcNow.AddDays(-7))
             .CountAsync();
         var urgentMeds = await UrgentMedicationsQuery(db).CountAsync();
-        var totalDonations = await db.Donations.SumAsync(d => (decimal?)d.Amount) ?? 0;
-        var donationGoal = await db.Goals.SumAsync(g => (decimal?)g.TargetAmount) ?? 0;
-        return new DashboardStats(totalDogs, adoptionsThisWeek, urgentMeds, totalDonations, donationGoal);
+        var today = DateTime.UtcNow.Date;
+        var activeGoals = db.Goals.Where(g => g.Deadline == null || g.Deadline >= today);
+        var goalsRaised = await activeGoals.SumAsync(g => (decimal?)g.CurrentAmount) ?? 0;
+        var goalsTarget = await activeGoals.SumAsync(g => (decimal?)g.TargetAmount) ?? 0;
+        return new DashboardStats(totalDogs, adoptionsThisWeek, urgentMeds, goalsRaised, goalsTarget);
     }
 
     public Task<List<UrgentMedicationDto>> GetUrgentMedicationsAsync() =>
@@ -33,8 +35,10 @@ public class DashboardQueries(ShelterDbContext db) : IDashboardQueries
             .Select(m => new UrgentMedicationDto(m.DogId, m.Dog.Name, m.Id, m.Name, m.Dosage, m.Frequency, m.EndDate))
             .ToListAsync();
 
+    /// <summary>Urgent: an active course that ends within 3 days. A course that already ended is not urgent.</summary>
     private static IQueryable<Medication> UrgentMedicationsQuery(ShelterDbContext db) =>
-        db.Medications.Where(m => m.IsActive && m.Dog.DeletedAt == null && m.EndDate <= DateTime.UtcNow.AddDays(3));
+        db.Medications.Where(m => m.IsActive && m.Dog.DeletedAt == null
+                                  && m.EndDate >= DateTime.UtcNow.Date && m.EndDate <= DateTime.UtcNow.AddDays(3));
 }
 
 public class FinanceQueries(ShelterDbContext db) : IFinanceQueries
@@ -124,7 +128,7 @@ public class VolunteerQueries(ShelterDbContext db) : IVolunteerQueries
 
     public Task<List<string>> GetManagerEmailsAsync()
         => db.Volunteers
-            .Where(v => v.Role == Roles.Manager && v.CanLogin && v.Email != null)
+            .Where(v => v.Role == Roles.Manager && v.Status == VolunteerStatus.Active && v.CanLogin && v.Email != null)
             .Select(v => v.Email!)
             .ToListAsync();
 }

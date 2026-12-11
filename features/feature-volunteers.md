@@ -51,7 +51,7 @@ Registry of shelter volunteers, including optional login credentials, applicatio
 - **API:** `POST /api/volunteers/{id}/photo` (multipart `Photo`; `.jpg/.png` only, max 2 MB; stored as `wwwroot/photos/volunteer/{id}/primary.{ext}`, previous primary deleted); `POST /api/volunteers/{id}/photo/delete` clears URL and deletes `primary.*` from the volunteer's folder. Both auth-required.
 
 ### UC-V6: Delete / restore / purge (Manager)
-- **API:** `DELETE /api/volunteers/{id}` (204/404), `POST /api/volunteers/{id}/delete` (redirect `/volunteers`), `/restore`, `/purge` (redirect `/admin/deleted?tab=volunteers`). Deleted listings: `GET /api/volunteers/deleted[/{id}]`.
+- **API:** `DELETE /api/volunteers/{id}` (204/404), `/restore` and purge (204/404). The last active manager cannot be deleted or deactivated. Deleted listings: `GET /api/volunteers/deleted[/{id}]`.
 
 ### UC-V7: Login (see [Auth](feature-auth.md))
 - `IVolunteerService.LoginAsync(email, password)` backs `POST /auth/login`; only `CanLogin` volunteers with a verifying password succeed.

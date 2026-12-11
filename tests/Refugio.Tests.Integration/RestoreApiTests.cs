@@ -129,7 +129,7 @@ public class RestoreApiTests : IClassFixture<ShelterWebFactory>
     {
         var id = await CreateDonationAsync("TabDonor");
         var manager = await ManagerClientAsync();
-        await manager.PostAsync($"/api/donations/{id}/delete", new StringContent(""));
+        await manager.DeleteAsync($"/api/donations/{id}");
         var response = await manager.PostAsync($"/api/donations/{id}/restore", new StringContent(""));
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
     }
@@ -139,7 +139,7 @@ public class RestoreApiTests : IClassFixture<ShelterWebFactory>
     {
         var id = await CreateExpenseAsync("TabExpense");
         var manager = await ManagerClientAsync();
-        await manager.PostAsync($"/api/expenses/{id}/delete", new StringContent(""));
+        await manager.DeleteAsync($"/api/expenses/{id}");
         var response = await manager.PostAsync($"/api/expenses/{id}/restore", new StringContent(""));
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
     }
@@ -150,7 +150,7 @@ public class RestoreApiTests : IClassFixture<ShelterWebFactory>
         var dogId = await CreateDogAsync("MedTabDog");
         var medId = await CreateMedicalRecordAsync(dogId);
         var manager = await ManagerClientAsync();
-        await manager.PostAsync($"/api/medical/{medId}/delete", new StringContent(""));
+        await manager.DeleteAsync($"/api/medical/{medId}");
         var response = await manager.PostAsync($"/api/medical/{medId}/restore", new StringContent(""));
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
     }
@@ -161,7 +161,7 @@ public class RestoreApiTests : IClassFixture<ShelterWebFactory>
         var dogId = await CreateDogAsync("MedTabMedsDog");
         var medId = await CreateMedicationAsync(dogId);
         var manager = await ManagerClientAsync();
-        await manager.PostAsync($"/api/medications/{medId}/delete", new StringContent(""));
+        await manager.DeleteAsync($"/api/medications/{medId}");
         var response = await manager.PostAsync($"/api/medications/{medId}/restore", new StringContent(""));
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
     }
@@ -189,7 +189,7 @@ public class RestoreApiTests : IClassFixture<ShelterWebFactory>
     {
         var id = await CreateDonationAsync("E2EDonor");
         var manager = await ManagerClientAsync();
-        await manager.PostAsync($"/api/donations/{id}/delete", new StringContent(""));
+        await manager.DeleteAsync($"/api/donations/{id}");
 
         var missing = await manager.GetAsync($"/api/donations/{id}");
         Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
@@ -205,7 +205,7 @@ public class RestoreApiTests : IClassFixture<ShelterWebFactory>
     {
         var id = await CreateExpenseAsync("E2EExpense");
         var manager = await ManagerClientAsync();
-        await manager.PostAsync($"/api/expenses/{id}/delete", new StringContent(""));
+        await manager.DeleteAsync($"/api/expenses/{id}");
 
         var missing = await manager.GetAsync($"/api/expenses/{id}");
         Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
@@ -227,7 +227,7 @@ public class RestoreApiTests : IClassFixture<ShelterWebFactory>
         var medId = await CreateMedicalRecordAsync(dogId);
 
         // Soft-delete the record, then the dog
-        await manager.PostAsync($"/api/medical/{medId}/delete", new StringContent(""));
+        await manager.DeleteAsync($"/api/medical/{medId}");
         await manager.DeleteAsync($"/api/dogs/{dogId}");
 
         // Attempt restore — actor blocks because dog is deleted
@@ -251,7 +251,7 @@ public class RestoreApiTests : IClassFixture<ShelterWebFactory>
         var medId = await CreateMedicationAsync(dogId);
 
         // Soft-delete the medication, then the dog
-        await manager.PostAsync($"/api/medications/{medId}/delete", new StringContent(""));
+        await manager.DeleteAsync($"/api/medications/{medId}");
         await manager.DeleteAsync($"/api/dogs/{dogId}");
 
         // Attempt restore — actor blocks because dog is deleted
@@ -274,7 +274,7 @@ public class RestoreApiTests : IClassFixture<ShelterWebFactory>
         var dogId = await CreateDogAsync("AliveDogMedRecord");
         var medId = await CreateMedicalRecordAsync(dogId);
 
-        await manager.PostAsync($"/api/medical/{medId}/delete", new StringContent(""));
+        await manager.DeleteAsync($"/api/medical/{medId}");
 
         var before = await manager.GetFromJsonAsync<List<MedicalRecordDto>>($"/api/dogs/{dogId}/medical");
         Assert.Empty(before!);

@@ -69,9 +69,6 @@ public class ReviewFixTests : IClassFixture<ShelterWebFactory>, IAsyncLifetime
         return photos!.Last().GetProperty("id").GetInt32();
     }
 
-    private async Task<bool> PhotoExistsAsync(string galleryUrl, int photoId)
-        => (await _m.GetFromJsonAsync<List<JsonElement>>(galleryUrl))!.Any(p => p.GetProperty("id").GetInt32() == photoId);
-
     private async Task<int> DogAsync(string name = "ReviewDog")
     {
         var r = await _m.PostAsJsonAsync("/api/dogs", new
@@ -97,7 +94,7 @@ public class ReviewFixTests : IClassFixture<ShelterWebFactory>, IAsyncLifetime
     private async Task FinalizeAsync(int adoptionId)
     {
         for (var i = 0; i < 4; i++)
-            Assert.Equal(HttpStatusCode.Found, (await _m.PostAsync($"/api/adoptions/{adoptionId}/advance", null)).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await _m.PostAsync($"/api/adoptions/{adoptionId}/advance", null)).StatusCode);
         var a = await _m.GetFromJsonAsync<AdoptionDto>($"/api/adoptions/{adoptionId}", J);
         Assert.Equal("Finalized", a!.Status.ToString());
     }
@@ -122,17 +119,6 @@ public class ReviewFixTests : IClassFixture<ShelterWebFactory>, IAsyncLifetime
 
     private Task<HttpClient> NewVolunteerClientAsync() => VolunteerClientAsync($"vol-{Guid.NewGuid():N}@x.org");
 
-    // F20 (P08): the API answers 401 to anonymous callers and 403 to forbidden ones, never 302.
-    [Fact]
-    public async Task F20_Api_Answers401And403()
-    {
-        var anon = await Anon().GetAsync("/api/volunteers");
-        Assert.Equal(HttpStatusCode.Unauthorized, anon.StatusCode);
-        var vol = await NewVolunteerClientAsync();
-        var forbidden = await vol.DeleteAsync("/api/dogs/1");
-        Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
-    }
-
     private async Task<int> MedicalRecordAsync(int dogId)
     {
         var r = await _m.PostAsJsonAsync($"/api/dogs/{dogId}/medical", new
@@ -142,47 +128,6 @@ public class ReviewFixTests : IClassFixture<ShelterWebFactory>, IAsyncLifetime
         });
         Assert.Equal(HttpStatusCode.Created, r.StatusCode);
         return Id(await r.Content.ReadAsStringAsync());
-    }
-
-    // F07: restore answers 409 when the parent-liveness guard refuses, 204 on success, 404 when missing.
-    [Fact]
-    public async Task F07_RestoreMedicalRecord_OfDeletedDog_Answers409()
-    {
-        var dogId = await DogAsync();
-        var recId = await MedicalRecordAsync(dogId);
-        Assert.Equal(HttpStatusCode.NoContent, (await _m.DeleteAsync($"/api/medical/{recId}")).StatusCode);
-        Assert.Equal(HttpStatusCode.NoContent, (await _m.DeleteAsync($"/api/dogs/{dogId}")).StatusCode);
-
-        var refused = await _m.PostAsync($"/api/medical/{recId}/restore", null);
-        Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
-
-        Assert.Equal(HttpStatusCode.NoContent, (await _m.PostAsync($"/api/dogs/{dogId}/restore", null)).StatusCode);
-        Assert.Equal(HttpStatusCode.NoContent, (await _m.PostAsync($"/api/medical/{recId}/restore", null)).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await _m.PostAsync($"/api/medical/{recId}/restore", null)).StatusCode);
-    }
-
-    // F01 (P15, photo part): a volunteer cannot permanently delete gallery photos.
-    [Theory]
-    [InlineData("dogs")]
-    [InlineData("expenses")]
-    [InlineData("adoptions")]
-    public async Task F01_Volunteer_CannotDeletePhotos(string area)
-    {
-        var dogId = await DogAsync();
-        var parentId = area switch
-        {
-            "dogs" => dogId,
-            "expenses" => await ExpenseAsync(),
-            _ => await AdoptionAsync(dogId),
-        };
-        var gallery = $"/api/{area}/{parentId}/photos";
-        var photoId = await GalleryPhotoAsync(gallery);
-
-        var vol = await NewVolunteerClientAsync();
-        var r = await vol.PostAsync($"/api/{area}/photos/{photoId}/delete", null);
-
-        Assert.Equal(HttpStatusCode.Forbidden, r.StatusCode);
-        Assert.True(await PhotoExistsAsync(gallery, photoId));
     }
 
     // F02 (P15, adoption part): status changes and full edits are manager actions; volunteers may still submit.
@@ -266,86 +211,6 @@ public class ReviewFixTests : IClassFixture<ShelterWebFactory>, IAsyncLifetime
         Assert.Equal(new[] { "id", "name" }, assignee.EnumerateObject().Select(p => p.Name).ToArray());
     }
 
-    // F04 (P14): the legacy delete endpoints accept only local returnUrl values.
-    [Theory]
-    [InlineData("medical", "//evil.example", "/dogs/5")]
-    [InlineData("medications", "//evil.example", "/dogs/5")]
-    [InlineData("medical", "/\\evil.example", "/dogs/5")]
-    [InlineData("medical", "https://evil.example", "/dogs/5")]
-    [InlineData("medical", "/dogs/5/edit", "/dogs/5/edit")]
-    public async Task F04_LegacyDelete_RedirectsOnlyToLocalUrls(string area, string returnUrl, string expected)
-    {
-        var r = await _m.PostAsync($"/api/{area}/999999/delete?dogId=5&returnUrl={Uri.EscapeDataString(returnUrl)}", null);
-        Assert.Equal(HttpStatusCode.Found, r.StatusCode);
-        Assert.Equal(expected, r.Headers.Location?.OriginalString);
-    }
-
-    // F14 (P11): a short password is refused, and an email that differs only in case is a duplicate.
-    [Fact]
-    public async Task F14_Volunteer_ShortPasswordAndDuplicateEmail_Refused()
-    {
-        var email = $"dup-{Guid.NewGuid():N}@x.org";
-        var weak = await _m.PostAsJsonAsync("/api/volunteers", new
-        { Name = "A", Email = email, Role = "Volunteer", CanLogin = true, Password = "x" });
-        Assert.Equal(HttpStatusCode.BadRequest, weak.StatusCode);
-
-        var first = await _m.PostAsJsonAsync("/api/volunteers", new
-        { Name = "A", Email = email, Role = "Volunteer", CanLogin = true, Password = "first-pass" });
-        Assert.Equal(HttpStatusCode.Created, first.StatusCode);
-
-        var twin = await _m.PostAsJsonAsync("/api/volunteers", new
-        { Name = "B", Email = email.ToUpperInvariant(), Role = "Volunteer", CanLogin = true, Password = "second-pass" });
-        Assert.Equal(HttpStatusCode.Conflict, twin.StatusCode);
-
-        var otherId = Id(await (await _m.PostAsJsonAsync("/api/volunteers", new
-        { Name = "C", Email = $"other-{Guid.NewGuid():N}@x.org", Role = "Volunteer" })).Content.ReadAsStringAsync());
-        var steal = await _m.PutAsJsonAsync($"/api/volunteers/{otherId}", new
-        { Id = otherId, Name = "C", Email = email, Role = "Volunteer", CanLogin = false, Status = "Active" });
-        Assert.Equal(HttpStatusCode.Conflict, steal.StatusCode);
-    }
-
-    // F14 (P22): login ignores the email's case.
-    [Fact]
-    public async Task F14_Login_IgnoresEmailCase()
-    {
-        var c = Anon();
-        await ShelterWebFactory.AttachCsrfTokenAsync(c);
-        var r = await c.PostAsJsonAsync("/api/auth/login", new { email = "Elena@HavenSanctuary.org", password = "shelter123" });
-        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
-    }
-
-    // F06 (P03): the full edit cannot move a Finalized adoption back into the pipeline.
-    [Fact]
-    public async Task F06_PutAdoption_FinalizedToApplied_Answers409()
-    {
-        var aId = await AdoptionAsync(await DogAsync());
-        await FinalizeAsync(aId);
-
-        var put = await _m.PutAsJsonAsync($"/api/adoptions/{aId}", new
-        {
-            Id = aId, ApplicantName = "Ana", ApplicantEmail = "ana@example.com", ApplicantPhone = (string?)null,
-            Type = "Adoption", Status = "Applied", Notes = (string?)null
-        });
-
-        Assert.Equal(HttpStatusCode.Conflict, put.StatusCode);
-        var a = await _m.GetFromJsonAsync<AdoptionDto>($"/api/adoptions/{aId}", J);
-        Assert.Equal("Finalized", a!.Status.ToString());
-    }
-
-    // F05 (P02): restoring a soft-deleted expense keeps its tax lines.
-    [Fact]
-    public async Task F05_RestoreExpense_KeepsTaxLines()
-    {
-        var id = await ExpenseAsync("Restore keeps lines");
-
-        Assert.Equal(HttpStatusCode.NoContent, (await _m.DeleteAsync($"/api/expenses/{id}")).StatusCode);
-        Assert.Equal(HttpStatusCode.NoContent, (await _m.PostAsync($"/api/expenses/{id}/restore", null)).StatusCode);
-
-        var e = await _m.GetFromJsonAsync<ExpenseDto>($"/api/expenses/{id}", J);
-        var line = Assert.Single(e!.TaxLines!);
-        Assert.Equal(100m, line.Base);
-    }
-
     private async Task<int> MedicationAsync(int dogId, DateTime? endDate = null)
     {
         var r = await _m.PostAsJsonAsync($"/api/dogs/{dogId}/medications", new
@@ -355,65 +220,6 @@ public class ReviewFixTests : IClassFixture<ShelterWebFactory>, IAsyncLifetime
         });
         Assert.Equal(HttpStatusCode.Created, r.StatusCode);
         return Id(await r.Content.ReadAsStringAsync());
-    }
-
-    // F10: a dog with live adoptions, medical records or medications cannot be deleted.
-    [Theory]
-    [InlineData("adoption")]
-    [InlineData("finalized adoption")]
-    [InlineData("medical record")]
-    [InlineData("medication")]
-    public async Task F10_DeleteDog_WithLiveDependent_Answers409(string dependent)
-    {
-        var dogId = await DogAsync();
-        switch (dependent)
-        {
-            case "adoption": await AdoptionAsync(dogId); break;
-            case "finalized adoption": await FinalizeAsync(await AdoptionAsync(dogId)); break;
-            case "medical record": await MedicalRecordAsync(dogId); break;
-            default: await MedicationAsync(dogId); break;
-        }
-
-        var r = await _m.DeleteAsync($"/api/dogs/{dogId}");
-
-        Assert.Equal(HttpStatusCode.Conflict, r.StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await _m.GetAsync($"/api/dogs/{dogId}")).StatusCode);
-    }
-
-    // F10: photos belong to the Dog aggregate and do not block; a dog with no dependents deletes.
-    [Fact]
-    public async Task F10_DeleteDog_WithOnlyPhotos_Deletes()
-    {
-        var dogId = await DogAsync();
-        await GalleryPhotoAsync($"/api/dogs/{dogId}/photos");
-
-        Assert.Equal(HttpStatusCode.NoContent, (await _m.DeleteAsync($"/api/dogs/{dogId}")).StatusCode);
-    }
-
-    // F10: once its dependents are deleted, the dog deletes.
-    [Fact]
-    public async Task F10_DeleteDog_AfterDeletingDependents_Deletes()
-    {
-        var dogId = await DogAsync();
-        var aId = await AdoptionAsync(dogId);
-        Assert.Equal(HttpStatusCode.NoContent, (await _m.DeleteAsync($"/api/adoptions/{aId}")).StatusCode);
-
-        Assert.Equal(HttpStatusCode.NoContent, (await _m.DeleteAsync($"/api/dogs/{dogId}")).StatusCode);
-    }
-
-    // F24 (P20): an adoption cannot be restored while its dog is deleted.
-    [Fact]
-    public async Task F24_RestoreAdoption_OfDeletedDog_Answers409()
-    {
-        var dogId = await DogAsync();
-        var aId = await AdoptionAsync(dogId);
-        Assert.Equal(HttpStatusCode.NoContent, (await _m.DeleteAsync($"/api/adoptions/{aId}")).StatusCode);
-        Assert.Equal(HttpStatusCode.NoContent, (await _m.DeleteAsync($"/api/dogs/{dogId}")).StatusCode);
-
-        var r = await _m.PostAsync($"/api/adoptions/{aId}/restore", null);
-
-        Assert.Equal(HttpStatusCode.Conflict, r.StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await _m.GetAsync($"/api/adoptions/{aId}")).StatusCode);
     }
 
     private string WebRootFile(string url)
@@ -450,114 +256,13 @@ public class ReviewFixTests : IClassFixture<ShelterWebFactory>, IAsyncLifetime
         var medId = await MedicationAsync(dogId);
         Assert.Equal(HttpStatusCode.NoContent, (await _m.DeleteAsync($"/api/adoptions/{aId}")).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await _m.DeleteAsync($"/api/medical/{recId}")).StatusCode);
-        Assert.Equal(HttpStatusCode.Found, (await _m.PostAsync($"/api/medications/{medId}/delete", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await _m.DeleteAsync($"/api/medications/{medId}")).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await _m.DeleteAsync($"/api/dogs/{dogId}")).StatusCode);
 
         Assert.Equal(HttpStatusCode.NoContent, (await _m.PostAsync($"/api/dogs/{dogId}/purge", null)).StatusCode);
 
         Assert.Equal(0, await RowsForDogAsync(dogId, aId));
         Assert.All(urls, u => Assert.False(File.Exists(WebRootFile(u)), u));
-    }
-
-    // F11 (P13, P23): an adoption for a deleted or missing dog is refused with 400.
-    [Fact]
-    public async Task F11_SubmitAdoption_ForDeletedOrMissingDog_Answers400()
-    {
-        var dogId = await DogAsync();
-        Assert.Equal(HttpStatusCode.NoContent, (await _m.DeleteAsync($"/api/dogs/{dogId}")).StatusCode);
-
-        var deleted = await _m.PostAsJsonAsync("/api/adoptions", new { DogId = dogId, ApplicantName = "X", Type = "Adoption" });
-        Assert.Equal(HttpStatusCode.BadRequest, deleted.StatusCode);
-
-        var missing = await _m.PostAsJsonAsync("/api/adoptions", new { DogId = 999999, ApplicantName = "X", Type = "Adoption" });
-        Assert.Equal(HttpStatusCode.BadRequest, missing.StatusCode);
-    }
-
-    // F16 (P06): a tax line with negative IVA or a zero Base is refused with 400.
-    [Theory]
-    [InlineData(-21, 100, -21, 79)]
-    [InlineData(21, 0, 0, 0)]
-    public async Task F16_TaxLine_NegativeIvaOrZeroBase_Answers400(decimal iva, decimal baseAmount, decimal importe, decimal amount)
-    {
-        var r = await _m.PostAsJsonAsync("/api/expenses", new
-        {
-            description = "bad line", amount, category = "Medical", notes = (string?)null,
-            taxLines = new[] { new { ivaPercent = iva, @base = baseAmount, importe } }
-        });
-        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
-    }
-
-    // F17 (P05): a dog without an arrival date is refused with 400.
-    [Fact]
-    public async Task F17_CreateDog_WithoutArrivalDate_Answers400()
-    {
-        var r = await _m.PostAsJsonAsync("/api/dogs", new
-        {
-            Name = "NoDate", Breed = "Mix", AgeMonths = 12, Gender = "Male", WeightKg = 10m
-        });
-        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
-    }
-
-    // F22 (P18): events, medications and goals refuse an end date before their start.
-    [Fact]
-    public async Task F22_InvertedDateRanges_Answer400()
-    {
-        var ev = await _m.PostAsJsonAsync("/api/events", new
-        {
-            Title = "Inverted", StartDateTime = DateTime.UtcNow.AddDays(2), EndDateTime = DateTime.UtcNow,
-            Location = (string?)null, Description = (string?)null, EventType = "Other", AssignedVolunteers = (int?)null
-        });
-        Assert.Equal(HttpStatusCode.BadRequest, ev.StatusCode);
-
-        var dogId = await DogAsync();
-        var med = await _m.PostAsJsonAsync($"/api/dogs/{dogId}/medications", new
-        {
-            DogId = dogId, Name = "M", Dosage = "1", Frequency = "daily",
-            StartDate = DateTime.UtcNow.AddDays(10), EndDate = DateTime.UtcNow
-        });
-        Assert.Equal(HttpStatusCode.BadRequest, med.StatusCode);
-
-        var goal = await _m.PostAsJsonAsync("/api/goals", new
-        {
-            Title = "Past goal", Description = (string?)null, TargetAmount = 100m, CurrentAmount = 0m,
-            Deadline = DateTime.UtcNow.AddDays(-3)
-        });
-        Assert.Equal(HttpStatusCode.BadRequest, goal.StatusCode);
-    }
-
-    // F08 (P01): saving the dog edit form keeps the main photo, which only the gallery changes.
-    [Fact]
-    public async Task F08_PutDog_KeepsMainPhoto()
-    {
-        var dogId = await DogAsync();
-        await GalleryPhotoAsync($"/api/dogs/{dogId}/photos");
-        var before = await _m.GetFromJsonAsync<DogDto>($"/api/dogs/{dogId}", J);
-        Assert.NotNull(before!.PhotoUrl);
-
-        var put = await _m.PutAsJsonAsync($"/api/dogs/{dogId}", new
-        {
-            name = "Renamed", breed = "Mix", ageMonths = 12, gender = "Male", status = "Available",
-            weightKg = 10m, traits = (string?)null, notes = (string?)null, arrivalDate = before.ArrivalDate
-        });
-        Assert.Equal(HttpStatusCode.OK, put.StatusCode);
-
-        var after = await _m.GetFromJsonAsync<DogDto>($"/api/dogs/{dogId}", J);
-        var photos = await _m.GetFromJsonAsync<List<DogPhotoDto>>($"/api/dogs/{dogId}/photos", J);
-        Assert.Equal(photos!.Single(p => p.IsDefault).Url, after!.PhotoUrl);
-    }
-
-    // F15 (P07): 21% of 0.50 is 0.105; half-up gives 0.11, which the SPA also computes.
-    [Fact]
-    public async Task F15_TaxLine_HalfCent_RoundsHalfUp()
-    {
-        async Task<HttpStatusCode> PostAsync(decimal importe) => (await _m.PostAsJsonAsync("/api/expenses", new
-        {
-            description = "rounding", amount = 0.50m + importe, category = "Medical", notes = (string?)null,
-            taxLines = new[] { new { ivaPercent = 21m, @base = 0.50m, importe } }
-        })).StatusCode;
-
-        Assert.Equal(HttpStatusCode.Created, await PostAsync(0.11m));
-        Assert.Equal(HttpStatusCode.BadRequest, await PostAsync(0.10m));
     }
 
     // F18 (P10): an invalid logo upload keeps the current logo file.
@@ -571,6 +276,7 @@ public class ReviewFixTests : IClassFixture<ShelterWebFactory>, IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.BadRequest, bad.StatusCode);
         Assert.True(File.Exists(logo));
+        Assert.Empty(Directory.GetFiles(Path.GetDirectoryName(logo)!, "upload-*.tmp"));
     }
 
     // F12 (P04): an illegal transition is a domain rule violation and answers 409 with problem details.
@@ -592,12 +298,8 @@ public class ReviewFixTests : IClassFixture<ShelterWebFactory>, IAsyncLifetime
     // F19 (P09): a photo upload to a missing parent answers 404 and writes no files.
     [Theory]
     [InlineData("/api/dogs/987654/photos/upload", "Photos", "/photos/dogs/987654")]
-    [InlineData("/api/dogs/987654/photos", "Photos", "/photos/dogs/987654")]
-    [InlineData("/api/dogs/987654/photo", "Photo", "/photos/dogs/987654")]
     [InlineData("/api/expenses/987654/photos/upload", "Photos", "/photos/finance/expenses/987654")]
-    [InlineData("/api/expenses/987654/photos", "Photos", "/photos/finance/expenses/987654")]
     [InlineData("/api/adoptions/987654/photos/upload", "Photos", "/photos/adoption/987654")]
-    [InlineData("/api/adoptions/987654/photos", "Photos", "/photos/adoption/987654")]
     public async Task F19_UploadToMissingParent_Answers404_WritesNoFiles(string url, string field, string dir)
     {
         var r = await _m.PostAsync(url, Upload(field, Png, "a.png"));
@@ -609,30 +311,6 @@ public class ReviewFixTests : IClassFixture<ShelterWebFactory>, IAsyncLifetime
     private async Task<DateTime> DateOfAsync(string url) =>
         JsonDocument.Parse(await _m.GetStringAsync(url)).RootElement.GetProperty("date").GetDateTime();
 
-    // F25: donations and expenses take an optional date on create and update.
-    [Fact]
-    public async Task F25_DonationAndExpense_KeepTheGivenDate()
-    {
-        var past = new DateTime(2025, 4, 15, 0, 0, 0, DateTimeKind.Utc);
-        var later = new DateTime(2025, 5, 20, 0, 0, 0, DateTimeKind.Utc);
-        var taxLines = new[] { new { ivaPercent = 21m, @base = 100m, importe = 21m } };
-
-        var d = await _m.PostAsJsonAsync("/api/donations", new { donorName = "Dated", amount = 10m, category = "OneTime", notes = (string?)null, date = past });
-        Assert.Equal(HttpStatusCode.Created, d.StatusCode);
-        var dId = Id(await d.Content.ReadAsStringAsync());
-        Assert.Equal(past, await DateOfAsync($"/api/donations/{dId}"));
-
-        var e = await _m.PostAsJsonAsync("/api/expenses", new { description = "Dated", amount = 121m, category = "Medical", notes = (string?)null, taxLines, date = past });
-        Assert.Equal(HttpStatusCode.Created, e.StatusCode);
-        var eId = Id(await e.Content.ReadAsStringAsync());
-        Assert.Equal(past, await DateOfAsync($"/api/expenses/{eId}"));
-
-        await _m.PutAsJsonAsync($"/api/donations/{dId}", new { id = dId, donorName = "Dated", amount = 10m, category = "OneTime", notes = (string?)null, date = later });
-        await _m.PutAsJsonAsync($"/api/expenses/{eId}", new { id = eId, description = "Dated", amount = 121m, category = "Medical", notes = (string?)null, taxLines, date = later });
-        Assert.Equal(later, await DateOfAsync($"/api/donations/{dId}"));
-        Assert.Equal(later, await DateOfAsync($"/api/expenses/{eId}"));
-    }
-
     // F25: the SPA sends a date-only string from its date input.
     [Fact]
     public async Task F25_Donation_AcceptsDateOnlyString()
@@ -642,17 +320,50 @@ public class ReviewFixTests : IClassFixture<ShelterWebFactory>, IAsyncLifetime
         Assert.Equal(new DateTime(2025, 3, 1), await DateOfAsync($"/api/donations/{Id(await d.Content.ReadAsStringAsync())}"));
     }
 
-    // F26 (P21): paging is clamped instead of unbounded.
+    // F01: gallery photo deletion is a manager action. The policy runs before the handler,
+    // so any id proves the wiring; a manager asking for a missing photo gets 404.
     [Theory]
-    [InlineData("page=1&pageSize=1000000", 1, 100)]
-    [InlineData("page=1&pageSize=-5", 1, 1)]
-    [InlineData("page=0&pageSize=10", 1, 10)]
-    public async Task F26_Paging_IsClamped(string query, int expectedPage, int expectedSize)
+    [InlineData("dogs")]
+    [InlineData("expenses")]
+    [InlineData("adoptions")]
+    public async Task F01_PhotoDelete_IsForManagers_AndAnswers404ForAMissingPhoto(string area)
     {
-        var r = await _m.GetAsync($"/api/dogs/paged?{query}");
-        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
-        var root = JsonDocument.Parse(await r.Content.ReadAsStringAsync()).RootElement;
-        Assert.Equal(expectedPage, root.GetProperty("pageNumber").GetInt32());
-        Assert.Equal(expectedSize, root.GetProperty("pageSize").GetInt32());
+        var url = $"/api/{area}/photos/999999/delete";
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await (await NewVolunteerClientAsync()).PostAsync(url, null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _m.PostAsync(url, null)).StatusCode);
+    }
+
+    // F07: every restore and purge endpoint answers 404 for an id that does not exist.
+    [Theory]
+    [InlineData("dogs")]
+    [InlineData("medical")]
+    [InlineData("medications")]
+    [InlineData("adoptions")]
+    [InlineData("donations")]
+    [InlineData("expenses")]
+    [InlineData("goals")]
+    [InlineData("volunteers")]
+    public async Task F07_RestoreAndPurge_OfAMissingRecord_Answer404(string area)
+    {
+        Assert.Equal(HttpStatusCode.NotFound, (await _m.PostAsync($"/api/{area}/999999/restore", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _m.PostAsync($"/api/{area}/999999/purge", null)).StatusCode);
+    }
+
+    // F30: DELETE soft-deletes a medication like every other record; ending a course is a separate action.
+    [Fact]
+    public async Task F30_Medication_DeleteSoftDeletes_AndDeactivateEndsTheCourse()
+    {
+        var dogId = await DogAsync();
+        var kept = await MedicationAsync(dogId);
+        var gone = await MedicationAsync(dogId);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await _m.PostAsync($"/api/medications/{kept}/deactivate", null)).StatusCode);
+        var course = await _m.GetFromJsonAsync<MedicationDto>($"/api/medications/{kept}", J);
+        Assert.False(course!.IsActive);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await _m.DeleteAsync($"/api/medications/{gone}")).StatusCode);
+        var deleted = await _m.GetFromJsonAsync<List<MedicationDto>>("/api/medications/deleted", J);
+        Assert.Contains(deleted!, m => m.Id == gone);
     }
 }

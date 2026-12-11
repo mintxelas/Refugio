@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Refugio.Actors;
 using Refugio.Actors.Messages;
 using Refugio.Application.Contracts;
+using Refugio.Domain.Entities;
 using Refugio.Web.Helpers;
 
 namespace Refugio.Web.Endpoints;
@@ -55,7 +56,7 @@ public static class AuthEndpoints
         {
             var id = ctx.User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (id is null) return Results.Unauthorized();
-            if (string.IsNullOrEmpty(body.NewPassword) || body.NewPassword.Length < 6 || body.NewPassword != body.ConfirmPassword)
+            if (string.IsNullOrEmpty(body.NewPassword) || body.NewPassword.Length < Volunteer.MinPasswordLength || body.NewPassword != body.ConfirmPassword)
                 return Results.BadRequest(new { error = "invalid" });
             var ok = await actors.Get<VolunteerActor>().AskRequired<bool>(
                 new ChangePassword(int.Parse(id), body.CurrentPassword, body.NewPassword), ct);

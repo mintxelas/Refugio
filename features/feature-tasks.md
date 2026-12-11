@@ -27,8 +27,8 @@ Day-to-day shelter to-dos with a due time, optional location, and optional assig
 - **API:** `POST /api/tasks` → 201 with `TaskDto`.
 
 ### UC-T3: Complete a task
-- **API:** `PUT /api/tasks/{id}/complete` (REST, 204/404) or `POST /api/tasks/{id}/complete` (UI form, auth, redirect `/`).
+- **API:** `PUT /api/tasks/{id}/complete` (204/404).
 - **Domain:** `Complete()` — one-way flag.
 
 ### UC-T4: Delete a task
-- **API:** `DELETE /api/tasks/{id}` (204/404) or `POST /api/tasks/{id}/delete` (Manager, redirect `/`). Soft delete via interceptor.
+- **API:** `DELETE /api/tasks/{id}` (Manager, 204/404). Hard delete: tasks are not in the admin restore tab.

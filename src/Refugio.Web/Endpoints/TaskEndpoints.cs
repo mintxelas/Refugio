@@ -2,6 +2,7 @@ using Akka.Hosting;
 using Refugio.Actors;
 using Refugio.Actors.Messages;
 using Refugio.Application.Contracts;
+using Refugio.Web.Helpers;
 
 namespace Refugio.Web.Endpoints;
 
@@ -19,22 +20,10 @@ public static class TaskEndpoints
         });
 
         api.MapPut("/tasks/{id:int}/complete", async (int id, IActorRegistry actors, CancellationToken ct) =>
-            await actors.Get<TaskActor>().AskRequired<bool>(new CompleteTask(id), ct) ? Results.NoContent() : Results.NotFound());
-
-        api.MapPost("/tasks/{id:int}/complete", async (int id, IActorRegistry actors, CancellationToken ct) =>
-        {
-            await actors.Get<TaskActor>().AskRequired<bool>(new CompleteTask(id), ct);
-            return Results.Redirect("/");
-        }).RequireAuthorization();
-
-        api.MapPost("/tasks/{id:int}/delete", async (int id, IActorRegistry actors, CancellationToken ct) =>
-        {
-            await actors.Get<TaskActor>().AskRequired<bool>(new DeleteTask(id), ct);
-            return Results.Redirect("/");
-        }).RequireAuthorization("Manager");
+            await actors.AskNoContentAsync<TaskActor>(new CompleteTask(id), ct));
 
         api.MapDelete("/tasks/{id:int}", async (int id, IActorRegistry actors, CancellationToken ct) =>
-            await actors.Get<TaskActor>().AskRequired<bool>(new DeleteTask(id), ct) ? Results.NoContent() : Results.NotFound())
+            await actors.AskNoContentAsync<TaskActor>(new DeleteTask(id), ct))
             .RequireAuthorization("Manager");
 
         return api;

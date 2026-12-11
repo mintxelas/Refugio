@@ -20,7 +20,7 @@ public class ShelterEvent : Entity, IAggregateRoot
         string? location = null, string? description = null,
         string eventType = "General", int? assignedVolunteers = null)
     {
-        DateRange.EnsureOrdered(startDateTime, endDateTime, "Event");
+        DateOrder.Ensure(startDateTime, endDateTime, "Event");
         return new ShelterEvent
         {
             Title = title,
@@ -37,7 +37,7 @@ public class ShelterEvent : Entity, IAggregateRoot
         string title, DateTime startDateTime, DateTime endDateTime,
         string? location, string? description, string eventType, int? assignedVolunteers)
     {
-        DateRange.EnsureOrdered(startDateTime, endDateTime, "Event");
+        DateOrder.Ensure(startDateTime, endDateTime, "Event");
         Title = title;
         StartDateTime = startDateTime;
         EndDateTime = endDateTime;

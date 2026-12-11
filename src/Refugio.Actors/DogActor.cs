@@ -14,6 +14,7 @@ public sealed class DogActor : ShelterActorBase<IDogService>
         Query<GetDogs>(async (s, m) => await s.GetDogsAsync(m.Search, m.Status));
         Query<GetDogsPaged>(async (s, m) => await s.GetDogsPagedAsync(m.Search, m.Status, m.Page, m.PageSize));
         Query<GetDog>(async (s, m) => await s.GetDogAsync(m.Id));
+        Query<DogExists>(async (s, m) => await s.DogExistsAsync(m.Id));
         Query<GetDeletedDogs>(async (s, _) => await s.GetDeletedDogsAsync());
         Query<GetDeletedDog>(async (s, m) => await s.GetDeletedDogAsync(m.Id));
         Command<CreateDogRequest>(async (s, m) => await s.CheckInDogAsync(m));

@@ -38,24 +38,28 @@ public class Adoption : Entity, IAggregateRoot
         AdoptionStatus status = AdoptionStatus.Applied, DateTime? createdAt = null,
         DateTime? preAdoptionDate = null, DateTime? adoptionDate = null,
         bool preAdoptionFeeCharged = false, bool adoptionFeeCharged = false,
-        FeePaymentMethod? preAdoptionFeePaymentMethod = null, FeePaymentMethod? adoptionFeePaymentMethod = null) => new()
+        FeePaymentMethod? preAdoptionFeePaymentMethod = null, FeePaymentMethod? adoptionFeePaymentMethod = null)
     {
-        DogId = dogId,
-        ApplicantName = applicantName,
-        ApplicantEmail = applicantEmail,
-        ApplicantPhone = applicantPhone,
-        Type = type,
-        Notes = notes,
-        Status = status,
-        CreatedAt = createdAt ?? DateTime.UtcNow,
-        PreAdoptionDate = preAdoptionDate,
-        AdoptionDate = adoptionDate,
-        PreAdoptionFeeCharged = preAdoptionFeeCharged,
-        AdoptionFeeCharged = adoptionFeeCharged,
-        PreAdoptionFeePaymentMethod = preAdoptionFeePaymentMethod,
-        AdoptionFeePaymentMethod = adoptionFeePaymentMethod,
-        FinalizedAt = status == AdoptionStatus.Finalized ? createdAt ?? DateTime.UtcNow : null
-    };
+        var created = createdAt ?? DateTime.UtcNow;
+        var adoption = new Adoption
+        {
+            DogId = dogId,
+            ApplicantName = applicantName,
+            ApplicantEmail = applicantEmail,
+            ApplicantPhone = applicantPhone,
+            Type = type,
+            Notes = notes,
+            CreatedAt = created,
+            PreAdoptionDate = preAdoptionDate,
+            AdoptionDate = adoptionDate,
+            PreAdoptionFeeCharged = preAdoptionFeeCharged,
+            AdoptionFeeCharged = adoptionFeeCharged,
+            PreAdoptionFeePaymentMethod = preAdoptionFeePaymentMethod,
+            AdoptionFeePaymentMethod = adoptionFeePaymentMethod
+        };
+        adoption.MoveTo(status, created);
+        return adoption;
+    }
 
     public void UpdateDetails(
         string applicantName, string? applicantEmail, string? applicantPhone,
@@ -64,13 +68,11 @@ public class Adoption : Entity, IAggregateRoot
         bool preAdoptionFeeCharged = false, bool adoptionFeeCharged = false,
         FeePaymentMethod? preAdoptionFeePaymentMethod = null, FeePaymentMethod? adoptionFeePaymentMethod = null)
     {
-        EnsureCanMoveTo(status);
-        StampFinalization(status);
+        MoveTo(status, DateTime.UtcNow);
         ApplicantName = applicantName;
         ApplicantEmail = applicantEmail;
         ApplicantPhone = applicantPhone;
         Type = type;
-        Status = status;
         Notes = notes;
         PreAdoptionDate = preAdoptionDate;
         AdoptionDate = adoptionDate;
@@ -84,9 +86,7 @@ public class Adoption : Entity, IAggregateRoot
     public void ChangeStatus(AdoptionStatus newStatus, string? notes = null)
     {
         if (newStatus == Status) return;
-        EnsureCanMoveTo(newStatus);
-        StampFinalization(newStatus);
-        Status = newStatus;
+        MoveTo(newStatus, DateTime.UtcNow);
         UpdatedAt = DateTime.UtcNow;
         if (notes is not null) Notes = notes;
         Raise(new AdoptionStatusChanged(Id, ApplicantName, ApplicantEmail, newStatus));
@@ -99,10 +99,12 @@ public class Adoption : Entity, IAggregateRoot
             throw new DomainRuleViolation($"Adoption {Id} is already {Status} and cannot move to {newStatus}.");
     }
 
-    private void StampFinalization(AdoptionStatus newStatus)
+    /// <summary>The one way to change status: guards the terminal states and stamps the finalization.</summary>
+    private void MoveTo(AdoptionStatus newStatus, DateTime at)
     {
-        if (newStatus == AdoptionStatus.Finalized && Status != AdoptionStatus.Finalized)
-            FinalizedAt = DateTime.UtcNow;
+        EnsureCanMoveTo(newStatus);
+        if (newStatus == AdoptionStatus.Finalized && Status != AdoptionStatus.Finalized) FinalizedAt = at;
+        Status = newStatus;
     }
 
     private static bool IsTerminal(AdoptionStatus status) =>

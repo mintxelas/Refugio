@@ -1,3 +1,5 @@
+using Refugio.Domain.Common;
+
 namespace Refugio.Domain.Entities;
 
 /// <summary>
@@ -20,8 +22,7 @@ public class ExpenseTaxLine
         if (baseAmount <= 0) throw new ArgumentException($"Base must be greater than zero, got {baseAmount}.");
         if (ivaPercent < 0) throw new ArgumentException($"IvaPercent cannot be negative, got {ivaPercent}.");
         // With Base > 0 and IVA >= 0, a matching Importe is never negative.
-        // Half-up, as Spanish invoicing (AEAT) rounds; the SPA uses the same rule.
-        var expected = Math.Round(ivaPercent / 100m * baseAmount, 2, MidpointRounding.AwayFromZero);
+        var expected = new Money(baseAmount).Percent(ivaPercent).Value;
         if (expected != importe)
             throw new ArgumentException($"Importe {importe} does not match IvaPercent {ivaPercent}% × Base {baseAmount} = {expected}.");
         return new ExpenseTaxLine { ExpenseId = expenseId, IvaPercent = ivaPercent, Base = baseAmount, Importe = importe };

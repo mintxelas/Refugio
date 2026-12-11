@@ -84,13 +84,18 @@ public class AdoptionBehaviorTests
     }
 
     [Theory]
+    [InlineData(AdoptionStatus.Applied)]
     [InlineData(AdoptionStatus.Finalized)]
     [InlineData(AdoptionStatus.Rejected)]
-    public void ChangeStatus_AllowsSameStatus_WhenAlreadyTerminal(AdoptionStatus terminal)
+    public void ChangeStatus_ToTheSameStatus_IsANoOp(AdoptionStatus status)
     {
-        var adoption = Adoption.Submit(1, "X", null, null, AdoptionType.Adoption, null, terminal);
-        adoption.ChangeStatus(terminal);
-        Assert.Equal(terminal, adoption.Status);
+        var adoption = Adoption.Submit(1, "X", null, null, AdoptionType.Adoption, null, status);
+
+        adoption.ChangeStatus(status);
+
+        Assert.Equal(status, adoption.Status);
+        Assert.Empty(adoption.DequeueDomainEvents());
+        Assert.Null(adoption.UpdatedAt);
     }
 
     [Theory]
@@ -219,6 +224,31 @@ public class VolunteerBehaviorTests
     }
 
     [Fact]
+    public void ChangeRole_WithUnknownRole_Throws()
+    {
+        var volunteer = Volunteer.Register("Eve", "eve@t.com", null, Roles.Volunteer, null);
+        Assert.Throws<ArgumentException>(() => volunteer.ChangeRole("Boss"));
+        Assert.Equal(Roles.Volunteer, volunteer.Role);
+    }
+
+    [Fact]
+    public void Update_EnablingLogin_WithoutAnyPassword_Throws()
+    {
+        var volunteer = Volunteer.Register("Eve", "eve@t.com", null, Roles.Volunteer, null);
+        Assert.Throws<ArgumentException>(() =>
+            volunteer.Update("Eve", "eve@t.com", null, Roles.Volunteer, null, VolunteerStatus.Active, canLogin: true));
+        Assert.False(volunteer.CanLogin);
+    }
+
+    [Fact]
+    public void Update_KeepingLogin_WithoutNewPassword_KeepsTheHash()
+    {
+        var volunteer = Volunteer.Register("Eve", "eve@t.com", null, Roles.Volunteer, null, canLogin: true, password: "secret123");
+        volunteer.Update("Eve", "eve@t.com", null, Roles.Volunteer, null, VolunteerStatus.Active, canLogin: true);
+        Assert.True(volunteer.VerifyPassword("secret123"));
+    }
+
+    [Fact]
     public void Register_WithShortPassword_Throws()
         => Assert.Throws<ArgumentException>(() =>
             Volunteer.Register("Eve", "eve@t.com", null, Roles.Manager, null, canLogin: true, password: "x"));
@@ -297,6 +327,17 @@ public class MiscBehaviorTests
     }
 
     [Fact]
+    public void Dog_UpdateDetails_WithoutArrivalDate_Throws()
+    {
+        var dog = Dog.CheckIn("Rex", "Lab", 12, "M", 10m, arrivalDate: new DateTime(2025, 4, 15));
+        Assert.Throws<ArgumentException>(() =>
+            dog.UpdateDetails("Rex", "Lab", 12, "M", DogStatus.Available, 10m, null, null, default(DateTime?)));
+        Assert.Throws<ArgumentException>(() =>
+            dog.UpdateDetails("Rex", "Lab", 12, "M", DogStatus.Available, 10m, null, null, default(DateTime)));
+        Assert.Equal(new DateTime(2025, 4, 15), dog.ArrivalDate);
+    }
+
+    [Fact]
     public void Donation_Record_RejectsNegativeAmount() =>
         Assert.Throws<ArgumentException>(() => Donation.Record("Alice", -10m, DonationCategory.OneTime));
 
@@ -304,7 +345,7 @@ public class MiscBehaviorTests
     public void Donation_Update_RejectsNegativeAmount()
     {
         var donation = Donation.Record("Alice", 10m, DonationCategory.OneTime);
-        Assert.Throws<ArgumentException>(() => donation.Update("Alice", -10m, DonationCategory.OneTime, null, null));
+        Assert.Throws<ArgumentException>(() => donation.Update("Alice", -10m, DonationCategory.OneTime, null, null, null));
     }
 
     [Fact]
@@ -321,7 +362,7 @@ public class MiscBehaviorTests
 }
 
 // F22: an end date before its start date is refused.
-public class DateRangeBehaviorTests
+public class DateOrderBehaviorTests
 {
     private static readonly DateTime Start = new(2026, 5, 10, 10, 0, 0, DateTimeKind.Utc);
 

@@ -29,12 +29,22 @@ export function resetCsrfToken(): void {
   csrfTokenPromise = null;
 }
 
+/** The reason in a problem-details answer, or the body text when it is not one. */
+function messageOf(body: string): string {
+  try {
+    const detail = (JSON.parse(body) as { detail?: unknown }).detail;
+    return typeof detail === 'string' ? detail : body;
+  } catch {
+    return body;
+  }
+}
+
 /** 401 and 403 carry no useful body; other errors carry the server's message. */
 async function toApiError(res: Response): Promise<ApiError> {
   if (res.status === 401) return new ApiError(401, 'unauthorized');
   if (res.status === 403) return new ApiError(403, 'forbidden');
   let msg = res.statusText;
-  try { msg = await res.text(); } catch { /* ignore */ }
+  try { msg = messageOf(await res.text()); } catch { /* ignore */ }
   return new ApiError(res.status, msg);
 }
 

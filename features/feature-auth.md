@@ -9,7 +9,7 @@ Cookie-based authentication over the `Volunteer` aggregate's credentials, with t
 - **Roles:** `Roles.Manager`, `Roles.Volunteer` (constants — never inline strings; normalized at startup).
 - **Policy `"Manager"`:** required by all destructive endpoints (delete/restore/purge, settings update, deleted listings).
 - **Hashing:** PBKDF2-SHA256 (`PasswordHelper`); rules on the aggregate (see [Volunteers](feature-volunteers.md)).
-- **Pages:** every Blazor page carries `@attribute [Authorize]`; unauthenticated users are redirected to `/login` (`<AuthorizeRouteView>` + `<RedirectTo>`); `/login` uses `BlankLayout` and allows anonymous.
+- **Pages:** the SPA shows `/login` until `GET /api/auth/me` succeeds. API calls without a session answer 401 (or 403 for the wrong role) with no redirect. Every `/api` endpoint except login requires a session, the dashboard included.
 - **Seed login:** `elena@havensanctuary.org` / `shelter123` (Manager).
 
 ## Use cases
@@ -28,7 +28,7 @@ Cookie-based authentication over the `Volunteer` aggregate's credentials, with t
 - **Rules:** all fields required; new password ≥ 6 chars and must match confirmation; current password must verify (`Volunteer.ChangePassword`). Outcomes redirect with `?success=1` / `?error=1`.
 
 ### UC-AU4: Role-gated UI and endpoints
-- Destructive UI controls are hidden/disabled for non-managers via `<AuthorizeView Roles="Manager">`; the endpoints enforce the policy server-side regardless.
+- Destructive UI controls are hidden for non-managers (`user.role === 'Manager'`); the endpoints enforce the policy server-side regardless.
 
 ### UC-AU5: Switch UI language
 - **API:** `GET /set-language?culture=&returnUrl=` — only honors supported cultures; sets the culture cookie (1 year), redirects back. See [Localization](feature-localization.md).

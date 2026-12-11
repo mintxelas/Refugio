@@ -16,6 +16,10 @@ public readonly record struct Money
         Value = value;
     }
 
+    /// <summary>This share of the amount, rounded half-up to the cent (Spanish invoicing rule).</summary>
+    public Money Percent(decimal rate)
+        => new(Math.Round(rate / 100m * Value, 2, MidpointRounding.AwayFromZero));
+
     public static implicit operator decimal(Money money) => money.Value;
     public static implicit operator Money(decimal value) => new(value);
 }

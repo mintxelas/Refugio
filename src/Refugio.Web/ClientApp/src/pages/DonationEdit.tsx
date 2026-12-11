@@ -6,6 +6,7 @@ import { ErrorMessage } from '../components/ErrorMessage';
 import type { DonationCategory } from '../types';
 import { DONATION_CATEGORY_LABELS } from '../labels';
 import { useAuth } from '../auth/AuthContext';
+import { localDate } from '../dates';
 
 const CATEGORIES: DonationCategory[] = ['Monthly', 'OneTime', 'InKind', 'Corporate'];
 const INPUT = 'w-full px-md py-2.5 bg-surface-container border border-outline-variant rounded-lg text-body-md focus:ring-2 focus:ring-primary focus:border-primary transition-all';
@@ -26,7 +27,7 @@ export function DonationEdit() {
 
   const [form, setForm] = useState({
     donorName: '', amount: '', category: 'OneTime' as DonationCategory, notes: '', taxId: '',
-    date: new Date().toISOString().substring(0, 10),
+    date: localDate(new Date()),
   });
 
   useEffect(() => {

@@ -49,7 +49,7 @@ No default-photo concept. **Behaviors:** `AdoptionPhoto.Create(adoptionId, url)`
 
 ### UC-A3: Advance an application one step
 - **UI:** kanban card action.
-- **API:** `POST /api/adoptions/{id}/advance` (auth) — moves to `NextStatus()` and redirects `/adoptions`.
+- **API:** `POST /api/adoptions/{id}/advance` (auth) — moves to `NextStatus()` and answers 200 with the adoption DTO (404 when missing). Reaching Finalized sets the dog's status: Adopted for an adoption, Foster for a foster.
 - **Side effect:** raises `AdoptionStatusChanged` → applicant email.
 
 ### UC-A4: Reject an application
@@ -72,7 +72,7 @@ No default-photo concept. **Behaviors:** `AdoptionPhoto.Create(adoptionId, url)`
 - `AdoptionDto.Photos` is populated when fetching a single adoption via `GET /api/adoptions/{id}`.
 
 ### UC-A7: Delete / restore / purge (Manager)
-- **API:** `DELETE /api/adoptions/{id}` (204/404), `POST /api/adoptions/{id}/delete` (redirect `/adoptions`), `/restore` and `/purge` (redirect `/admin/deleted?tab=adoptions`). Deleted listings: `GET /api/adoptions/deleted[/{id}]`.
+- **API:** `DELETE /api/adoptions/{id}` (204/404), `POST /api/adoptions/{id}/restore` and `POST /api/adoptions/{id}/purge` (204/404). Deleted listings: `GET /api/adoptions/deleted[/{id}]`.
 
 ### UC-A8: Export adoptions CSV
 - **API:** `GET /api/export/adoptions` (auth) — columns: ID, Applicant Name, Email, Phone, Type, Status, Dog Name, Created, Updated, Notes. RFC-style quoting for commas/quotes/newlines.

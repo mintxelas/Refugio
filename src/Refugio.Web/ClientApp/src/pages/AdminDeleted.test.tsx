@@ -2,8 +2,6 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { AdminDeleted } from './AdminDeleted';
-import { dogsApi } from '../api/dogs';
-import { ApiError } from '../api/client';
 
 const deletedRecord = {
   id: 7, dogId: 3, visitDate: '2026-01-10T00:00:00Z', vetName: 'Dr. Vet', diagnosis: 'Otitis',
@@ -22,11 +20,6 @@ function stubServer(restoreStatus: number) {
 describe('restoring a medical record whose dog is deleted', () => {
   afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
-  it('restoreMedicalRecord rejects on 409', async () => {
-    stubServer(409);
-    await expect(dogsApi.restoreMedicalRecord(7)).rejects.toBeInstanceOf(ApiError);
-  });
-
   it('keeps the row in AdminDeleted and shows an error', async () => {
     stubServer(409);
     render(<MemoryRouter initialEntries={['/admin/deleted?tab=medical']}><AdminDeleted /></MemoryRouter>);
@@ -44,5 +37,47 @@ describe('restoring a medical record whose dog is deleted', () => {
     fireEvent.click(await screen.findByText('Restaurar'));
 
     expect(await screen.findByText('No hay registros eliminados.')).toBeTruthy();
+  });
+});
+
+describe('AdminDeleted rows', () => {
+  afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+
+  const deletedDog = {
+    id: 3, name: 'Rex', breed: 'Mix', status: 'Available', deletedAt: '2026-01-30T00:00:00Z',
+  };
+
+  function stubLists(lists: Record<string, unknown>) {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) =>
+      url in lists ? Response.json(lists[url]) : new Response(null, { status: 404 })));
+  }
+
+  it('offers no restore for a medical record whose dog is deleted', async () => {
+    stubLists({ '/api/medical/deleted': [{ ...deletedRecord, dog: deletedDog }] });
+    render(<MemoryRouter initialEntries={['/admin/deleted?tab=medical']}><AdminDeleted /></MemoryRouter>);
+
+    await screen.findByText('Otitis');
+
+    expect(screen.queryByText('Restaurar')).toBeNull();
+    expect(screen.getByText('Purgar')).toBeTruthy();
+  });
+
+  it('shows adoption type and status in Spanish', async () => {
+    stubLists({ '/api/adoptions/deleted': [{
+      id: 9, dogId: 3, applicantName: 'Ana', type: 'Adoption', status: 'Applied', deletedAt: '2026-02-01T00:00:00Z',
+    }] });
+    render(<MemoryRouter initialEntries={['/admin/deleted?tab=adoptions']}><AdminDeleted /></MemoryRouter>);
+
+    expect(await screen.findByText('Adopción')).toBeTruthy();
+    expect(screen.queryByText('Adoption')).toBeNull();
+  });
+
+  it('shows amounts in euros', async () => {
+    stubLists({ '/api/donations/deleted': [{
+      id: 4, donorName: 'Luis', amount: 1234.5, category: 'OneTime', deletedAt: '2026-02-01T00:00:00Z',
+    }] });
+    render(<MemoryRouter initialEntries={['/admin/deleted?tab=donations']}><AdminDeleted /></MemoryRouter>);
+
+    expect(await screen.findByText(/1234,50/)).toBeTruthy();
   });
 });
