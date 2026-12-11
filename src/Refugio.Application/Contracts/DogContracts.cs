@@ -23,7 +23,7 @@ public record CreateDogRequest(
     string Name, string Breed, int AgeMonths, string Gender, decimal WeightKg,
     string? PhotoUrl, string? Traits, string? Notes, DateTime? ArrivalDate);
 
-/// <summary>The main photo is not part of the edit: only the photo gallery changes it.</summary>
+/// <summary>The Default photo is not part of the edit: only the photo gallery changes it.</summary>
 public record UpdateDogRequest(
     int Id, string Name, string Breed, int AgeMonths, string Gender, DogStatus Status,
     decimal WeightKg, string? Traits, string? Notes, DateTime? ArrivalDate);

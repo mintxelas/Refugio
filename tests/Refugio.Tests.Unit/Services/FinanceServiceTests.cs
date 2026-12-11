@@ -177,8 +177,8 @@ public class FinanceServiceTests : ServiceTestBase
             new CreateExpenseRequest("Multi Tax", 341m, ExpenseCategory.Medical, null, taxLines)));
         Assert.NotNull(result.TaxLines);
         Assert.Equal(2, result.TaxLines.Count);
-        Assert.Contains(result.TaxLines, t => t.IvaPercent == 21m && t.Base == 100m && t.Importe == 21m);
-        Assert.Contains(result.TaxLines, t => t.IvaPercent == 10m && t.Base == 200m && t.Importe == 20m);
+        Assert.Contains(result.TaxLines, t => t.IvaRate == 21m && t.TaxBase == 100m && t.IvaAmount == 21m);
+        Assert.Contains(result.TaxLines, t => t.IvaRate == 10m && t.TaxBase == 200m && t.IvaAmount == 20m);
     }
 
     [Fact]

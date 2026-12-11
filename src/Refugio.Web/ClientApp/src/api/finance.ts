@@ -25,11 +25,11 @@ export const financeApi = {
   getExpense: (id: number) => api.get<ExpenseDto>(`/api/expenses/${id}`),
   createExpense: (body: {
     description: string; amount: number; category: string; notes?: string | null;
-    taxLines: { ivaPercent: number; base: number; importe: number }[]; date?: string;
+    taxLines: { ivaRate: number; taxBase: number; ivaAmount: number }[]; date?: string;
   }) => api.post<ExpenseDto>('/api/expenses', body),
   updateExpense: (id: number, body: {
     description: string; amount: number; category: string; notes?: string | null;
-    taxLines: { ivaPercent: number; base: number; importe: number }[]; date?: string;
+    taxLines: { ivaRate: number; taxBase: number; ivaAmount: number }[]; date?: string;
   }) => api.put<ExpenseDto>(`/api/expenses/${id}`, body),
   deleteExpense: (id: number) => api.del(`/api/expenses/${id}`),
 

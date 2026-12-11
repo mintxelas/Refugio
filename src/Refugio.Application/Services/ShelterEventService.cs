@@ -6,25 +6,25 @@ using Refugio.Domain.Repositories;
 
 namespace Refugio.Application.Services;
 
-public interface IEventService
+public interface IShelterEventService
 {
-    Task<List<ShelterEventDto>> GetEventsAsync(DateTime? from = null, DateTime? to = null);
-    Task<ShelterEventDto?> GetEventAsync(int id);
-    Task<ShelterEventDto> ScheduleAsync(CreateEventRequest request);
-    Task<ShelterEventDto?> UpdateAsync(UpdateEventRequest request);
+    Task<List<ShelterEventDto>> GetShelterEventsAsync(DateTime? from = null, DateTime? to = null);
+    Task<ShelterEventDto?> GetShelterEventAsync(int id);
+    Task<ShelterEventDto> ScheduleAsync(CreateShelterEventRequest request);
+    Task<ShelterEventDto?> UpdateAsync(UpdateShelterEventRequest request);
     Task<bool> DeleteAsync(int id);
 }
 
-public class EventService(IShelterEventRepository events, IUnitOfWork unitOfWork)
-    : ShelterServiceBase(unitOfWork), IEventService
+public class ShelterEventService(IShelterEventRepository events, IUnitOfWork unitOfWork)
+    : ShelterServiceBase(unitOfWork), IShelterEventService
 {
-    public async Task<List<ShelterEventDto>> GetEventsAsync(DateTime? from = null, DateTime? to = null)
+    public async Task<List<ShelterEventDto>> GetShelterEventsAsync(DateTime? from = null, DateTime? to = null)
         => (await events.GetAllAsync(from, to)).Select(e => e.ToDto()).ToList();
 
-    public async Task<ShelterEventDto?> GetEventAsync(int id)
+    public async Task<ShelterEventDto?> GetShelterEventAsync(int id)
         => (await events.GetAsync(id))?.ToDto();
 
-    public async Task<ShelterEventDto> ScheduleAsync(CreateEventRequest request)
+    public async Task<ShelterEventDto> ScheduleAsync(CreateShelterEventRequest request)
     {
         var shelterEvent = ShelterEvent.Schedule(
             request.Title, request.StartDateTime, request.EndDateTime,
@@ -34,7 +34,7 @@ public class EventService(IShelterEventRepository events, IUnitOfWork unitOfWork
         return shelterEvent.ToDto();
     }
 
-    public async Task<ShelterEventDto?> UpdateAsync(UpdateEventRequest request)
+    public async Task<ShelterEventDto?> UpdateAsync(UpdateShelterEventRequest request)
     {
         var shelterEvent = await events.GetAsync(request.Id);
         if (shelterEvent is null) return null;

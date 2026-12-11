@@ -6,7 +6,7 @@ public record DonationDto(
     int Id, string DonorName, decimal Amount, DateTime Date,
     DonationCategory Category, string? Notes, DateTime? DeletedAt, string? TaxId = null);
 
-public record ExpenseTaxLineDto(int Id, decimal IvaPercent, decimal Base, decimal Importe);
+public record ExpenseTaxLineDto(int Id, decimal IvaRate, decimal TaxBase, decimal IvaAmount);
 
 public record ExpenseDto(
     int Id, string Description, decimal Amount, DateTime Date,
@@ -19,7 +19,7 @@ public record GoalDto(
     int Id, string Title, string? Description, decimal TargetAmount, decimal CurrentAmount,
     DateTime? Deadline, DateTime CreatedAt, DateTime? DeletedAt, int ProgressPercent);
 
-public record TaxLineRequest(decimal IvaPercent, decimal Base, decimal Importe);
+public record TaxLineRequest(decimal IvaRate, decimal TaxBase, decimal IvaAmount);
 
 public record CreateDonationRequest(string DonorName, decimal Amount, DonationCategory Category, string? Notes, string? TaxId = null, DateTime? Date = null);
 public record UpdateDonationRequest(int Id, string DonorName, decimal Amount, DonationCategory Category, string? Notes, string? TaxId = null, DateTime? Date = null);

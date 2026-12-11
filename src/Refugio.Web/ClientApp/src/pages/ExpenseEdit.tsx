@@ -7,7 +7,7 @@ import { ErrorMessage } from '../components/ErrorMessage';
 import { actionErrorMessage } from '../api/errors';
 import type { ExpensePhotoDto, ExpenseCategory } from '../types';
 import { EXPENSE_CATEGORY_LABELS } from '../labels';
-import { expectedImporte, taxLinesTotal } from '../taxLines';
+import { expectedIvaAmount, taxLinesTotal } from '../taxLines';
 import { formatEuro } from '../format';
 import { localDate } from '../dates';
 
@@ -16,18 +16,18 @@ const INPUT = 'w-full px-md py-2.5 bg-surface-container border border-outline-va
 const LBL = 'block text-label-md font-label-md text-on-surface mb-1';
 const SMALL_INPUT = 'w-full px-2 py-1.5 bg-surface-container border border-outline-variant rounded-md text-body-sm focus:ring-1 focus:ring-primary focus:border-primary transition-all';
 
-type TaxRow = { ivaPercent: string; base: string; importe: string };
+type TaxRow = { ivaRate: string; taxBase: string; ivaAmount: string };
 
-const emptyRow = (): TaxRow => ({ ivaPercent: '', base: '', importe: '' });
+const emptyRow = (): TaxRow => ({ ivaRate: '', taxBase: '', ivaAmount: '' });
 
 function validateRow(row: TaxRow): string | null {
-  const iva = parseFloat(row.ivaPercent);
-  const base = parseFloat(row.base);
-  const imp = parseFloat(row.importe);
-  if (isNaN(iva) || isNaN(base) || isNaN(imp)) return 'Todos los campos son obligatorios.';
-  if (base <= 0) return 'La base debe ser mayor que 0.';
-  const expected = expectedImporte(iva, base);
-  if (expected !== imp) return `El importe debe ser ${iva}% × Base = ${expected.toFixed(2)}.`;
+  const iva = parseFloat(row.ivaRate);
+  const taxBase = parseFloat(row.taxBase);
+  const ivaAmount = parseFloat(row.ivaAmount);
+  if (isNaN(iva) || isNaN(taxBase) || isNaN(ivaAmount)) return 'Todos los campos son obligatorios.';
+  if (taxBase <= 0) return 'La base debe ser mayor que 0.';
+  const expected = expectedIvaAmount(iva, taxBase);
+  if (expected !== ivaAmount) return `El importe debe ser ${iva}% × Base = ${expected.toFixed(2)}.`;
   return null;
 }
 
@@ -63,9 +63,9 @@ export function ExpenseEdit() {
         setPhotos(p);
         if (e.taxLines?.length) {
           setTaxLines(e.taxLines.map(t => ({
-            ivaPercent: String(t.ivaPercent),
-            base: String(t.base),
-            importe: String(t.importe),
+            ivaRate: String(t.ivaRate),
+            taxBase: String(t.taxBase),
+            ivaAmount: String(t.ivaAmount),
           })));
           setRowErrors(e.taxLines.map(() => null));
         }
@@ -102,7 +102,7 @@ export function ExpenseEdit() {
     setRowErrors(newRowErrors);
     if (newRowErrors.some(e => e !== null)) errs.push('Corrige los errores de las líneas de IVA antes de guardar.');
     else {
-      const total = taxLinesTotal(taxLines.map(r => ({ base: parseFloat(r.base), importe: parseFloat(r.importe) })));
+      const total = taxLinesTotal(taxLines.map(r => ({ taxBase: parseFloat(r.taxBase), ivaAmount: parseFloat(r.ivaAmount) })));
       if (Math.round(parseFloat(form.amount) * 100) !== Math.round(total * 100))
         errs.push(`El importe debe ser igual a la suma de base e IVA de las líneas: ${formatEuro(total)}.`);
     }
@@ -117,9 +117,9 @@ export function ExpenseEdit() {
         notes: form.notes.trim() || null,
         date: form.date,
         taxLines: taxLines.map(r => ({
-          ivaPercent: parseFloat(r.ivaPercent),
-          base: parseFloat(r.base),
-          importe: parseFloat(r.importe),
+          ivaRate: parseFloat(r.ivaRate),
+          taxBase: parseFloat(r.taxBase),
+          ivaAmount: parseFloat(r.ivaAmount),
         })),
       };
       if (isNew) await financeApi.createExpense(body);
@@ -211,8 +211,8 @@ export function ExpenseEdit() {
                       <td className="px-2 py-1.5">
                         <input
                           type="number" step="0.01" min="0"
-                          value={row.ivaPercent}
-                          onChange={e => setRow(i, 'ivaPercent', e.target.value)}
+                          value={row.ivaRate}
+                          onChange={e => setRow(i, 'ivaRate', e.target.value)}
                           className={SMALL_INPUT}
                           placeholder="21"
                         />
@@ -220,8 +220,8 @@ export function ExpenseEdit() {
                       <td className="px-2 py-1.5">
                         <input
                           type="number" step="0.01" min="0.01"
-                          value={row.base}
-                          onChange={e => setRow(i, 'base', e.target.value)}
+                          value={row.taxBase}
+                          onChange={e => setRow(i, 'taxBase', e.target.value)}
                           className={SMALL_INPUT}
                           placeholder="0.00"
                         />
@@ -229,8 +229,8 @@ export function ExpenseEdit() {
                       <td className="px-2 py-1.5">
                         <input
                           type="number" step="0.01" min="0"
-                          value={row.importe}
-                          onChange={e => setRow(i, 'importe', e.target.value)}
+                          value={row.ivaAmount}
+                          onChange={e => setRow(i, 'ivaAmount', e.target.value)}
                           className={SMALL_INPUT}
                           placeholder="0.00"
                         />

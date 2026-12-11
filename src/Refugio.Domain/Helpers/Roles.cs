@@ -7,6 +7,12 @@ namespace Refugio.Domain.Helpers;
 /// </summary>
 public static class Roles
 {
+    /// <summary>The manager role: may run destructive operations and the shelter's settings.</summary>
     public const string Manager = "Manager";
+
+    /// <summary>
+    /// The volunteer role: a regular team member. Not the person, who is the
+    /// <see cref="Entities.Volunteer"/> aggregate. The stored string stays "Volunteer".
+    /// </summary>
     public const string Volunteer = "Volunteer";
 }

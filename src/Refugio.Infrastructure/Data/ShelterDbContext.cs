@@ -48,9 +48,9 @@ public class ShelterDbContext(DbContextOptions<ShelterDbContext> options) : DbCo
         mb.Entity<DogPhoto>().HasOne(p => p.Dog).WithMany(d => d.Photos).HasForeignKey(p => p.DogId).OnDelete(DeleteBehavior.Cascade);
         mb.Entity<ExpensePhoto>().HasOne(p => p.Expense).WithMany(e => e.Photos).HasForeignKey(p => p.ExpenseId).OnDelete(DeleteBehavior.Cascade);
         mb.Entity<ExpenseTaxLine>().HasOne(t => t.Expense).WithMany(e => e.TaxLines).HasForeignKey(t => t.ExpenseId).OnDelete(DeleteBehavior.Cascade);
-        mb.Entity<ExpenseTaxLine>().Property(t => t.IvaPercent).HasConversion(p => p.Value, v => new Percentage(v)).HasColumnType("decimal(5,2)");
-        mb.Entity<ExpenseTaxLine>().Property(t => t.Base).HasConversion(m => m.Value, v => new Money(v)).HasColumnType("decimal(10,2)");
-        mb.Entity<ExpenseTaxLine>().Property(t => t.Importe).HasConversion(m => m.Value, v => new Money(v)).HasColumnType("decimal(10,2)");
+        mb.Entity<ExpenseTaxLine>().Property(t => t.IvaRate).HasConversion(p => p.Value, v => new Percentage(v)).HasColumnType("decimal(5,2)");
+        mb.Entity<ExpenseTaxLine>().Property(t => t.TaxBase).HasConversion(m => m.Value, v => new Money(v)).HasColumnType("decimal(10,2)");
+        mb.Entity<ExpenseTaxLine>().Property(t => t.IvaAmount).HasConversion(m => m.Value, v => new Money(v)).HasColumnType("decimal(10,2)");
 
         // Soft-delete global query filters
         mb.Entity<Dog>().HasQueryFilter(e => e.DeletedAt == null);

@@ -29,8 +29,7 @@ public class VolunteerRepository(ShelterDbContext db) : EfSoftDeleteRepository<V
     }
 
     public Task<bool> OtherActiveManagerExistsAsync(int exceptId)
-        => Db.Volunteers.AnyAsync(v => v.Id != exceptId && v.Role == Roles.Manager
-                                       && v.Status == VolunteerStatus.Active && v.CanLogin);
+        => Db.Volunteers.Where(v => v.Id != exceptId).AnyAsync(ActiveManagerSpecification.Expression);
 
     public Task<bool> EmailTakenAsync(string email, int exceptId = 0)
     {

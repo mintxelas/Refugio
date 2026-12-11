@@ -126,7 +126,7 @@ public static class FinanceEndpoints
         // JSON upload variant for the React SPA.
         api.MapPost("/expenses/{id:int}/photos/upload", async (int id, HttpContext ctx, IActorRegistry actors, IWebHostEnvironment env, CancellationToken ct) =>
         {
-            if (!await actors.Get<FinanceActor>().AskRequired<bool>(new ExpenseExists(id), ct)) return Results.NotFound();
+            if (!await actors.Get<FinanceActor>().AskRequired<bool>(new ExpenseIsLive(id), ct)) return Results.NotFound();
             var dir = Path.Combine(env.WebRootPath, "photos", "finance", "expenses", id.ToString());
             var urls = await PhotoFiles.SaveGalleryUploads(ctx.Request.Form.Files, dir, $"/photos/finance/expenses/{id}");
             foreach (var url in urls)

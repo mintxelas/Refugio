@@ -10,16 +10,16 @@ public class ExpenseTaxLineTests
     public void Create_ValidTriplet_Succeeds()
     {
         var line = ExpenseTaxLine.Create(1, 21m, 100m, 21m);
-        Assert.Equal(21m, line.IvaPercent.Value);
-        Assert.Equal(100m, line.Base.Value);
-        Assert.Equal(21m, line.Importe.Value);
+        Assert.Equal(21m, line.IvaRate.Value);
+        Assert.Equal(100m, line.TaxBase.Value);
+        Assert.Equal(21m, line.IvaAmount.Value);
     }
 
     [Fact]
     public void Create_ZeroRate_WithZeroImporte_Succeeds()
     {
         var line = ExpenseTaxLine.Create(1, 0m, 50m, 0m);
-        Assert.Equal(0m, line.Importe.Value);
+        Assert.Equal(0m, line.IvaAmount.Value);
     }
 
     [Fact]
@@ -28,12 +28,12 @@ public class ExpenseTaxLineTests
         Assert.Throws<ArgumentException>(() => ExpenseTaxLine.Create(1, 21m, 100m, 22m));
     }
 
-    // F16: the spec requires Base > 0, IVA >= 0 and Importe >= 0.
+    // F16: the spec requires Base > 0, IVA >= 0 and IvaAmount >= 0.
     [Theory]
     [InlineData(21, 0, 0)]
     [InlineData(21, -100, -21)]
-    public void Create_NonPositiveBase_Throws(decimal iva, decimal baseAmount, decimal importe)
-        => Assert.Throws<ArgumentException>(() => ExpenseTaxLine.Create(1, iva, baseAmount, importe));
+    public void Create_NonPositiveBase_Throws(decimal iva, decimal taxBase, decimal ivaAmount)
+        => Assert.Throws<ArgumentException>(() => ExpenseTaxLine.Create(1, iva, taxBase, ivaAmount));
 
     [Fact]
     public void Create_NegativeIva_Throws()
@@ -49,15 +49,15 @@ public class ExpenseTaxLineTests
     [InlineData(21, 0.50, 0.11)]
     [InlineData(10, 0.35, 0.04)]
     [InlineData(10, 0.25, 0.03)]
-    public void Create_HalfCent_RoundsHalfUp(decimal iva, decimal baseAmount, decimal importe)
-        => Assert.Equal(importe, ExpenseTaxLine.Create(1, iva, baseAmount, importe).Importe.Value);
+    public void Create_HalfCent_RoundsHalfUp(decimal iva, decimal taxBase, decimal ivaAmount)
+        => Assert.Equal(ivaAmount, ExpenseTaxLine.Create(1, iva, taxBase, ivaAmount).IvaAmount.Value);
 
     [Fact]
     public void Create_SmallRoundingCase_Succeeds()
     {
         // 10% of 190.91 = 19.091 → rounded to 19.09
         var line = ExpenseTaxLine.Create(1, 10m, 190.91m, 19.09m);
-        Assert.Equal(19.09m, line.Importe.Value);
+        Assert.Equal(19.09m, line.IvaAmount.Value);
     }
 
     // ── Expense.SetTaxLines ───────────────────────────────────────────────
@@ -88,7 +88,7 @@ public class ExpenseTaxLineTests
         Assert.Equal(count, expense.TaxLines.Count);
     }
 
-    // ── The amount is the sum of Base + Importe over the tax lines ────────
+    // ── The amount is the sum of TaxBase + IvaAmount over the tax lines ────────
 
     [Fact]
     public void Record_AmountNotMatchingTheTaxLines_Throws()

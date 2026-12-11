@@ -24,7 +24,7 @@ public interface IFinanceService
     Task<List<ExpenseDto>> GetExpensesAsync();
     Task<Page<ExpenseDto>> GetExpensesPagedAsync(int page, int pageSize = 25);
     Task<ExpenseDto?> GetExpenseAsync(int id);
-    Task<bool> ExpenseExistsAsync(int id);
+    Task<bool> ExpenseIsLiveAsync(int id);
     Task<ExpenseDto> RecordExpenseAsync(CreateExpenseRequest request);
     Task<ExpenseDto?> UpdateExpenseAsync(UpdateExpenseRequest request);
     Task<bool> DeleteExpenseAsync(int id);
@@ -101,7 +101,7 @@ public class FinanceService(
     public async Task<Page<ExpenseDto>> GetExpensesPagedAsync(int page, int pageSize = 25)
         => (await expenses.GetPagedAsync(page, pageSize)).ToDto(e => e.ToDto());
 
-    public Task<bool> ExpenseExistsAsync(int id) => expenses.ExistsAsync(id);
+    public Task<bool> ExpenseIsLiveAsync(int id) => expenses.IsLiveAsync(id);
 
     public async Task<ExpenseDto?> GetExpenseAsync(int id)
         => (await expenses.GetAsync(id))?.ToDto();
@@ -125,9 +125,9 @@ public class FinanceService(
         return expense.ToDto();
     }
 
-    private static IEnumerable<(decimal IvaPercent, decimal Base, decimal Importe)> ToTaxLineTuples(
+    private static IEnumerable<(decimal IvaRate, decimal TaxBase, decimal IvaAmount)> ToTaxLineTuples(
         List<TaxLineRequest>? lines) =>
-        lines?.Select(l => (l.IvaPercent, l.Base, l.Importe))
+        lines?.Select(l => (l.IvaRate, l.TaxBase, l.IvaAmount))
         ?? throw new ArgumentException("Tax lines are required.");
 
     public Task<bool> DeleteExpenseAsync(int id) => SoftDeleteAsync(() => expenses.GetAsync(id), expenses.Remove);
@@ -145,7 +145,7 @@ public class FinanceService(
 
     public async Task<ExpensePhotoDto?> AddExpensePhotoAsync(int expenseId, string url)
     {
-        if (!await expenses.ExistsAsync(expenseId)) return null;
+        if (!await expenses.IsLiveAsync(expenseId)) return null;
         var photo = ExpensePhoto.Create(expenseId, url);
         expenses.AddPhoto(photo);
         await UnitOfWork.SaveChangesAsync();

@@ -11,19 +11,19 @@ public class ExpenseTaxLine
     public int Id { get; private set; }
     public int ExpenseId { get; private set; }
     public Expense? Expense { get; private set; }
-    public Percentage IvaPercent { get; private set; }
-    public Money Base { get; private set; }
-    public Money Importe { get; private set; }
+    public Percentage IvaRate { get; private set; }
+    public Money TaxBase { get; private set; }
+    public Money IvaAmount { get; private set; }
 
     private ExpenseTaxLine() { }
 
-    public static ExpenseTaxLine Create(int expenseId, decimal ivaPercent, decimal baseAmount, decimal importe)
+    public static ExpenseTaxLine Create(int expenseId, decimal ivaRate, decimal taxBase, decimal ivaAmount)
     {
-        if (baseAmount <= 0) throw new ArgumentException($"Base must be greater than zero, got {baseAmount}.");
-        var rate = new Percentage(ivaPercent);
-        var expected = new Money(baseAmount).Percent(rate);
-        if (expected.Value != importe)
-            throw new ArgumentException($"Importe {importe} does not match IvaPercent {ivaPercent}% × Base {baseAmount} = {expected.Value}.");
-        return new ExpenseTaxLine { ExpenseId = expenseId, IvaPercent = rate, Base = new Money(baseAmount), Importe = expected };
+        if (taxBase <= 0) throw new ArgumentException($"Tax base must be greater than zero, got {taxBase}.");
+        var rate = new Percentage(ivaRate);
+        var expected = new Money(taxBase).Percent(rate);
+        if (expected.Value != ivaAmount)
+            throw new ArgumentException($"IvaAmount {ivaAmount} does not match IvaRate {ivaRate}% × TaxBase {taxBase} = {expected.Value}.");
+        return new ExpenseTaxLine { ExpenseId = expenseId, IvaRate = rate, TaxBase = new Money(taxBase), IvaAmount = expected };
     }
 }

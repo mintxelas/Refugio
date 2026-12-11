@@ -13,9 +13,10 @@ public interface IExpenseRepository : ISoftDeleteRepository<Expense>
 {
     Task<List<Expense>> GetAllAsync();
     Task<Page<Expense>> GetPagedAsync(int page, int pageSize);
-    Task<bool> ExistsAsync(int expenseId);
+    /// <summary>True when the expense exists and is Live (not soft-deleted). A missing parent is a 400 for its Dependents and a 404 on its own route.</summary>
+    Task<bool> IsLiveAsync(int expenseId);
 
-    // Receipt photos (children)
+    // Receipt photos (Parts)
     Task<List<ExpensePhoto>> GetPhotosAsync(int expenseId);
     Task<ExpensePhoto?> GetPhotoAsync(int photoId);
     void AddPhoto(ExpensePhoto photo);

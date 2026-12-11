@@ -4,7 +4,7 @@ namespace Refugio.Domain.Entities;
 
 /// <summary>
 /// Aggregate root for a shelter expense and its receipt photos. The amount is the invoice total:
-/// the sum of Base + Importe over its tax lines.
+/// the sum of TaxBase + IvaAmount over its tax lines.
 /// </summary>
 public class Expense : SoftDeletableEntity, IAggregateRoot
 {
@@ -21,7 +21,7 @@ public class Expense : SoftDeletableEntity, IAggregateRoot
 
     public static Expense Record(
         string description, decimal amount, ExpenseCategory category,
-        IEnumerable<(decimal IvaPercent, decimal Base, decimal Importe)> taxLines,
+        IEnumerable<(decimal IvaRate, decimal TaxBase, decimal IvaAmount)> taxLines,
         string? notes = null, DateTime? date = null)
     {
         var expense = new Expense
@@ -37,7 +37,7 @@ public class Expense : SoftDeletableEntity, IAggregateRoot
     }
 
     public void Update(string description, decimal amount, ExpenseCategory category, string? notes,
-        IEnumerable<(decimal IvaPercent, decimal Base, decimal Importe)> taxLines, DateTime? date = null)
+        IEnumerable<(decimal IvaRate, decimal TaxBase, decimal IvaAmount)> taxLines, DateTime? date = null)
     {
         if (date is not null) Date = date.Value;
         Description = description;
@@ -47,15 +47,15 @@ public class Expense : SoftDeletableEntity, IAggregateRoot
         SetTaxLines(taxLines);
     }
 
-    public void SetTaxLines(IEnumerable<(decimal IvaPercent, decimal Base, decimal Importe)> lines)
+    public void SetTaxLines(IEnumerable<(decimal IvaRate, decimal TaxBase, decimal IvaAmount)> lines)
     {
         var list = lines.ToList();
         if (list.Count < 1 || list.Count > 5)
             throw new ArgumentException("An expense must have between 1 and 5 tax lines.");
-        var built = list.Select(l => ExpenseTaxLine.Create(Id, l.IvaPercent, l.Base, l.Importe)).ToList();
-        var total = built.Sum(l => l.Base.Value + l.Importe.Value);
+        var built = list.Select(l => ExpenseTaxLine.Create(Id, l.IvaRate, l.TaxBase, l.IvaAmount)).ToList();
+        var total = built.Sum(l => l.TaxBase.Value + l.IvaAmount.Value);
         if (total != Amount)
-            throw new ArgumentException($"The amount {Amount} must equal the sum of Base + Importe over the tax lines = {total}.");
+            throw new ArgumentException($"The amount {Amount} must equal the sum of TaxBase + IvaAmount over the tax lines = {total}.");
         TaxLines.Clear();
         foreach (var line in built) TaxLines.Add(line);
     }

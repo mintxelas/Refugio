@@ -67,7 +67,7 @@ public class Volunteer : SoftDeletableEntity, IAggregateRoot
     }
 
     /// <summary>A manager who can act: Manager role, Active status and allowed to log in.</summary>
-    public bool IsActiveManager() => Role == Roles.Manager && Status == VolunteerStatus.Active && CanLogin;
+    public bool IsActiveManager() => ActiveManagerSpecification.IsSatisfiedBy(this);
 
     public void ChangeStatus(VolunteerStatus status) => Status = status;
 

@@ -101,9 +101,9 @@ export interface DonationDto {
 
 export interface ExpenseTaxLineDto {
   id: number;
-  ivaPercent: number;
-  base: number;
-  importe: number;
+  ivaRate: number;
+  taxBase: number;
+  ivaAmount: number;
 }
 
 export interface ExpenseDto {

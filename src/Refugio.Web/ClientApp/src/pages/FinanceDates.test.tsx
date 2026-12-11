@@ -12,7 +12,7 @@ const donation = {
 };
 const expense = {
   id: 6, description: 'Vet', amount: 121, date: '2025-04-15T00:00:00', category: 'Medical',
-  notes: null, deletedAt: null, photos: [], taxLines: [{ id: 1, ivaPercent: 21, base: 100, importe: 21 }],
+  notes: null, deletedAt: null, photos: [], taxLines: [{ id: 1, ivaRate: 21, taxBase: 100, ivaAmount: 21 }],
 };
 
 /** Stubs the API and returns the body of the first PUT. */

@@ -303,32 +303,6 @@ public class DogServiceTests : ServiceTestBase
         Assert.Null(await Svc(s => s.GetDeletedDogAsync(99999)));
     }
 
-    // ── Dog photo url ──────────────────────────────────────────
-
-    [Fact]
-    public async Task SetDogPhoto_ReturnsTrue_AndUpdatesUrl_WhenFound()
-    {
-        var seeded = await SeedDog("Photo");
-        Assert.True(await Svc(s => s.SetDogPhotoAsync(seeded.Id, "http://new.jpg")));
-        var dog = await Svc(s => s.GetDogAsync(seeded.Id));
-        Assert.Equal("http://new.jpg", dog!.PhotoUrl);
-    }
-
-    [Fact]
-    public async Task SetDogPhoto_ReturnsFalse_WhenNotFound()
-    {
-        Assert.False(await Svc(s => s.SetDogPhotoAsync(99999, "http://photo.jpg")));
-    }
-
-    [Fact]
-    public async Task SetDogPhoto_ClearsUrl_WhenNullPassed()
-    {
-        var seeded = await SeedDog("Photo2", photoUrl: "http://old.jpg");
-        Assert.True(await Svc(s => s.SetDogPhotoAsync(seeded.Id, null)));
-        var dog = await Svc(s => s.GetDogAsync(seeded.Id));
-        Assert.Null(dog!.PhotoUrl);
-    }
-
     // ── Medical records ────────────────────────────────────────
 
     [Fact]

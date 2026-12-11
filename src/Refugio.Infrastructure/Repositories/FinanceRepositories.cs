@@ -26,7 +26,7 @@ public class ExpenseRepository(ShelterDbContext db) : EfSoftDeleteRepository<Exp
     public Task<Page<Expense>> GetPagedAsync(int page, int pageSize)
         => Db.Expenses.Include(e => e.TaxLines).OrderByDescending(e => e.Date).ToPageAsync(page, pageSize);
 
-    public Task<bool> ExistsAsync(int expenseId)
+    public Task<bool> IsLiveAsync(int expenseId)
         => Db.Expenses.AnyAsync(e => e.Id == expenseId);
 
     public Task<List<ExpensePhoto>> GetPhotosAsync(int expenseId)

@@ -55,7 +55,7 @@ public class ReviewFixTests : IClassFixture<ShelterWebFactory>, IAsyncLifetime
         var r = await _m.PostAsJsonAsync("/api/expenses", new
         {
             description, amount = 121m, category = "Medical", notes = (string?)null,
-            taxLines = new[] { new { ivaPercent = 21m, @base = 100m, importe = 21m } }
+            taxLines = new[] { new { ivaRate = 21m, taxBase = 100m, ivaAmount = 21m } }
         });
         Assert.Equal(HttpStatusCode.Created, r.StatusCode);
         return Id(await r.Content.ReadAsStringAsync());

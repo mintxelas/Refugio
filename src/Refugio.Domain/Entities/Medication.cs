@@ -2,7 +2,7 @@ using Refugio.Domain.Common;
 
 namespace Refugio.Domain.Entities;
 
-/// <summary>Child entity of the Dog aggregate: an ongoing or past medication course.</summary>
+/// <summary>Dependent of a Dog: an ongoing or past medication course.</summary>
 public class Medication : SoftDeletableEntity, IHasDogId
 {
     public int DogId { get; private set; }

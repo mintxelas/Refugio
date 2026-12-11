@@ -14,10 +14,10 @@ public record ShelterEventDto(
     int Id, string Title, DateTime StartDateTime, DateTime EndDateTime,
     string? Location, string? Description, string EventType, int? AssignedVolunteers);
 
-public record CreateEventRequest(
+public record CreateShelterEventRequest(
     string Title, DateTime StartDateTime, DateTime EndDateTime,
     string? Location, string? Description, string EventType, int? AssignedVolunteers);
 
-public record UpdateEventRequest(
+public record UpdateShelterEventRequest(
     int Id, string Title, DateTime StartDateTime, DateTime EndDateTime,
     string? Location, string? Description, string EventType, int? AssignedVolunteers);

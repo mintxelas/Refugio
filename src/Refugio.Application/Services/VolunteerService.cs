@@ -56,21 +56,21 @@ public class VolunteerService(IVolunteerRepository volunteers, IUnitOfWork unitO
             request.Name, request.Email, request.Phone, request.Role, request.Notes,
             request.Status, request.CanLogin, request.NewPassword, request.PreferredLanguage);
         await EnsureEmailFreeAsync(volunteer);
-        await EnsureAManagerRemainsAsync(volunteer, wasActiveManager);
+        await EnsureManagerQuorumAsync(volunteer, wasActiveManager);
         await UnitOfWork.SaveChangesAsync();
         return volunteer.ToDto();
     }
 
     /// <summary>
-    /// Cross-aggregate invariant: the shelter keeps at least one active manager, so a change
+    /// Manager quorum (cross-aggregate invariant): the shelter keeps at least one active manager, so a change
     /// that turns the last one into a non-manager (role, status, login or deletion) is refused.
     /// </summary>
-    private async Task EnsureAManagerRemainsAsync(Volunteer volunteer, bool wasActiveManager)
+    private async Task EnsureManagerQuorumAsync(Volunteer volunteer, bool wasActiveManager)
     {
-        if (wasActiveManager && !volunteer.IsActiveManager()) await EnsureAnotherActiveManagerAsync(volunteer.Id);
+        if (wasActiveManager && !volunteer.IsActiveManager()) await EnsureQuorumWithoutAsync(volunteer.Id);
     }
 
-    private async Task EnsureAnotherActiveManagerAsync(int volunteerId)
+    private async Task EnsureQuorumWithoutAsync(int volunteerId)
     {
         if (!await volunteers.OtherActiveManagerExistsAsync(volunteerId))
             throw new DomainRuleViolation("The shelter needs at least one active manager.");
@@ -88,7 +88,7 @@ public class VolunteerService(IVolunteerRepository volunteers, IUnitOfWork unitO
         if (volunteer is null) return null;
         var wasActiveManager = volunteer.IsActiveManager();
         volunteer.ChangeStatus(status);
-        await EnsureAManagerRemainsAsync(volunteer, wasActiveManager);
+        await EnsureManagerQuorumAsync(volunteer, wasActiveManager);
         await UnitOfWork.SaveChangesAsync();
         return volunteer.ToDto();
     }
@@ -115,7 +115,7 @@ public class VolunteerService(IVolunteerRepository volunteers, IUnitOfWork unitO
 
     public Task<bool> DeleteAsync(int id)
         => SoftDeleteAsync(() => volunteers.GetAsync(id), volunteers.Remove,
-            v => v.IsActiveManager() ? EnsureAnotherActiveManagerAsync(v.Id) : Task.CompletedTask);
+            v => v.IsActiveManager() ? EnsureQuorumWithoutAsync(v.Id) : Task.CompletedTask);
     public Task<bool> RestoreAsync(int id) => RestoreAsync(() => volunteers.GetDeletedByIdAsync(id));
     public Task<bool> PurgeAsync(int id) => PurgeAsync(() => volunteers.GetDeletedByIdAsync(id), volunteers.RemovePermanently);
 

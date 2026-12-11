@@ -29,7 +29,7 @@ public class DogRepository(ShelterDbContext db) : EfSoftDeleteRepository<Dog>(db
             .Include(d => d.Medications)
             .FirstOrDefaultAsync(d => d.Id == id);
 
-    public Task<bool> ExistsAsync(int dogId) => Db.Dogs.AnyAsync(d => d.Id == dogId);
+    public Task<bool> IsLiveAsync(int dogId) => Db.Dogs.AnyAsync(d => d.Id == dogId);
 
     public async Task<bool> HasLiveMedicalDependentsAsync(int dogId)
         => await Db.MedicalRecords.AnyAsync(r => r.DogId == dogId)
@@ -38,8 +38,8 @@ public class DogRepository(ShelterDbContext db) : EfSoftDeleteRepository<Dog>(db
     public async Task<List<string>> GetPhotoUrlsAsync(int dogId)
     {
         var dogPhotos = await Db.DogPhotos.IgnoreQueryFilters().Where(p => p.DogId == dogId).Select(p => p.Url).ToListAsync();
-        var mainPhoto = await Db.Dogs.IgnoreQueryFilters().Where(d => d.Id == dogId && d.PhotoUrl != null).Select(d => d.PhotoUrl!).ToListAsync();
-        return dogPhotos.Concat(mainPhoto).Distinct().ToList();
+        var defaultPhoto = await Db.Dogs.IgnoreQueryFilters().Where(d => d.Id == dogId && d.PhotoUrl != null).Select(d => d.PhotoUrl!).ToListAsync();
+        return dogPhotos.Concat(defaultPhoto).Distinct().ToList();
     }
 
     public override Task<Dog?> GetDeletedByIdAsync(int id)
@@ -57,19 +57,11 @@ public class DogRepository(ShelterDbContext db) : EfSoftDeleteRepository<Dog>(db
             .ThenByDescending(p => p.UploadedAt)
             .ToListAsync();
 
-    public Task<DogPhoto?> GetPhotoAsync(int photoId)
-        => Db.DogPhotos.FirstOrDefaultAsync(p => p.Id == photoId);
+    public Task<Dog?> GetWithPhotosAsync(int dogId)
+        => Db.Dogs.Include(d => d.Photos).FirstOrDefaultAsync(d => d.Id == dogId);
 
-    public Task<bool> HasPhotosAsync(int dogId)
-        => Db.DogPhotos.AnyAsync(p => p.DogId == dogId);
-
-    public Task<DogPhoto?> GetLatestPhotoAsync(int dogId, int exceptPhotoId = 0)
-        => Db.DogPhotos
-            .Where(p => p.DogId == dogId && p.Id != exceptPhotoId)
-            .OrderByDescending(p => p.UploadedAt)
-            .FirstOrDefaultAsync();
-
-    public void AddPhoto(DogPhoto photo) => Db.DogPhotos.Add(photo);
+    public Task<Dog?> GetWithPhotoAsync(int photoId)
+        => Db.Dogs.Include(d => d.Photos).FirstOrDefaultAsync(d => d.Photos.Any(p => p.Id == photoId));
 
     public void RemovePhotoPermanently(DogPhoto photo)
     {

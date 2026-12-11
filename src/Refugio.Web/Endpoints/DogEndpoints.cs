@@ -89,7 +89,7 @@ public static class DogEndpoints
         // JSON upload variant for the React SPA — returns { urls: [...] } instead of redirecting.
         api.MapPost("/dogs/{id:int}/photos/upload", async (int id, HttpContext ctx, IActorRegistry actors, IWebHostEnvironment env, CancellationToken ct) =>
         {
-            if (!await actors.Get<DogActor>().AskRequired<bool>(new DogExists(id), ct)) return Results.NotFound();
+            if (!await actors.Get<DogActor>().AskRequired<bool>(new DogIsLive(id), ct)) return Results.NotFound();
             var dir = Path.Combine(env.WebRootPath, "photos", "dogs", id.ToString());
             var urls = await PhotoFiles.SaveGalleryUploads(ctx.Request.Form.Files, dir, $"/photos/dogs/{id}");
             foreach (var url in urls)

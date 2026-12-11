@@ -98,7 +98,7 @@ public class FinanceCsvTests : IClassFixture<ShelterWebFactory>
             Amount = 302.50m,
             Category = "Medical",
             Notes = (string?)null,
-            taxLines = new[] { new { ivaPercent = 21m, @base = 250.00m, importe = 52.50m } }
+            taxLines = new[] { new { ivaRate = 21m, taxBase = 250.00m, ivaAmount = 52.50m } }
         });
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
 

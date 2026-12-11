@@ -22,7 +22,7 @@ Donations, expenses (with receipt photo gallery), and fundraising goals, plus a 
 | Property | Type | Notes |
 |---|---|---|
 | `Description` | string | required |
-| `Amount` | decimal | invoice total: must equal the sum of `Base + Importe` over the tax lines, checked on create and update (400 otherwise) |
+| `Amount` | decimal | invoice total: must equal the sum of `TaxBase + IvaAmount` over the tax lines (`IvaRate`, `TaxBase`, `IvaAmount`), checked on create and update (400 otherwise) |
 | `Date` | DateTime | defaults to UTC now |
 | `Category` | `ExpenseCategory` | default `Other` |
 | `Notes` | string? | |

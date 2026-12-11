@@ -258,17 +258,17 @@ namespace Refugio.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
-                    b.Property<decimal>("Base")
-                        .HasColumnType("decimal(10,2)");
-
                     b.Property<int>("ExpenseId")
                         .HasColumnType("INTEGER");
 
-                    b.Property<decimal>("Importe")
+                    b.Property<decimal>("IvaAmount")
                         .HasColumnType("decimal(10,2)");
 
-                    b.Property<decimal>("IvaPercent")
+                    b.Property<decimal>("IvaRate")
                         .HasColumnType("decimal(5,2)");
+
+                    b.Property<decimal>("TaxBase")
+                        .HasColumnType("decimal(10,2)");
 
                     b.HasKey("Id");
 

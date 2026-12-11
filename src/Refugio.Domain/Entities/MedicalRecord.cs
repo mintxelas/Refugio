@@ -2,7 +2,7 @@ using Refugio.Domain.Common;
 
 namespace Refugio.Domain.Entities;
 
-/// <summary>Child entity of the Dog aggregate: one vet visit.</summary>
+/// <summary>Dependent of a Dog: one vet visit.</summary>
 public class MedicalRecord : SoftDeletableEntity, IHasDogId
 {
     public int DogId { get; private set; }

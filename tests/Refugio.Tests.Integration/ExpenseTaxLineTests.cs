@@ -30,8 +30,8 @@ public class ExpenseTaxLineTests : IClassFixture<ShelterWebFactory>
         taxLines,
     };
 
-    private static object TaxLine(decimal iva, decimal @base, decimal importe) =>
-        new { ivaPercent = iva, @base, importe };
+    private static object TaxLine(decimal iva, decimal taxBase, decimal ivaAmount) =>
+        new { ivaRate = iva, taxBase, ivaAmount };
 
     [Fact]
     public async Task CreateExpense_WithValidTaxLines_Returns201_AndGetReturnsLines()
@@ -49,9 +49,9 @@ public class ExpenseTaxLineTests : IClassFixture<ShelterWebFactory>
         var fetched = await client.GetFromJsonAsync<ExpenseDto>($"/api/expenses/{created.Id}", JsonOpts);
         Assert.NotNull(fetched?.TaxLines);
         Assert.Single(fetched.TaxLines);
-        Assert.Equal(21m, fetched.TaxLines[0].IvaPercent);
-        Assert.Equal(100m, fetched.TaxLines[0].Base);
-        Assert.Equal(21m, fetched.TaxLines[0].Importe);
+        Assert.Equal(21m, fetched.TaxLines[0].IvaRate);
+        Assert.Equal(100m, fetched.TaxLines[0].TaxBase);
+        Assert.Equal(21m, fetched.TaxLines[0].IvaAmount);
     }
 
     [Fact]
@@ -100,7 +100,7 @@ public class ExpenseTaxLineTests : IClassFixture<ShelterWebFactory>
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
-    // The amount is the invoice total: the sum of Base + Importe over the tax lines.
+    // The amount is the invoice total: the sum of TaxBase + IvaAmount over the tax lines.
     [Fact]
     public async Task CreateExpense_AmountNotMatchingTheTaxLines_Returns400()
     {

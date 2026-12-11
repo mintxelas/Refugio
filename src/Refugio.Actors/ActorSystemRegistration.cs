@@ -15,7 +15,7 @@ public static class ActorSystemRegistration
             registry.Register<DogActor>(system.ActorOf(resolver.Props<DogActor>(), "dog"));
             registry.Register<AdoptionActor>(system.ActorOf(resolver.Props<AdoptionActor>(), "adoption"));
             registry.Register<VolunteerActor>(system.ActorOf(resolver.Props<VolunteerActor>(), "volunteer"));
-            registry.Register<EventActor>(system.ActorOf(resolver.Props<EventActor>(), "event"));
+            registry.Register<ShelterEventActor>(system.ActorOf(resolver.Props<ShelterEventActor>(), "event"));
             registry.Register<TaskActor>(system.ActorOf(resolver.Props<TaskActor>(), "task"));
             registry.Register<FinanceActor>(system.ActorOf(resolver.Props<FinanceActor>(), "finance"));
             registry.Register<SettingsActor>(system.ActorOf(resolver.Props<SettingsActor>(), "settings"));

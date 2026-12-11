@@ -44,7 +44,7 @@ public static class DtoMapping
         donation.Category, donation.Notes, donation.DeletedAt, donation.TaxId);
 
     public static ExpenseTaxLineDto ToDto(this ExpenseTaxLine line)
-        => new(line.Id, line.IvaPercent, line.Base, line.Importe);
+        => new(line.Id, line.IvaRate, line.TaxBase, line.IvaAmount);
 
     public static ExpenseDto ToDto(this Expense expense) => new(
         expense.Id, expense.Description, expense.Amount, expense.Date,

@@ -65,7 +65,37 @@ public class Dog : SoftDeletableEntity, IAggregateRoot
         ArrivalDate = arrival;
     }
 
-    public void SetPhotoUrl(string? photoUrl) => PhotoUrl = photoUrl;
+    /// <summary>
+    /// Adds a gallery photo. The first photo becomes the Default photo and <see cref="PhotoUrl"/> follows it.
+    /// </summary>
+    public DogPhoto AddPhoto(string url, DateTime? uploadedAt = null)
+    {
+        var photo = DogPhoto.Create(Id, url, isDefault: Photos.Count == 0, uploadedAt);
+        Photos.Add(photo);
+        if (photo.IsDefault) PhotoUrl = url;
+        return photo;
+    }
+
+    /// <summary>Makes <paramref name="photo"/> the one Default photo of this dog.</summary>
+    public void MakeDefault(DogPhoto photo)
+    {
+        if (!Photos.Contains(photo)) throw new ArgumentException("The photo does not belong to this dog.", nameof(photo));
+        foreach (var each in Photos) each.SetDefault(each == photo);
+        PhotoUrl = photo.Url;
+    }
+
+    /// <summary>
+    /// Takes <paramref name="photo"/> out of the gallery. Removing the Default photo promotes the newest
+    /// remaining one; with none left, <see cref="PhotoUrl"/> is cleared.
+    /// </summary>
+    public void RemovePhoto(DogPhoto photo)
+    {
+        Photos.Remove(photo);
+        if (!photo.IsDefault) return;
+        var next = Photos.OrderByDescending(p => p.UploadedAt).FirstOrDefault();
+        next?.SetDefault(true);
+        PhotoUrl = next?.Url;
+    }
 
     /// <summary>A finalized foster application fosters the dog; any other finalized one adopts it.</summary>
     public void PlaceFor(AdoptionType type) => Status = type == AdoptionType.Foster ? DogStatus.Foster : DogStatus.Adopted;

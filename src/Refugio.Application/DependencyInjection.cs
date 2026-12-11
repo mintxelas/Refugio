@@ -13,7 +13,7 @@ public static class DependencyInjection
         services.AddScoped<IDogService, DogService>();
         services.AddScoped<IAdoptionService, AdoptionService>();
         services.AddScoped<IVolunteerService, VolunteerService>();
-        services.AddScoped<IEventService, EventService>();
+        services.AddScoped<IShelterEventService, ShelterEventService>();
         services.AddScoped<ITaskService, TaskService>();
         services.AddScoped<IFinanceService, FinanceService>();
         services.AddScoped<ISettingsService, SettingsService>();

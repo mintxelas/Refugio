@@ -42,7 +42,7 @@ public class AdoptionService(IAdoptionRepository adoptions, IDogRepository dogs,
 
     public async Task<AdoptionDto> SubmitAsync(CreateAdoptionRequest request)
     {
-        if (!await dogs.ExistsAsync(request.DogId))
+        if (!await dogs.IsLiveAsync(request.DogId))
             throw new ArgumentException($"Dog {request.DogId} does not exist or was deleted.");
         var adoption = Adoption.Submit(
             request.DogId, request.ApplicantName, request.ApplicantEmail, request.ApplicantPhone,
@@ -104,7 +104,7 @@ public class AdoptionService(IAdoptionRepository adoptions, IDogRepository dogs,
     /// <summary>Same parent-dog liveness rule as medical records and medications.</summary>
     public Task<bool> RestoreAsync(int id)
         => RestoreAsync(() => adoptions.GetDeletedByIdAsync(id),
-            a => EnsureAsync(dogs.ExistsAsync(a.DogId), $"Adoption {a.Id} cannot be restored while its dog is deleted."));
+            a => EnsureAsync(dogs.IsLiveAsync(a.DogId), $"Adoption {a.Id} cannot be restored while its dog is deleted."));
     public Task<bool> PurgeAsync(int id) => PurgeAsync(() => adoptions.GetDeletedByIdAsync(id), adoptions.RemovePermanently);
 
     public async Task<List<AdoptionDto>> GetDeletedAsync()

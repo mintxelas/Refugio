@@ -189,7 +189,7 @@ api.MapAdoptionEndpoints();
 api.MapTaskEndpoints();
 api.MapFinanceEndpoints();
 api.MapVolunteerEndpoints();
-api.MapEventEndpoints();
+api.MapShelterEventEndpoints();
 api.MapSettingsEndpoints();
 
 // In production: serve the React SPA from ClientApp/dist (produced by publish target).
