@@ -228,7 +228,7 @@ public class ReviewFixTests : IClassFixture<ShelterWebFactory>, IAsyncLifetime
         return Path.Combine(env.WebRootPath, url.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
     }
 
-    private async Task<int> RowsForDogAsync(int dogId, int adoptionId)
+    private async Task<int> RowsForDogAsync(int dogId)
     {
         using var scope = _f.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ShelterDbContext>();
@@ -236,8 +236,7 @@ public class ReviewFixTests : IClassFixture<ShelterWebFactory>, IAsyncLifetime
              + await db.DogPhotos.IgnoreQueryFilters().CountAsync(p => p.DogId == dogId)
              + await db.MedicalRecords.IgnoreQueryFilters().CountAsync(r => r.DogId == dogId)
              + await db.Medications.IgnoreQueryFilters().CountAsync(m => m.DogId == dogId)
-             + await db.Adoptions.IgnoreQueryFilters().CountAsync(a => a.DogId == dogId)
-             + await db.AdoptionPhotos.IgnoreQueryFilters().CountAsync(p => p.AdoptionId == adoptionId);
+             + await db.Adoptions.IgnoreQueryFilters().CountAsync(a => a.DogId == dogId);
     }
 
     // Decision 7: purging a dog purges its soft-deleted children, their rows and their files.
@@ -246,10 +245,8 @@ public class ReviewFixTests : IClassFixture<ShelterWebFactory>, IAsyncLifetime
     {
         var dogId = await DogAsync();
         var aId = await AdoptionAsync(dogId);
-        await GalleryPhotoAsync($"/api/adoptions/{aId}/photos");
         await GalleryPhotoAsync($"/api/dogs/{dogId}/photos");
-        var urls = (await _m.GetFromJsonAsync<List<JsonElement>>($"/api/adoptions/{aId}/photos"))!
-            .Concat((await _m.GetFromJsonAsync<List<JsonElement>>($"/api/dogs/{dogId}/photos"))!)
+        var urls = (await _m.GetFromJsonAsync<List<JsonElement>>($"/api/dogs/{dogId}/photos"))!
             .Select(p => p.GetProperty("url").GetString()!).ToList();
         Assert.All(urls, u => Assert.True(File.Exists(WebRootFile(u)), u));
         var recId = await MedicalRecordAsync(dogId);
@@ -261,7 +258,7 @@ public class ReviewFixTests : IClassFixture<ShelterWebFactory>, IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.NoContent, (await _m.PostAsync($"/api/dogs/{dogId}/purge", null)).StatusCode);
 
-        Assert.Equal(0, await RowsForDogAsync(dogId, aId));
+        Assert.Equal(0, await RowsForDogAsync(dogId));
         Assert.All(urls, u => Assert.False(File.Exists(WebRootFile(u)), u));
     }
 
@@ -299,7 +296,6 @@ public class ReviewFixTests : IClassFixture<ShelterWebFactory>, IAsyncLifetime
     [Theory]
     [InlineData("/api/dogs/987654/photos/upload", "Photos", "/photos/dogs/987654")]
     [InlineData("/api/expenses/987654/photos/upload", "Photos", "/photos/finance/expenses/987654")]
-    [InlineData("/api/adoptions/987654/photos/upload", "Photos", "/photos/adoption/987654")]
     public async Task F19_UploadToMissingParent_Answers404_WritesNoFiles(string url, string field, string dir)
     {
         var r = await _m.PostAsync(url, Upload(field, Png, "a.png"));
@@ -325,13 +321,26 @@ public class ReviewFixTests : IClassFixture<ShelterWebFactory>, IAsyncLifetime
     [Theory]
     [InlineData("dogs")]
     [InlineData("expenses")]
-    [InlineData("adoptions")]
     public async Task F01_PhotoDelete_IsForManagers_AndAnswers404ForAMissingPhoto(string area)
     {
         var url = $"/api/{area}/photos/999999/delete";
 
         Assert.Equal(HttpStatusCode.Forbidden, (await (await NewVolunteerClientAsync()).PostAsync(url, null)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await _m.PostAsync(url, null)).StatusCode);
+    }
+
+    // F46: the retired photo fields are gone from the wire contract.
+    [Fact]
+    public async Task F46_RetiredPhotoFields_AreNotInTheContract()
+    {
+        var aId = await AdoptionAsync(await DogAsync());
+
+        var adoption = await _m.GetFromJsonAsync<JsonElement>($"/api/adoptions/{aId}");
+        var volunteers = await _m.GetFromJsonAsync<List<JsonElement>>("/api/volunteers");
+
+        Assert.False(adoption.TryGetProperty("photos", out _));
+        Assert.NotEmpty(volunteers!);
+        Assert.All(volunteers!, v => Assert.False(v.TryGetProperty("photoUrl", out _)));
     }
 
     // F07: every restore and purge endpoint answers 404 for an id that does not exist.

@@ -21,10 +21,10 @@ public class ExpenseTaxLineTests : IClassFixture<ShelterWebFactory>
         _factory = factory;
     }
 
-    private object ExpenseBody(string desc, object[] taxLines) => new
+    private object ExpenseBody(string desc, object[] taxLines, decimal amount = 121m) => new
     {
         description = desc,
-        amount = 121m,
+        amount,
         category = "Medical",
         notes = (string?)null,
         taxLines,
@@ -60,7 +60,7 @@ public class ExpenseTaxLineTests : IClassFixture<ShelterWebFactory>
         var client = await _factory.CreateAuthenticatedClientAsync();
 
         // Create with 2 tax lines
-        var createBody = ExpenseBody("Replace TaxLines test", [TaxLine(21m, 100m, 21m), TaxLine(10m, 200m, 20m)]);
+        var createBody = ExpenseBody("Replace TaxLines test", [TaxLine(21m, 100m, 21m), TaxLine(10m, 200m, 20m)], amount: 341m);
         var createResp = await client.PostAsJsonAsync("/api/expenses", createBody);
         Assert.Equal(HttpStatusCode.Created, createResp.StatusCode);
         var created = await createResp.Content.ReadFromJsonAsync<ExpenseDto>(JsonOpts);
@@ -97,6 +97,25 @@ public class ExpenseTaxLineTests : IClassFixture<ShelterWebFactory>
         };
 
         var response = await client.PostAsJsonAsync("/api/expenses", body);
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    // The amount is the invoice total: the sum of Base + Importe over the tax lines.
+    [Fact]
+    public async Task CreateExpense_AmountNotMatchingTheTaxLines_Returns400()
+    {
+        var client = await _factory.CreateAuthenticatedClientAsync();
+        var body = new
+        {
+            description = "Amount mismatch test",
+            amount = 100m,
+            category = "Food",
+            notes = (string?)null,
+            taxLines = new[] { TaxLine(21m, 100m, 21m) },
+        };
+
+        var response = await client.PostAsJsonAsync("/api/expenses", body);
+
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 }

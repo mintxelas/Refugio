@@ -17,7 +17,6 @@ public interface IVolunteerService
     Task<VolunteerDto?> ChangeStatusAsync(int id, VolunteerStatus status);
     Task<VolunteerDto?> LoginAsync(string email, string password);
     Task<bool> ChangePasswordAsync(int id, string currentPassword, string newPassword);
-    Task<bool> SetPhotoAsync(int id, string? photoUrl);
     Task<bool> DeleteAsync(int id);
     Task<bool> RestoreAsync(int id);
     Task<bool> PurgeAsync(int id);
@@ -110,15 +109,6 @@ public class VolunteerService(IVolunteerRepository volunteers, IUnitOfWork unitO
     {
         var volunteer = await volunteers.GetAsync(id);
         if (volunteer is null || !volunteer.ChangePassword(currentPassword, newPassword)) return false;
-        await UnitOfWork.SaveChangesAsync();
-        return true;
-    }
-
-    public async Task<bool> SetPhotoAsync(int id, string? photoUrl)
-    {
-        var volunteer = await volunteers.GetAsync(id);
-        if (volunteer is null) return false;
-        volunteer.SetPhotoUrl(photoUrl);
         await UnitOfWork.SaveChangesAsync();
         return true;
     }

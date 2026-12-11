@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { expectedImporte } from './taxLines';
+import { expectedImporte, taxLinesTotal } from './taxLines';
 
 describe('expectedImporte (half-up, like the server)', () => {
   it('rounds half a cent up', () => {
@@ -14,5 +14,11 @@ describe('expectedImporte (half-up, like the server)', () => {
 
   it('handles fractional rates', () => {
     expect(expectedImporte(5.5, 10.10)).toBe(0.56);
+  });
+});
+
+describe('taxLinesTotal', () => {
+  it('adds base and importe over all lines in whole cents', () => {
+    expect(taxLinesTotal([{ base: 100, importe: 21 }, { base: 0.1, importe: 0.2 }])).toBe(121.3);
   });
 });

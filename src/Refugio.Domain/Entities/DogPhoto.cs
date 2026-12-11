@@ -3,7 +3,7 @@ using Refugio.Domain.Common;
 namespace Refugio.Domain.Entities;
 
 /// <summary>Child entity of the Dog aggregate: one gallery image, at most one default per dog.</summary>
-public class DogPhoto : Entity
+public class DogPhoto : SoftDeletableEntity
 {
     public int DogId { get; private set; }
     public Dog? Dog { get; private set; }

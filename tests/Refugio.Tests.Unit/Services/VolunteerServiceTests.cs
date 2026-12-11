@@ -242,21 +242,6 @@ public class VolunteerServiceTests : ServiceTestBase
     }
 
     [Fact]
-    public async Task SetPhoto_ReturnsTrue_AndSetsUrl_WhenFound()
-    {
-        var seeded = await SeedVolunteer("Pic");
-        Assert.True(await Svc(s => s.SetPhotoAsync(seeded.Id, "/volunteers/1.jpg")));
-        var volunteer = await Svc(s => s.GetVolunteerAsync(seeded.Id));
-        Assert.Equal("/volunteers/1.jpg", volunteer!.PhotoUrl);
-    }
-
-    [Fact]
-    public async Task SetPhoto_ReturnsFalse_WhenNotFound()
-    {
-        Assert.False(await Svc(s => s.SetPhotoAsync(99999, "/volunteers/x.jpg")));
-    }
-
-    [Fact]
     public async Task GetDeleted_ReturnsOnlyDeleted()
     {
         await SeedVolunteer("ActiveVol");

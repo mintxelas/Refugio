@@ -3,7 +3,7 @@ using Refugio.Domain.Common;
 namespace Refugio.Domain.Entities;
 
 /// <summary>Aggregate root for a fundraising goal.</summary>
-public class Goal : Entity, IAggregateRoot
+public class Goal : SoftDeletableEntity, IAggregateRoot
 {
     public string Title { get; private set; } = "";
     public string? Description { get; private set; }
@@ -11,6 +11,9 @@ public class Goal : Entity, IAggregateRoot
     public decimal CurrentAmount { get; private set; }
     public DateTime? Deadline { get; private set; }
     public DateTime CreatedAt { get; private set; } = DateTime.UtcNow;
+
+    /// <summary>Whole percent of the target raised so far, capped at 100.</summary>
+    public int ProgressPercent => new Money(CurrentAmount).PercentOf(TargetAmount);
 
     private Goal() { }
 

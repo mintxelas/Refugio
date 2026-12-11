@@ -3,7 +3,7 @@ using Refugio.Domain.Common;
 namespace Refugio.Domain.Entities;
 
 /// <summary>Child entity of the Expense aggregate: one receipt image.</summary>
-public class ExpensePhoto : Entity
+public class ExpensePhoto : SoftDeletableEntity
 {
     public int ExpenseId { get; private set; }
     public Expense? Expense { get; private set; }

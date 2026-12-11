@@ -10,3 +10,9 @@ export function expectedImporte(ivaPercent: number, base: number): number {
   const cents = Math.sign(product) * Math.floor((Math.abs(product) + 5000) / 10000);
   return cents / 100;
 }
+
+/** Invoice total of the lines (base plus IVA), summed in whole cents so floats cannot drift. */
+export function taxLinesTotal(lines: { base: number; importe: number }[]): number {
+  const cents = lines.reduce((sum, l) => sum + Math.round(l.base * 100) + Math.round(l.importe * 100), 0);
+  return cents / 100;
+}

@@ -733,19 +733,17 @@ public class DogServiceTests : ServiceTestBase
     }
 
     [Fact]
-    public async Task PurgeDog_ReturnsDogPhotoAdoptionPhotoAndMainPhotoUrls()
+    public async Task PurgeDog_ReturnsDogPhotoAndMainPhotoUrls()
     {
         var dog = await SeedDog("Everything", deletedAt: DateTime.UtcNow, photoUrl: "/photos/main.jpg");
-        var adoption = await SeedAdoptionFor(dog.Id, deletedAt: DateTime.UtcNow);
         await SeedAsync(db =>
         {
             db.DogPhotos.Add(DogPhoto.Create(dog.Id, "/photos/dog.jpg"));
-            db.AdoptionPhotos.Add(AdoptionPhoto.Create(adoption.Id, "/photos/adoption.jpg"));
             return dog;
         });
 
         var urls = await Svc(s => s.PurgeDogAsync(dog.Id));
 
-        Assert.Equivalent(new[] { "/photos/main.jpg", "/photos/dog.jpg", "/photos/adoption.jpg" }, urls);
+        Assert.Equivalent(new[] { "/photos/main.jpg", "/photos/dog.jpg" }, urls);
     }
 }

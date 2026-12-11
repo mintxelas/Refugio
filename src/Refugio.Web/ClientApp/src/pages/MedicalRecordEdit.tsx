@@ -21,9 +21,8 @@ export function MedicalRecordEdit() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const isManager = user?.role === 'Manager';
-  const isNew = id === 'new';
 
-  const [loading, setLoading] = useState(!isNew);
+  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
 
@@ -33,7 +32,6 @@ export function MedicalRecordEdit() {
   });
 
   useEffect(() => {
-    if (isNew) return;
     dogsApi.getMedicalRecord(recId)
       .then(r => {
         setForm({
@@ -44,7 +42,7 @@ export function MedicalRecordEdit() {
       })
       .catch(() => setErrors(['Registro no encontrado.']))
       .finally(() => setLoading(false));
-  }, [recId, isNew]);
+  }, [recId]);
 
   const set = (f: string, v: string) => setForm(prev => ({ ...prev, [f]: v }));
 
@@ -57,19 +55,11 @@ export function MedicalRecordEdit() {
     if (errs.length) { setErrors(errs); return; }
     setSaving(true);
     try {
-      if (isNew) {
-        await dogsApi.createMedicalRecord(dId, {
-          vetName: form.vetName.trim(), diagnosis: form.diagnosis.trim(),
-          treatment: form.treatment.trim(), notes: form.notes.trim() || null,
-          nextVisitDate: form.nextVisitDate || null,
-        });
-      } else {
-        await dogsApi.updateMedicalRecord(recId, {
-          vetName: form.vetName.trim(), diagnosis: form.diagnosis.trim(),
-          treatment: form.treatment.trim(), notes: form.notes.trim() || null,
-          visitDate: form.visitDate, nextVisitDate: form.nextVisitDate || null,
-        });
-      }
+      await dogsApi.updateMedicalRecord(recId, {
+        vetName: form.vetName.trim(), diagnosis: form.diagnosis.trim(),
+        treatment: form.treatment.trim(), notes: form.notes.trim() || null,
+        visitDate: form.visitDate, nextVisitDate: form.nextVisitDate || null,
+      });
       navigate(`/dogs/${dId}`);
     } catch {
       setErrors(['Error al guardar.']);
@@ -93,9 +83,9 @@ export function MedicalRecordEdit() {
           <span className="material-symbols-outlined">arrow_back</span>
         </Link>
         <h2 className="font-headline-xl text-headline-xl text-primary flex-1">
-          {isNew ? 'Añadir registro médico' : 'Editar registro médico'}
+          Editar registro médico
         </h2>
-        {!isNew && isManager && (
+        {isManager && (
           <button onClick={handleDelete} className="text-error hover:bg-error-container/20 px-md py-2 rounded-lg text-label-md transition-all flex items-center gap-xs">
             <span className="material-symbols-outlined" style={{ fontSize: 18 }}>delete</span>
             Eliminar

@@ -6,9 +6,8 @@ using Refugio.Infrastructure.Data;
 namespace Refugio.Infrastructure.Repositories;
 
 /// <summary>
-/// EF base implementation of <see cref="IRepository{T}"/>. Soft delete is the default:
-/// Remove() is converted by the SoftDeleteInterceptor; RemovePermanently() arms the
-/// skip flag so the next save hard-deletes.
+/// EF base implementation of <see cref="IRepository{T}"/>. Remove() deletes the row, unless
+/// the entity is soft-deletable, in which case the SoftDeleteInterceptor converts it.
 /// </summary>
 public abstract class EfRepository<T>(ShelterDbContext db) : IRepository<T> where T : Entity, IAggregateRoot
 {
@@ -20,10 +19,18 @@ public abstract class EfRepository<T>(ShelterDbContext db) : IRepository<T> wher
     public void Add(T entity) => Set.Add(entity);
 
     public void Remove(T entity) => Set.Remove(entity);
+}
 
+/// <summary>
+/// EF base of a recoverable aggregate: RemovePermanently() arms the skip flag so the next
+/// save hard-deletes.
+/// </summary>
+public abstract class EfSoftDeleteRepository<T>(ShelterDbContext db) : EfRepository<T>(db), ISoftDeleteRepository<T>
+    where T : SoftDeletableEntity, IAggregateRoot
+{
     public void RemovePermanently(T entity)
     {
-        db.SkipSoftDeleteInterceptor = true;
+        Db.SkipSoftDeleteInterceptor = true;
         Set.Remove(entity);
     }
 

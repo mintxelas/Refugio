@@ -7,7 +7,7 @@ using Refugio.Infrastructure.Data;
 
 namespace Refugio.Infrastructure.Repositories;
 
-public class VolunteerRepository(ShelterDbContext db) : EfRepository<Volunteer>(db), IVolunteerRepository
+public class VolunteerRepository(ShelterDbContext db) : EfSoftDeleteRepository<Volunteer>(db), IVolunteerRepository
 {
     private IQueryable<Volunteer> Filter(VolunteerStatus? status)
     {

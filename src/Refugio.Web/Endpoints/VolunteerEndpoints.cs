@@ -72,30 +72,6 @@ public static class VolunteerEndpoints
             await actors.AskNoContentAsync<VolunteerActor>(new PurgeVolunteer(id), ct))
             .RequireAuthorization("Manager");
 
-        api.MapPost("/volunteers/{id:int}/photo", async (int id, HttpContext ctx, IActorRegistry actors, IWebHostEnvironment env, CancellationToken ct) =>
-        {
-            if (!IsSelfOrManager(ctx, id)) return Results.Forbid();
-            var dir = Path.Combine(env.WebRootPath, "photos", "volunteer", id.ToString());
-            var url = await PhotoFiles.SavePrimaryPhoto(ctx.Request.Form.Files.GetFile("Photo"), dir, $"/photos/volunteer/{id}");
-            if (url is not null)
-                await actors.Get<VolunteerActor>().AskRequired<bool>(new SetVolunteerPhoto(id, url), ct);
-            return Results.Redirect($"/volunteers/{id}");
-        }).RequireAuthorization();
-
-        api.MapPost("/volunteers/{id:int}/photo/delete", async (int id, HttpContext ctx, IActorRegistry actors, IWebHostEnvironment env, CancellationToken ct) =>
-        {
-            if (!IsSelfOrManager(ctx, id)) return Results.Forbid();
-            await actors.Get<VolunteerActor>().AskRequired<bool>(new SetVolunteerPhoto(id, null), ct);
-            var dir = Path.Combine(env.WebRootPath, "photos", "volunteer", id.ToString());
-            if (Directory.Exists(dir))
-                foreach (var f in Directory.GetFiles(dir, "primary.*")) File.Delete(f);
-            return Results.Redirect($"/volunteers/{id}");
-        }).RequireAuthorization();
-
         return api;
     }
-
-    private static bool IsSelfOrManager(HttpContext ctx, int volunteerId) =>
-        ctx.User.IsInRole(Roles.Manager) ||
-        ctx.User.FindFirstValue(ClaimTypes.NameIdentifier) == volunteerId.ToString();
 }

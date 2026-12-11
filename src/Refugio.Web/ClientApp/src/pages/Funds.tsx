@@ -180,7 +180,7 @@ export function Funds() {
           {tab === 'goals' && (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter">
               {goals.map(g => {
-                const pct = g.targetAmount > 0 ? Math.min(100, Math.round((g.currentAmount / g.targetAmount) * 100)) : 0;
+                const pct = g.progressPercent;
                 return (
                   <div key={g.id} className="bg-surface-container-lowest rounded-xl shadow-soft border border-outline-variant/30 p-md">
                     <div className="flex items-start justify-between mb-sm">

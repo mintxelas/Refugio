@@ -3,7 +3,7 @@ using Refugio.Domain.Entities;
 
 namespace Refugio.Domain.Repositories;
 
-public interface IVolunteerRepository : IRepository<Volunteer>
+public interface IVolunteerRepository : ISoftDeleteRepository<Volunteer>
 {
     Task<List<Volunteer>> GetAllAsync(VolunteerStatus? status = null);
     Task<Page<Volunteer>> GetPagedAsync(VolunteerStatus? status, int page, int pageSize);

@@ -15,7 +15,7 @@ public static class SettingsEndpoints
     public static RouteGroupBuilder MapSettingsEndpoints(this RouteGroupBuilder api)
     {
         api.MapGet("/settings", async (IActorRegistry actors, CancellationToken ct) =>
-            Results.Ok(await actors.Get<SettingsActor>().AskRequired<ShelterSettingsDto>(new GetSettings(), ct)))
+            Results.Ok(await actors.Get<SettingsActor>().AskRequired<ShelterSettingsDto>(new GetOrCreateSettings(), ct)))
             .RequireAuthorization();
 
         api.MapPut("/settings", async (UpdateSettingsRequest request, IActorRegistry actors, CancellationToken ct) =>

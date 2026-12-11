@@ -93,13 +93,9 @@ export function Volunteers() {
                 {result?.items.map(v => (
                   <tr key={v.id} className="hover:bg-surface-container/50 transition-colors">
                     <td className="px-md py-3">
-                      {v.photoUrl ? (
-                        <img src={v.photoUrl} alt={v.name} className="w-9 h-9 rounded-full object-cover" />
-                      ) : (
-                        <div className="w-9 h-9 rounded-full bg-primary-fixed flex items-center justify-center text-on-primary-fixed text-sm font-bold">
-                          {v.name.charAt(0).toUpperCase()}
-                        </div>
-                      )}
+                      <div className="w-9 h-9 rounded-full bg-primary-fixed flex items-center justify-center text-on-primary-fixed text-sm font-bold">
+                        {v.name.charAt(0).toUpperCase()}
+                      </div>
                     </td>
                     <td className="px-md py-3 text-body-sm font-medium">{v.name}</td>
                     <td className="px-md py-3 text-body-sm">{v.role}</td>

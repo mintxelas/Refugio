@@ -11,11 +11,21 @@ public abstract class ShelterServiceBase(IUnitOfWork unitOfWork)
 {
     protected IUnitOfWork UnitOfWork => unitOfWork;
 
+    /// <summary>Deletes the loaded entity for good: it has no deleted state to restore from.</summary>
+    protected async Task<bool> DeleteAsync<T>(Func<Task<T?>> load, Action<T> remove) where T : Entity
+    {
+        var entity = await load();
+        if (entity is null) return false;
+        remove(entity);
+        await unitOfWork.SaveChangesAsync();
+        return true;
+    }
+
     /// <summary>
     /// Soft-deletes the loaded entity. <paramref name="ensure"/> runs after the load, so a missing
     /// id answers "not found" first, and throws <see cref="DomainRuleViolation"/> to refuse.
     /// </summary>
-    protected async Task<bool> SoftDeleteAsync<T>(Func<Task<T?>> load, Action<T> remove, Func<T, Task>? ensure = null) where T : Entity
+    protected async Task<bool> SoftDeleteAsync<T>(Func<Task<T?>> load, Action<T> remove, Func<T, Task>? ensure = null) where T : SoftDeletableEntity
     {
         var entity = await load();
         if (entity is null) return false;
@@ -26,7 +36,7 @@ public abstract class ShelterServiceBase(IUnitOfWork unitOfWork)
     }
 
     /// <summary>Restores the loaded entity. <paramref name="ensure"/> may refuse, like in <see cref="SoftDeleteAsync{T}"/>.</summary>
-    protected async Task<bool> RestoreAsync<T>(Func<Task<T?>> loadDeleted, Func<T, Task>? ensure = null) where T : Entity
+    protected async Task<bool> RestoreAsync<T>(Func<Task<T?>> loadDeleted, Func<T, Task>? ensure = null) where T : SoftDeletableEntity
     {
         var entity = await loadDeleted();
         if (entity is null) return false;
@@ -42,7 +52,7 @@ public abstract class ShelterServiceBase(IUnitOfWork unitOfWork)
         if (!await holds) throw new DomainRuleViolation(refusal);
     }
 
-    protected async Task<bool> PurgeAsync<T>(Func<Task<T?>> loadDeleted, Action<T> removePermanently) where T : Entity
+    protected async Task<bool> PurgeAsync<T>(Func<Task<T?>> loadDeleted, Action<T> removePermanently) where T : SoftDeletableEntity
     {
         var entity = await loadDeleted();
         if (entity is null) return false;

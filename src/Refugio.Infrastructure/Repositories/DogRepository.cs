@@ -6,7 +6,7 @@ using Refugio.Infrastructure.Data;
 
 namespace Refugio.Infrastructure.Repositories;
 
-public class DogRepository(ShelterDbContext db) : EfRepository<Dog>(db), IDogRepository
+public class DogRepository(ShelterDbContext db) : EfSoftDeleteRepository<Dog>(db), IDogRepository
 {
     private static IQueryable<Dog> Filter(IQueryable<Dog> query, string? search, DogStatus? status)
     {

@@ -84,32 +84,6 @@ namespace Refugio.Infrastructure.Migrations
                     b.ToTable("Adoptions");
                 });
 
-            modelBuilder.Entity("Refugio.Domain.Entities.AdoptionPhoto", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("AdoptionId")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<DateTime?>("DeletedAt")
-                        .HasColumnType("TEXT");
-
-                    b.Property<DateTime>("UploadedAt")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("Url")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("AdoptionId");
-
-                    b.ToTable("AdoptionPhotos");
-                });
-
             modelBuilder.Entity("Refugio.Domain.Entities.Dog", b =>
                 {
                     b.Property<int>("Id")
@@ -425,9 +399,6 @@ namespace Refugio.Infrastructure.Migrations
                     b.Property<int?>("AssignedVolunteers")
                         .HasColumnType("INTEGER");
 
-                    b.Property<DateTime?>("DeletedAt")
-                        .HasColumnType("TEXT");
-
                     b.Property<string>("Description")
                         .HasColumnType("TEXT");
 
@@ -486,9 +457,6 @@ namespace Refugio.Infrastructure.Migrations
                     b.Property<int?>("AssignedVolunteerId")
                         .HasColumnType("INTEGER");
 
-                    b.Property<DateTime?>("DeletedAt")
-                        .HasColumnType("TEXT");
-
                     b.Property<DateTime>("DueDateTime")
                         .HasColumnType("TEXT");
 
@@ -544,9 +512,6 @@ namespace Refugio.Infrastructure.Migrations
                     b.Property<string>("Phone")
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("PhotoUrl")
-                        .HasColumnType("TEXT");
-
                     b.Property<string>("PreferredLanguage")
                         .HasColumnType("TEXT");
 
@@ -575,17 +540,6 @@ namespace Refugio.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Dog");
-                });
-
-            modelBuilder.Entity("Refugio.Domain.Entities.AdoptionPhoto", b =>
-                {
-                    b.HasOne("Refugio.Domain.Entities.Adoption", "Adoption")
-                        .WithMany("Photos")
-                        .HasForeignKey("AdoptionId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Adoption");
                 });
 
             modelBuilder.Entity("Refugio.Domain.Entities.DogPhoto", b =>
@@ -651,11 +605,6 @@ namespace Refugio.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("AssignedVolunteer");
-                });
-
-            modelBuilder.Entity("Refugio.Domain.Entities.Adoption", b =>
-                {
-                    b.Navigation("Photos");
                 });
 
             modelBuilder.Entity("Refugio.Domain.Entities.Dog", b =>

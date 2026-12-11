@@ -133,6 +133,7 @@ export interface GoalDto {
   deadline: string | null;
   createdAt: string;
   deletedAt: string | null;
+  progressPercent: number;
 }
 
 export interface VolunteerDto {
@@ -146,7 +147,6 @@ export interface VolunteerDto {
   notes: string | null;
   canLogin: boolean;
   preferredLanguage: string | null;
-  photoUrl: string | null;
   deletedAt: string | null;
 }
 
@@ -186,6 +186,7 @@ export interface DashboardStats {
   urgentMeds: number;
   goalsRaised: number;
   goalsTarget: number;
+  goalsPercent: number;
 }
 
 export interface MonthSummary {

@@ -7,7 +7,8 @@ import { ErrorMessage } from '../components/ErrorMessage';
 import { actionErrorMessage } from '../api/errors';
 import type { ExpensePhotoDto, ExpenseCategory } from '../types';
 import { EXPENSE_CATEGORY_LABELS } from '../labels';
-import { expectedImporte } from '../taxLines';
+import { expectedImporte, taxLinesTotal } from '../taxLines';
+import { formatEuro } from '../format';
 import { localDate } from '../dates';
 
 const CATEGORIES: ExpenseCategory[] = ['Medical', 'Food', 'Facilities', 'Supplies', 'Transport', 'Other'];
@@ -100,6 +101,11 @@ export function ExpenseEdit() {
     const newRowErrors = taxLines.map(validateRow);
     setRowErrors(newRowErrors);
     if (newRowErrors.some(e => e !== null)) errs.push('Corrige los errores de las líneas de IVA antes de guardar.');
+    else {
+      const total = taxLinesTotal(taxLines.map(r => ({ base: parseFloat(r.base), importe: parseFloat(r.importe) })));
+      if (Math.round(parseFloat(form.amount) * 100) !== Math.round(total * 100))
+        errs.push(`El importe debe ser igual a la suma de base e IVA de las líneas: ${formatEuro(total)}.`);
+    }
 
     if (errs.length) { setErrors(errs); return; }
     setSaving(true);

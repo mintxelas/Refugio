@@ -6,7 +6,7 @@ namespace Refugio.Domain.Entities;
 /// Aggregate root for the dog and its medical history, medications and photo gallery.
 /// All state changes go through behavior methods; EF rehydrates via the private ctor.
 /// </summary>
-public class Dog : Entity, IAggregateRoot
+public class Dog : SoftDeletableEntity, IAggregateRoot
 {
     public string Name { get; private set; } = "";
     public string Breed { get; private set; } = "";

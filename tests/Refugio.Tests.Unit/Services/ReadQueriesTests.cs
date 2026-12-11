@@ -43,6 +43,7 @@ public class DashboardQueriesTests : ServiceTestBase
         var stats = await Query(q => q.GetStatsAsync());
         Assert.Equal(900m, stats.GoalsRaised);
         Assert.Equal(12000m, stats.GoalsTarget);
+        Assert.Equal(8, stats.GoalsPercent);
     }
 
     [Fact]

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Refugio.Application.Contracts;
 using Refugio.Application.Queries;
+using Refugio.Domain.Common;
 using Refugio.Domain.Entities;
 using Refugio.Domain.Helpers;
 using Refugio.Infrastructure.Data;
@@ -27,7 +28,8 @@ public class DashboardQueries(ShelterDbContext db) : IDashboardQueries
         var activeGoals = db.Goals.Where(g => g.Deadline == null || g.Deadline >= today);
         var goalsRaised = await activeGoals.SumAsync(g => (decimal?)g.CurrentAmount) ?? 0;
         var goalsTarget = await activeGoals.SumAsync(g => (decimal?)g.TargetAmount) ?? 0;
-        return new DashboardStats(totalDogs, adoptionsThisWeek, urgentMeds, goalsRaised, goalsTarget);
+        var goalsPercent = new Money(goalsRaised).PercentOf(new Money(goalsTarget));
+        return new DashboardStats(totalDogs, adoptionsThisWeek, urgentMeds, goalsRaised, goalsTarget, goalsPercent);
     }
 
     public Task<List<UrgentMedicationDto>> GetUrgentMedicationsAsync() =>

@@ -11,20 +11,19 @@ public class ExpenseTaxLine
     public int Id { get; private set; }
     public int ExpenseId { get; private set; }
     public Expense? Expense { get; private set; }
-    public decimal IvaPercent { get; private set; }
-    public decimal Base { get; private set; }
-    public decimal Importe { get; private set; }
+    public Percentage IvaPercent { get; private set; }
+    public Money Base { get; private set; }
+    public Money Importe { get; private set; }
 
     private ExpenseTaxLine() { }
 
     public static ExpenseTaxLine Create(int expenseId, decimal ivaPercent, decimal baseAmount, decimal importe)
     {
         if (baseAmount <= 0) throw new ArgumentException($"Base must be greater than zero, got {baseAmount}.");
-        if (ivaPercent < 0) throw new ArgumentException($"IvaPercent cannot be negative, got {ivaPercent}.");
-        // With Base > 0 and IVA >= 0, a matching Importe is never negative.
-        var expected = new Money(baseAmount).Percent(ivaPercent).Value;
-        if (expected != importe)
-            throw new ArgumentException($"Importe {importe} does not match IvaPercent {ivaPercent}% × Base {baseAmount} = {expected}.");
-        return new ExpenseTaxLine { ExpenseId = expenseId, IvaPercent = ivaPercent, Base = baseAmount, Importe = importe };
+        var rate = new Percentage(ivaPercent);
+        var expected = new Money(baseAmount).Percent(rate);
+        if (expected.Value != importe)
+            throw new ArgumentException($"Importe {importe} does not match IvaPercent {ivaPercent}% × Base {baseAmount} = {expected.Value}.");
+        return new ExpenseTaxLine { ExpenseId = expenseId, IvaPercent = rate, Base = new Money(baseAmount), Importe = expected };
     }
 }

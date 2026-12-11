@@ -6,7 +6,7 @@ namespace Refugio.Application.Contracts;
 public record VolunteerDto(
     int Id, string Name, string Email, string? Phone, string Role, VolunteerStatus Status,
     DateTime JoinDate, string? Notes, bool CanLogin, string? PreferredLanguage,
-    string? PhotoUrl, DateTime? DeletedAt);
+    DateTime? DeletedAt);
 
 public record CreateVolunteerRequest(
     string Name, string Email, string? Phone, string Role, string? Notes,

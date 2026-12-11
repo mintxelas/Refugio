@@ -78,30 +78,6 @@ public static class AdoptionEndpoints
             return adoption is null ? Results.NotFound() : Results.Ok(adoption);
         }).RequireAuthorization("Manager");
 
-        // Adoption photo gallery
-        api.MapGet("/adoptions/{id:int}/photos", async (int id, IActorRegistry actors, CancellationToken ct) =>
-            Results.Ok(await actors.Get<AdoptionActor>().AskRequired<List<AdoptionPhotoDto>>(new GetAdoptionPhotos(id), ct)));
-
-        api.MapPost("/adoptions/{id:int}/photos/upload", async (int id, HttpContext ctx, IActorRegistry actors, IWebHostEnvironment env, CancellationToken ct) =>
-        {
-            if (!await actors.Get<AdoptionActor>().AskRequired<bool>(new AdoptionExists(id), ct)) return Results.NotFound();
-            var dir = Path.Combine(env.WebRootPath, "photos", "adoption", id.ToString());
-            var urls = await PhotoFiles.SaveGalleryUploads(ctx.Request.Form.Files, dir, $"/photos/adoption/{id}");
-            foreach (var url in urls)
-                await actors.Get<AdoptionActor>().AskFor<AdoptionPhotoDto>(new AddAdoptionPhoto(id, url), ct);
-            return urls.Count == 0
-                ? Results.BadRequest(new { error = "no_valid_files" })
-                : Results.Ok(new { urls });
-        }).RequireAuthorization();
-
-        api.MapPost("/adoptions/photos/{photoId:int}/delete", async (int photoId, IActorRegistry actors, IWebHostEnvironment env, CancellationToken ct) =>
-        {
-            var url = await actors.Get<AdoptionActor>().AskFor<string>(new RemoveAdoptionPhoto(photoId), ct);
-            if (url is null) return Results.NotFound();
-            PhotoFiles.DeleteByUrl(env, url);
-            return Results.NoContent();
-        }).RequireAuthorization("Manager");
-
         // CSV export
         api.MapGet("/export/adoptions", async (IActorRegistry actors, CancellationToken ct) =>
         {

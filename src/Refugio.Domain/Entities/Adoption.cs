@@ -8,11 +8,10 @@ namespace Refugio.Domain.Entities;
 /// Status changes via <see cref="ChangeStatus"/> raise <see cref="AdoptionStatusChanged"/>
 /// (which notifies the applicant by email); <see cref="UpdateDetails"/> edits silently.
 /// </summary>
-public class Adoption : Entity, IAggregateRoot
+public class Adoption : SoftDeletableEntity, IAggregateRoot
 {
     public int DogId { get; private set; }
     public Dog Dog { get; private set; } = null!;
-    public ICollection<AdoptionPhoto> Photos { get; } = [];
     public string ApplicantName { get; private set; } = "";
     public string? ApplicantEmail { get; private set; }
     public string? ApplicantPhone { get; private set; }

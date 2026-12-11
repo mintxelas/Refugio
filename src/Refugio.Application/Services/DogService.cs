@@ -98,13 +98,13 @@ public class DogService(IDogRepository dogs, IAdoptionRepository adoptions, IUni
 
     /// <summary>
     /// The database cascades the purge to the dog's photos, medical records, medications and
-    /// adoptions (with their photos). The caller removes the returned files.
+    /// adoptions. The caller removes the returned files.
     /// </summary>
     public async Task<List<string>?> PurgeDogAsync(int id)
     {
         var dog = await dogs.GetDeletedByIdAsync(id);
         if (dog is null) return null;
-        var urls = (await dogs.GetPhotoUrlsAsync(id)).Concat(await adoptions.GetPhotoUrlsForDogAsync(id)).Distinct().ToList();
+        var urls = await dogs.GetPhotoUrlsAsync(id);
         dogs.RemovePermanently(dog);
         await UnitOfWork.SaveChangesAsync();
         return urls;

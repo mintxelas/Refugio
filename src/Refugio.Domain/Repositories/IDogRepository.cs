@@ -7,7 +7,7 @@ namespace Refugio.Domain.Repositories;
 /// Repository for the Dog aggregate. Child entities (medical records, medications,
 /// photos) are reached through here — they have no repository of their own.
 /// </summary>
-public interface IDogRepository : IRepository<Dog>
+public interface IDogRepository : ISoftDeleteRepository<Dog>
 {
     Task<List<Dog>> SearchAsync(string? search, DogStatus? status);
     Task<Page<Dog>> SearchPagedAsync(string? search, DogStatus? status, int page, int pageSize);

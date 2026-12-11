@@ -18,9 +18,8 @@ export function MedicationEdit() {
   const medId = parseInt(id!, 10);
   const dId = parseInt(dogId!, 10);
   const navigate = useNavigate();
-  const isNew = id === 'new';
 
-  const [loading, setLoading] = useState(!isNew);
+  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
 
@@ -31,7 +30,6 @@ export function MedicationEdit() {
   });
 
   useEffect(() => {
-    if (isNew) return;
     dogsApi.getMedication(medId)
       .then(m => setForm({
         name: m.name, dosage: m.dosage, frequency: m.frequency,
@@ -40,7 +38,7 @@ export function MedicationEdit() {
       }))
       .catch(() => setErrors(['Medicamento no encontrado.']))
       .finally(() => setLoading(false));
-  }, [medId, isNew]);
+  }, [medId]);
 
   const set = (f: string, v: string | boolean) => setForm(prev => ({ ...prev, [f]: v }));
 
@@ -53,19 +51,11 @@ export function MedicationEdit() {
     if (errs.length) { setErrors(errs); return; }
     setSaving(true);
     try {
-      if (isNew) {
-        await dogsApi.createMedication(dId, {
-          name: form.name.trim(), dosage: form.dosage.trim(),
-          frequency: form.frequency.trim(), startDate: form.startDate,
-          endDate: form.endDate || null,
-        });
-      } else {
-        await dogsApi.updateMedication(medId, {
-          name: form.name.trim(), dosage: form.dosage.trim(),
-          frequency: form.frequency.trim(), startDate: form.startDate,
-          endDate: form.endDate || null, isActive: form.isActive,
-        });
-      }
+      await dogsApi.updateMedication(medId, {
+        name: form.name.trim(), dosage: form.dosage.trim(),
+        frequency: form.frequency.trim(), startDate: form.startDate,
+        endDate: form.endDate || null, isActive: form.isActive,
+      });
       navigate(`/dogs/${dId}`);
     } catch {
       setErrors(['Error al guardar.']);
@@ -82,7 +72,7 @@ export function MedicationEdit() {
         <Link to={`/dogs/${dId}`} className="text-on-surface-variant hover:text-primary transition-colors">
           <span className="material-symbols-outlined">arrow_back</span>
         </Link>
-        <h2 className="font-headline-xl text-headline-xl text-primary">{isNew ? 'Añadir medicamento' : 'Editar medicamento'}</h2>
+        <h2 className="font-headline-xl text-headline-xl text-primary">Editar medicamento</h2>
       </div>
 
       <div className="bg-surface-container-lowest rounded-xl shadow-soft border border-outline-variant/30 p-lg">
@@ -97,13 +87,11 @@ export function MedicationEdit() {
             <div><label className={LBL}>Fecha de inicio</label><input type="date" value={form.startDate} onChange={e => set('startDate', e.target.value)} className={INPUT} /></div>
             <div><label className={LBL}>Fecha de fin</label><input type="date" value={form.endDate} onChange={e => set('endDate', e.target.value)} className={INPUT} /></div>
           </div>
-          {!isNew && (
-            <label className="flex items-center gap-sm cursor-pointer">
-              <input type="checkbox" checked={form.isActive} onChange={e => set('isActive', e.target.checked)}
-                className="w-4 h-4 accent-primary" />
-              <span className="text-body-md text-on-surface">Activo</span>
-            </label>
-          )}
+          <label className="flex items-center gap-sm cursor-pointer">
+            <input type="checkbox" checked={form.isActive} onChange={e => set('isActive', e.target.checked)}
+              className="w-4 h-4 accent-primary" />
+            <span className="text-body-md text-on-surface">Activo</span>
+          </label>
           <div className="flex gap-sm justify-end pt-sm">
             <Link to={`/dogs/${dId}`} className="px-md py-3 rounded-lg border border-outline-variant text-body-sm hover:bg-surface-container transition-all">Cancelar</Link>
             <button type="submit" disabled={saving} className="bg-primary text-on-primary px-lg py-3 rounded-lg font-label-md text-label-md hover:brightness-110 disabled:opacity-60 flex items-center gap-sm">

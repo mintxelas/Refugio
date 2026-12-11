@@ -111,33 +111,6 @@ public class HardeningTests : IClassFixture<ShelterWebFactory>
         Assert.Contains("SecretDiagnosis", managerBody);
     }
 
-    [Fact]
-    public async Task VolunteerPhoto_OtherVolunteer_CannotDeleteIt()
-    {
-        var victimId = await CreateVolunteerAsync("harden_photo_victim@test.com");
-        var manager = await ManagerClientAsync();
-        using var form = new MultipartFormDataContent();
-        form.Add(new ByteArrayContent([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]), "Photo", "p.png");
-        await manager.PostAsync($"/api/volunteers/{victimId}/photo", form);
-        var attacker = await VolunteerClientAsync("harden_photo_attacker@test.com");
-
-        await attacker.PostAsync($"/api/volunteers/{victimId}/photo/delete", null);
-
-        var victim = await manager.GetFromJsonAsync<JsonElement>($"/api/volunteers/{victimId}");
-        Assert.Equal(JsonValueKind.String, victim.GetProperty("photoUrl").ValueKind);
-    }
-
-    [Fact]
-    public async Task VolunteerPhoto_Self_CanDeleteIt()
-    {
-        var selfId = await CreateVolunteerAsync("harden_photo_self@test.com");
-        var self = await LoginAsync("harden_photo_self@test.com");
-
-        var response = await self.PostAsync($"/api/volunteers/{selfId}/photo/delete", null);
-
-        Assert.Equal($"/volunteers/{selfId}", response.Headers.Location?.OriginalString);
-    }
-
     private async Task UpdateVolunteerAsync(int id, string email, string role, string? newPassword = null) =>
         await (await ManagerClientAsync()).PutAsJsonAsync($"/api/volunteers/{id}", new
         {

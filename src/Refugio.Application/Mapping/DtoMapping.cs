@@ -32,16 +32,12 @@ public static class DtoMapping
         adoption.PreAdoptionFeeCharged, adoption.AdoptionFeeCharged,
         adoption.PreAdoptionFeePaymentMethod, adoption.AdoptionFeePaymentMethod,
         adoption.CreatedAt, adoption.UpdatedAt, adoption.DeletedAt,
-        adoption.Dog is not null ? adoption.Dog.ToDto() : null,
-        adoption.Photos.Select(p => p.ToDto()).ToList());
-
-    public static AdoptionPhotoDto ToDto(this AdoptionPhoto photo)
-        => new(photo.Id, photo.AdoptionId, photo.Url, photo.UploadedAt);
+        adoption.Dog is not null ? adoption.Dog.ToDto() : null);
 
     public static VolunteerDto ToDto(this Volunteer volunteer) => new(
         volunteer.Id, volunteer.Name, volunteer.Email, volunteer.Phone, volunteer.Role,
         volunteer.Status, volunteer.JoinDate, volunteer.Notes, volunteer.CanLogin,
-        volunteer.PreferredLanguage, volunteer.PhotoUrl, volunteer.DeletedAt);
+        volunteer.PreferredLanguage, volunteer.DeletedAt);
 
     public static DonationDto ToDto(this Donation donation) => new(
         donation.Id, donation.DonorName, donation.Amount, donation.Date,
@@ -60,7 +56,7 @@ public static class DtoMapping
 
     public static GoalDto ToDto(this Goal goal) => new(
         goal.Id, goal.Title, goal.Description, goal.TargetAmount, goal.CurrentAmount,
-        goal.Deadline, goal.CreatedAt, goal.DeletedAt);
+        goal.Deadline, goal.CreatedAt, goal.DeletedAt, goal.ProgressPercent);
 
     public static ShelterTaskDto ToDto(this ShelterTask task) => new(
         task.Id, task.Title, task.Notes, task.DueDateTime, task.IsCompleted,

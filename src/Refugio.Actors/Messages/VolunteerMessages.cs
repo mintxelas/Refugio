@@ -9,7 +9,6 @@ public sealed record GetVolunteer(int Id);
 public sealed record ChangeVolunteerStatus(int Id, VolunteerStatus Status);
 public sealed record Login(string Email, string Password);
 public sealed record ChangePassword(int Id, string CurrentPassword, string NewPassword);
-public sealed record SetVolunteerPhoto(int Id, string? PhotoUrl);
 public sealed record DeleteVolunteer(int Id);
 public sealed record RestoreVolunteer(int Id);
 public sealed record PurgeVolunteer(int Id);

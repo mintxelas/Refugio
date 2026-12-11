@@ -22,7 +22,7 @@ Donations, expenses (with receipt photo gallery), and fundraising goals, plus a 
 | Property | Type | Notes |
 |---|---|---|
 | `Description` | string | required |
-| `Amount` | decimal | |
+| `Amount` | decimal | invoice total: must equal the sum of `Base + Importe` over the tax lines, checked on create and update (400 otherwise) |
 | `Date` | DateTime | defaults to UTC now |
 | `Category` | `ExpenseCategory` | default `Other` |
 | `Notes` | string? | |
@@ -52,7 +52,7 @@ No default-photo concept (unlike `DogPhoto`).
 | `Deadline` | DateTime? | |
 | `CreatedAt` | DateTime | UTC now |
 
-**Behaviors:** `Goal.Create(...)`, `Update(...)`.
+**Behaviors:** `Goal.Create(...)`, `Update(...)`. `ProgressPercent` (whole percent of the target raised, capped at 100, from `Money.PercentOf`) is the only progress figure: `GoalDto.ProgressPercent` carries it and the SPA does not recompute it.
 
 ## Use cases
 

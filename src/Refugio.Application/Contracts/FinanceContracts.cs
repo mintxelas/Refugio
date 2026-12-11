@@ -17,7 +17,7 @@ public record ExpensePhotoDto(int Id, int ExpenseId, string Url, DateTime Upload
 
 public record GoalDto(
     int Id, string Title, string? Description, decimal TargetAmount, decimal CurrentAmount,
-    DateTime? Deadline, DateTime CreatedAt, DateTime? DeletedAt);
+    DateTime? Deadline, DateTime CreatedAt, DateTime? DeletedAt, int ProgressPercent);
 
 public record TaxLineRequest(decimal IvaPercent, decimal Base, decimal Importe);
 

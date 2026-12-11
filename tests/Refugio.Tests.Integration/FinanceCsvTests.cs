@@ -92,18 +92,19 @@ public class FinanceCsvTests : IClassFixture<ShelterWebFactory>
     public async Task ExportExpenses_ContainsCreatedExpense()
     {
         var authClient = await _factory.CreateAuthenticatedClientAsync();
-        await authClient.PostAsJsonAsync("/api/expenses", new
+        var created = await authClient.PostAsJsonAsync("/api/expenses", new
         {
             Description = "Vet Bills CSV Test",
-            Amount = 250.00m,
+            Amount = 302.50m,
             Category = "Medical",
             Notes = (string?)null,
             taxLines = new[] { new { ivaPercent = 21m, @base = 250.00m, importe = 52.50m } }
         });
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
 
         var csv = await authClient.GetStringAsync("/api/export/expenses");
         Assert.Contains("Vet Bills CSV Test", csv);
-        Assert.Contains("250.00", csv);
+        Assert.Contains("302.50", csv);
     }
 
     // ── Adoptions ──────────────────────────────────────────────────────────

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Refugio.Domain.Common;
 using Refugio.Domain.Entities;
 
 namespace Refugio.Infrastructure.Data;
@@ -10,7 +11,6 @@ public class ShelterDbContext(DbContextOptions<ShelterDbContext> options) : DbCo
     public DbSet<MedicalRecord> MedicalRecords => Set<MedicalRecord>();
     public DbSet<Medication> Medications => Set<Medication>();
     public DbSet<Adoption> Adoptions => Set<Adoption>();
-    public DbSet<AdoptionPhoto> AdoptionPhotos => Set<AdoptionPhoto>();
     public DbSet<ShelterTask> Tasks => Set<ShelterTask>();
     public DbSet<Donation> Donations => Set<Donation>();
     public DbSet<Expense> Expenses => Set<Expense>();
@@ -48,10 +48,9 @@ public class ShelterDbContext(DbContextOptions<ShelterDbContext> options) : DbCo
         mb.Entity<DogPhoto>().HasOne(p => p.Dog).WithMany(d => d.Photos).HasForeignKey(p => p.DogId).OnDelete(DeleteBehavior.Cascade);
         mb.Entity<ExpensePhoto>().HasOne(p => p.Expense).WithMany(e => e.Photos).HasForeignKey(p => p.ExpenseId).OnDelete(DeleteBehavior.Cascade);
         mb.Entity<ExpenseTaxLine>().HasOne(t => t.Expense).WithMany(e => e.TaxLines).HasForeignKey(t => t.ExpenseId).OnDelete(DeleteBehavior.Cascade);
-        mb.Entity<ExpenseTaxLine>().Property(t => t.IvaPercent).HasColumnType("decimal(5,2)");
-        mb.Entity<ExpenseTaxLine>().Property(t => t.Base).HasColumnType("decimal(10,2)");
-        mb.Entity<ExpenseTaxLine>().Property(t => t.Importe).HasColumnType("decimal(10,2)");
-        mb.Entity<AdoptionPhoto>().HasOne(p => p.Adoption).WithMany(a => a.Photos).HasForeignKey(p => p.AdoptionId).OnDelete(DeleteBehavior.Cascade);
+        mb.Entity<ExpenseTaxLine>().Property(t => t.IvaPercent).HasConversion(p => p.Value, v => new Percentage(v)).HasColumnType("decimal(5,2)");
+        mb.Entity<ExpenseTaxLine>().Property(t => t.Base).HasConversion(m => m.Value, v => new Money(v)).HasColumnType("decimal(10,2)");
+        mb.Entity<ExpenseTaxLine>().Property(t => t.Importe).HasConversion(m => m.Value, v => new Money(v)).HasColumnType("decimal(10,2)");
 
         // Soft-delete global query filters
         mb.Entity<Dog>().HasQueryFilter(e => e.DeletedAt == null);
@@ -59,13 +58,10 @@ public class ShelterDbContext(DbContextOptions<ShelterDbContext> options) : DbCo
         mb.Entity<MedicalRecord>().HasQueryFilter(e => e.DeletedAt == null);
         mb.Entity<Medication>().HasQueryFilter(e => e.DeletedAt == null);
         mb.Entity<Adoption>().HasQueryFilter(e => e.DeletedAt == null);
-        mb.Entity<AdoptionPhoto>().HasQueryFilter(e => e.DeletedAt == null);
         mb.Entity<Donation>().HasQueryFilter(e => e.DeletedAt == null);
         mb.Entity<Expense>().HasQueryFilter(e => e.DeletedAt == null);
         mb.Entity<ExpensePhoto>().HasQueryFilter(e => e.DeletedAt == null);
-        mb.Entity<ShelterTask>().HasQueryFilter(e => e.DeletedAt == null);
         mb.Entity<Volunteer>().HasQueryFilter(e => e.DeletedAt == null);
-        mb.Entity<ShelterEvent>().HasQueryFilter(e => e.DeletedAt == null);
         mb.Entity<Goal>().HasQueryFilter(e => e.DeletedAt == null);
     }
 }

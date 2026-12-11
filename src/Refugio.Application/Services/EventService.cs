@@ -46,5 +46,5 @@ public class EventService(IShelterEventRepository events, IUnitOfWork unitOfWork
     }
 
     /// <summary>Events have no restore or purge, so a delete removes the row for good.</summary>
-    public Task<bool> DeleteAsync(int id) => SoftDeleteAsync(() => events.GetAsync(id), events.RemovePermanently);
+    public Task<bool> DeleteAsync(int id) => DeleteAsync(() => events.GetAsync(id), events.Remove);
 }

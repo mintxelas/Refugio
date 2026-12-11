@@ -21,7 +21,7 @@ Refugio is a dog-shelter management application (Haven Sanctuary) built with .NE
 
 ## Cross-cutting rules
 
-- **Domain model:** rich entities with private setters, behavior methods, and static factories under `Refugio.Domain.Entities`. All extend `Entity` (`Id`, `DeletedAt`, domain-event queue, `Restore()`).
+- **Domain model:** rich entities with private setters, behavior methods, and static factories under `Refugio.Domain.Entities`. Aggregates extend `SoftDeletableEntity` (`Id`, `DeletedAt`, domain-event queue, `Restore()`); events and tasks extend `Entity` and are deleted for good.
 - **Soft delete:** `SoftDeleteInterceptor` converts `Remove()` into `DeletedAt = UtcNow`; EF global query filters hide deleted rows everywhere except admin/recovery queries (`IgnoreQueryFilters`).
 - **Unit of Work:** repositories never save; `IUnitOfWork.SaveChangesAsync()` is the single commit point and dispatches domain events after a successful save.
 - **API as contract:** every page renders by calling `/api/*` endpoints with forwarded cookies, so auth/RBAC/serialization apply to in-app calls exactly as to external consumers. DTOs in `Refugio.Application.Contracts` are the wire contract.

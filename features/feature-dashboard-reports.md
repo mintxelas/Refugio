@@ -18,7 +18,7 @@ Cross-aggregate aggregations exposed as CQRS-lite read models: interfaces in `Re
 
 ### UC-R1: Home dashboard
 - **UI:** `/` — KPI cards, upcoming tasks, recent dogs.
-- **API:** `GET /api/dashboard` (`DashboardStats`: `TotalDogs`, `NewAdoptions`, `UrgentMeds`, `GoalsRaised`, `GoalsTarget`; urgent means an active course ending within 3 days and not already ended), plus task and dog list calls.
+- **API:** `GET /api/dashboard` (`DashboardStats`: `TotalDogs`, `NewAdoptions`, `UrgentMeds`, `GoalsRaised`, `GoalsTarget`, `GoalsPercent`; urgent means an active course ending within 3 days and not already ended), plus task and dog list calls.
 - **Rule:** donation-goal percentage is guarded against `DivideByZeroException` when the Goals table is empty (renders 0%).
 
 ### UC-R2: Adoption conversion report

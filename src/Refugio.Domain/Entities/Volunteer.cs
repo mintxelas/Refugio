@@ -7,7 +7,7 @@ namespace Refugio.Domain.Entities;
 /// Aggregate root for a shelter volunteer, including the optional login credentials.
 /// Credential rules live here: no login → no password hash and no preferred language.
 /// </summary>
-public class Volunteer : Entity, IAggregateRoot
+public class Volunteer : SoftDeletableEntity, IAggregateRoot
 {
     public const int MinPasswordLength = 6;
 
@@ -21,7 +21,6 @@ public class Volunteer : Entity, IAggregateRoot
     public bool CanLogin { get; private set; }
     public string? PasswordHash { get; private set; }
     public string? PreferredLanguage { get; private set; }
-    public string? PhotoUrl { get; private set; }
 
     private Volunteer() { }
 
@@ -78,7 +77,6 @@ public class Volunteer : Entity, IAggregateRoot
         Role = role;
     }
 
-    public void SetPhotoUrl(string? photoUrl) => PhotoUrl = photoUrl;
 
     public void EnableLogin(string password)
     {

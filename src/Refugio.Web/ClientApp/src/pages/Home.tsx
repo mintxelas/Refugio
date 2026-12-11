@@ -35,10 +35,6 @@ export function Home() {
     setTasks(ts => ts.filter(t => t.id !== id));
   };
 
-  const donationPct = stats && stats.goalsTarget > 0
-    ? Math.min(100, Math.round((stats.goalsRaised / stats.goalsTarget) * 100))
-    : 0;
-
   if (loading) return <LoadingSpinner />;
   if (error) return <div className="p-margin-desktop"><ErrorMessage message={error} /></div>;
 
@@ -90,10 +86,10 @@ export function Home() {
             {formatEuro(stats?.goalsRaised ?? 0)}
           </h3>
           <div className="mt-2 h-2 bg-surface-container rounded-full overflow-hidden">
-            <div className="h-full bg-tertiary rounded-full transition-all" style={{ width: `${donationPct}%` }} />
+            <div className="h-full bg-tertiary rounded-full transition-all" style={{ width: `${stats?.goalsPercent ?? 0}%` }} />
           </div>
           <p className="text-label-sm text-on-surface-variant mt-1">
-            {donationPct}% de {formatEuro(stats?.goalsTarget ?? 0)}
+            {stats?.goalsPercent ?? 0}% de {formatEuro(stats?.goalsTarget ?? 0)}
           </p>
         </div>
       </div>
