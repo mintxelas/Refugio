@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Text;
 using Akka.Hosting;
 using Refugio.Actors;
@@ -5,6 +6,7 @@ using Refugio.Actors.Messages;
 using Refugio.Application.Contracts;
 using Refugio.Application.Queries;
 using Refugio.Domain.Common;
+using Refugio.Domain.Helpers;
 using Refugio.Web.Helpers;
 
 namespace Refugio.Web.Endpoints;
@@ -14,11 +16,17 @@ public static class FinanceEndpoints
     public static RouteGroupBuilder MapFinanceEndpoints(this RouteGroupBuilder api)
     {
         // Donations
-        api.MapGet("/donations", async (IActorRegistry actors, CancellationToken ct) =>
-            Results.Ok(await actors.Get<FinanceActor>().AskRequired<List<DonationDto>>(new GetDonations(), ct)));
+        api.MapGet("/donations", async (ClaimsPrincipal user, IActorRegistry actors, CancellationToken ct) =>
+        {
+            var donations = await actors.Get<FinanceActor>().AskRequired<List<DonationDto>>(new GetDonations(), ct);
+            return Results.Ok(donations.Select(d => d.VisibleTo(user)));
+        });
 
-        api.MapGet("/donations/paged", async (int? page, int? pageSize, IActorRegistry actors, CancellationToken ct) =>
-            Results.Ok(await actors.Get<FinanceActor>().AskRequired<Page<DonationDto>>(new GetDonationsPaged(page ?? 1, pageSize ?? 25), ct)));
+        api.MapGet("/donations/paged", async (int? page, int? pageSize, ClaimsPrincipal user, IActorRegistry actors, CancellationToken ct) =>
+        {
+            var result = await actors.Get<FinanceActor>().AskRequired<Page<DonationDto>>(new GetDonationsPaged(page ?? 1, pageSize ?? 25), ct);
+            return Results.Ok(result with { Items = result.Items.Select(d => d.VisibleTo(user)).ToList() });
+        });
 
         api.MapGet("/donations/deleted", async (IActorRegistry actors, CancellationToken ct) =>
             Results.Ok(await actors.Get<FinanceActor>().AskRequired<List<DonationDto>>(new GetDeletedDonations(), ct)))
@@ -30,10 +38,10 @@ public static class FinanceEndpoints
             return donation is null ? Results.NotFound() : Results.Ok(donation);
         }).RequireAuthorization("Manager");
 
-        api.MapGet("/donations/{id:int}", async (int id, IActorRegistry actors, CancellationToken ct) =>
+        api.MapGet("/donations/{id:int}", async (int id, ClaimsPrincipal user, IActorRegistry actors, CancellationToken ct) =>
         {
             var donation = await actors.Get<FinanceActor>().AskFor<DonationDto>(new GetDonation(id), ct);
-            return donation is null ? Results.NotFound() : Results.Ok(donation);
+            return donation is null ? Results.NotFound() : Results.Ok(donation.VisibleTo(user));
         });
 
         api.MapPost("/donations", async (CreateDonationRequest request, IActorRegistry actors, CancellationToken ct) =>
@@ -42,10 +50,15 @@ public static class FinanceEndpoints
             return Results.Created($"/api/donations/{donation.Id}", donation);
         });
 
-        api.MapPut("/donations/{id:int}", async (int id, UpdateDonationRequest request, IActorRegistry actors, CancellationToken ct) =>
+        api.MapPut("/donations/{id:int}", async (int id, UpdateDonationRequest request, ClaimsPrincipal user, IActorRegistry actors, CancellationToken ct) =>
         {
-            var donation = await actors.Get<FinanceActor>().AskFor<DonationDto>(request with { Id = id }, ct);
-            return donation is null ? Results.NotFound() : Results.Ok(donation);
+            var finance = actors.Get<FinanceActor>();
+            // A volunteer never received the tax ID, so their edit keeps the stored one.
+            if (!user.IsInRole(Roles.Manager))
+                request = request with { TaxId = (await finance.AskFor<DonationDto>(new GetDonation(id), ct))?.TaxId };
+
+            var donation = await finance.AskFor<DonationDto>(request with { Id = id }, ct);
+            return donation is null ? Results.NotFound() : Results.Ok(donation.VisibleTo(user));
         });
 
         api.MapDelete("/donations/{id:int}", async (int id, IActorRegistry actors, CancellationToken ct) =>

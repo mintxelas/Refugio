@@ -5,6 +5,7 @@ import { LoadingSpinner } from '../components/LoadingSpinner';
 import { ErrorMessage } from '../components/ErrorMessage';
 import type { DonationCategory } from '../types';
 import { DONATION_CATEGORY_LABELS } from '../labels';
+import { useAuth } from '../auth/AuthContext';
 
 const CATEGORIES: DonationCategory[] = ['Monthly', 'OneTime', 'InKind', 'Corporate'];
 const INPUT = 'w-full px-md py-2.5 bg-surface-container border border-outline-variant rounded-lg text-body-md focus:ring-2 focus:ring-primary focus:border-primary transition-all';
@@ -15,6 +16,9 @@ export function DonationEdit() {
   const isNew = id === 'new';
   const donationId = isNew ? 0 : parseInt(id!, 10);
   const navigate = useNavigate();
+  const { user } = useAuth();
+  // The API withholds a stored tax ID from non-managers, so only a new donation takes one from them.
+  const showTaxId = isNew || user?.role === 'Manager';
 
   const [loading, setLoading] = useState(!isNew);
   const [saving, setSaving] = useState(false);
@@ -80,7 +84,7 @@ export function DonationEdit() {
             </div>
           </div>
           <div><label className={LBL}>Fecha</label><input type="date" value={form.date} onChange={e => set('date', e.target.value)} className={INPUT} /></div>
-          <div><label className={LBL}>NIF / CIF</label><input value={form.taxId} onChange={e => set('taxId', e.target.value)} className={INPUT} /></div>
+          {showTaxId && <div><label className={LBL}>NIF / CIF</label><input value={form.taxId} onChange={e => set('taxId', e.target.value)} className={INPUT} /></div>}
           <div><label className={LBL}>Notas</label><textarea value={form.notes} onChange={e => set('notes', e.target.value)} rows={2} className={INPUT} /></div>
           <div className="flex gap-sm justify-end pt-sm">
             <Link to="/funds?tab=donations" className="px-md py-3 rounded-lg border border-outline-variant text-body-sm hover:bg-surface-container transition-all">Cancelar</Link>

@@ -66,7 +66,9 @@ public static class DtoMapping
 
     public static ShelterTaskDto ToDto(this ShelterTask task) => new(
         task.Id, task.Title, task.Notes, task.DueDateTime, task.IsCompleted,
-        task.Location, task.AssignedVolunteerId, task.AssignedVolunteer?.ToDto());
+        task.Location, task.AssignedVolunteerId, task.AssignedVolunteer?.ToAssigneeDto());
+
+    private static AssigneeDto ToAssigneeDto(this Volunteer volunteer) => new(volunteer.Id, volunteer.Name);
 
     public static ShelterEventDto ToDto(this ShelterEvent ev) => new(
         ev.Id, ev.Title, ev.StartDateTime, ev.EndDateTime,

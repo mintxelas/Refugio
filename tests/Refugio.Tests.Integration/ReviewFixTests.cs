@@ -225,6 +225,47 @@ public class ReviewFixTests : IClassFixture<ShelterWebFactory>, IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, (await _m.GetAsync(url)).StatusCode);
     }
 
+    // A donor's tax ID is for managers only, and a volunteer's edit must not wipe it.
+    [Fact]
+    public async Task Volunteer_NeverSeesDonorTaxId_AndEditingKeepsIt()
+    {
+        const string taxId = "B-SECRET-1";
+        var created = await _m.PostAsJsonAsync("/api/donations",
+            new { DonorName = "Taxed donor", Amount = 10m, Category = "OneTime", TaxId = taxId });
+        var id = Id(await created.Content.ReadAsStringAsync());
+        var vol = await NewVolunteerClientAsync();
+
+        foreach (var url in new[] { "/api/donations", "/api/donations/paged", $"/api/donations/{id}" })
+        {
+            Assert.DoesNotContain(taxId, await vol.GetStringAsync(url));
+            Assert.Contains(taxId, await _m.GetStringAsync(url));
+        }
+
+        var edit = await vol.PutAsJsonAsync($"/api/donations/{id}",
+            new { DonorName = "Taxed donor", Amount = 12m, Category = "OneTime", TaxId = (string?)null });
+        Assert.Equal(HttpStatusCode.OK, edit.StatusCode);
+        Assert.DoesNotContain(taxId, await edit.Content.ReadAsStringAsync());
+        Assert.Contains(taxId, await _m.GetStringAsync($"/api/donations/{id}"));
+    }
+
+    // A task names its assignee but carries none of their contact data.
+    [Fact]
+    public async Task Tasks_NameTheAssignee_WithoutContactData()
+    {
+        var created = await _m.PostAsJsonAsync("/api/tasks", new
+        {
+            Title = "Walk the dogs", DueDateTime = DateTime.UtcNow, Notes = (string?)null,
+            AssignedVolunteerId = 1, Location = (string?)null
+        });
+        var id = Id(await created.Content.ReadAsStringAsync());
+        var vol = await NewVolunteerClientAsync();
+
+        var tasks = await vol.GetFromJsonAsync<List<JsonElement>>("/api/tasks");
+        var assignee = tasks!.Single(t => t.GetProperty("id").GetInt32() == id).GetProperty("assignedVolunteer");
+
+        Assert.Equal(new[] { "id", "name" }, assignee.EnumerateObject().Select(p => p.Name).ToArray());
+    }
+
     // F04 (P14): the legacy delete endpoints accept only local returnUrl values.
     [Theory]
     [InlineData("medical", "//evil.example", "/dogs/5")]

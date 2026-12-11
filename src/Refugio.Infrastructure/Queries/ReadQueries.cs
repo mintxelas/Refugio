@@ -7,12 +7,19 @@ using Refugio.Infrastructure.Data;
 
 namespace Refugio.Infrastructure.Queries;
 
+internal static class AdoptionReportFilters
+{
+    /// <summary>The Adoption aggregate also holds fosters; reports about adoptions leave them out.</summary>
+    public static IQueryable<Adoption> ExcludingFosters(this IQueryable<Adoption> adoptions) =>
+        adoptions.Where(a => a.Type == AdoptionType.Adoption);
+}
+
 public class DashboardQueries(ShelterDbContext db) : IDashboardQueries
 {
     public async Task<DashboardStats> GetStatsAsync()
     {
         var totalDogs = await db.Dogs.CountAsync();
-        var adoptionsThisWeek = await db.Adoptions
+        var adoptionsThisWeek = await db.Adoptions.ExcludingFosters()
             .Where(a => a.FinalizedAt >= DateTime.UtcNow.AddDays(-7))
             .CountAsync();
         var urgentMeds = await UrgentMedicationsQuery(db).CountAsync();
@@ -62,13 +69,13 @@ public class AdoptionQueries(ShelterDbContext db) : IAdoptionQueries
 {
     public async Task<AdoptionConversionStats> GetConversionStatsAsync(int year)
     {
-        var applied = await db.Adoptions
+        var applied = await db.Adoptions.ExcludingFosters()
             .Where(a => a.CreatedAt.Year == year)
             .GroupBy(a => a.CreatedAt.Month)
             .Select(g => new { Month = g.Key, Count = g.Count() })
             .ToListAsync();
 
-        var finalized = await db.Adoptions
+        var finalized = await db.Adoptions.ExcludingFosters()
             .Where(a => a.FinalizedAt != null && a.FinalizedAt.Value.Year == year)
             .GroupBy(a => a.FinalizedAt!.Value.Month)
             .Select(g => new { Month = g.Key, Count = g.Count() })
@@ -86,7 +93,7 @@ public class AdoptionQueries(ShelterDbContext db) : IAdoptionQueries
 
     public async Task<ShelterStayStats> GetShelterStayStatsAsync()
     {
-        var data = await db.Adoptions
+        var data = await db.Adoptions.ExcludingFosters()
             .Where(a => a.FinalizedAt != null)
             .Join(db.Dogs, a => a.DogId, d => d.Id,
                 (a, d) => new { d.Breed, d.ArrivalDate, FinalizedAt = a.FinalizedAt!.Value })

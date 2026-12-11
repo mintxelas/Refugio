@@ -267,6 +267,31 @@ public class FinalizedAtQueriesTests : ServiceTestBase
     }
 }
 
+public class FosterReportTests : ServiceTestBase
+{
+    // A foster placement is not an adoption, so the adoption reports leave it out.
+    [Fact]
+    public async Task AdoptionReports_IgnoreFosters()
+    {
+        var dog = await SeedAsync(db => { var d = Dog.CheckIn("Rex", "Lab", 12, "M", 10m, arrivalDate: DateTime.UtcNow.AddDays(-30)); db.Dogs.Add(d); return d; });
+        await SeedAsync(db =>
+        {
+            db.Adoptions.Add(Adoption.Submit(dog.Id, "Keeper", null, null, AdoptionType.Adoption, null, AdoptionStatus.Finalized));
+            db.Adoptions.Add(Adoption.Submit(dog.Id, "Carer", null, null, AdoptionType.Foster, null, AdoptionStatus.Finalized));
+            return db;
+        });
+
+        var stats = await WithServiceAsync<IDashboardQueries, DashboardStats>(q => q.GetStatsAsync());
+        var conversion = await WithServiceAsync<IAdoptionQueries, AdoptionConversionStats>(q => q.GetConversionStatsAsync(DateTime.UtcNow.Year));
+        var stay = await WithServiceAsync<IAdoptionQueries, ShelterStayStats>(q => q.GetShelterStayStatsAsync());
+
+        Assert.Equal(1, stats.NewAdoptions);
+        Assert.Equal(1, conversion.TotalApplied);
+        Assert.Equal(1, conversion.TotalFinalized);
+        Assert.Equal(1, stay.ByBreed.Single().Count);
+    }
+}
+
 public class VolunteerQueriesTests : ServiceTestBase
 {
     private Task<T> Query<T>(Func<IVolunteerQueries, Task<T>> action) => WithServiceAsync(action);

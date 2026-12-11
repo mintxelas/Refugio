@@ -4,6 +4,8 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { DonationEdit } from './DonationEdit';
 import { ExpenseEdit } from './ExpenseEdit';
 
+vi.mock('../auth/AuthContext', () => ({ useAuth: () => ({ user: { role: 'Manager' } }) }));
+
 const donation = {
   id: 5, donorName: 'Ana', amount: 10, date: '2025-04-15T00:00:00', category: 'OneTime',
   notes: null, deletedAt: null, taxId: null,

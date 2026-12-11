@@ -160,7 +160,7 @@ export function Adoptions() {
                     {a.dog && <p className="text-label-sm text-on-surface-variant mb-sm">🐕 {a.dog.name}</p>}
                     <p className="text-label-sm text-on-surface-variant mb-sm">{new Date(a.createdAt).toLocaleDateString()}</p>
                     <div className="flex gap-1">
-                      {col !== 'Finalized' && (
+                      {isManager && col !== 'Finalized' && (
                         <button onClick={() => advanceStatus(a.id, col)}
                           className="flex-1 bg-primary/10 text-primary py-1 rounded text-label-sm hover:bg-primary/20 transition-all">
                           Avanzar

@@ -160,7 +160,7 @@ export interface ShelterTaskDto {
   isCompleted: boolean;
   location: string | null;
   assignedVolunteerId: number | null;
-  assignedVolunteer?: VolunteerDto;
+  assignedVolunteer?: { id: number; name: string };
 }
 
 export interface ShelterEventDto {
