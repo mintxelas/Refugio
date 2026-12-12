@@ -48,7 +48,7 @@ public class HardeningTests : IClassFixture<ShelterWebFactory>
     [Fact]
     public async Task Responses_CarrySecurityHeaders()
     {
-        var response = await AnonClient().GetAsync("/api/dashboard");
+        var response = await AnonClient().GetAsync("/api/dogs");
 
         Assert.Equal("nosniff", response.Headers.GetValues("X-Content-Type-Options").Single());
         Assert.Equal("same-origin", response.Headers.GetValues("Referrer-Policy").Single());
@@ -61,7 +61,7 @@ public class HardeningTests : IClassFixture<ShelterWebFactory>
     [Fact]
     public async Task Cors_OutsideDevelopment_GrantsNoCrossOriginCredentials()
     {
-        var request = new HttpRequestMessage(HttpMethod.Get, "/api/dashboard");
+        var request = new HttpRequestMessage(HttpMethod.Get, "/api/dogs");
         request.Headers.Add("Origin", "http://localhost:8081");
 
         var response = await AnonClient().SendAsync(request);
@@ -111,33 +111,6 @@ public class HardeningTests : IClassFixture<ShelterWebFactory>
         Assert.Contains("SecretDiagnosis", managerBody);
     }
 
-    [Fact]
-    public async Task VolunteerPhoto_OtherVolunteer_CannotDeleteIt()
-    {
-        var victimId = await CreateVolunteerAsync("harden_photo_victim@test.com");
-        var manager = await ManagerClientAsync();
-        using var form = new MultipartFormDataContent();
-        form.Add(new ByteArrayContent([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]), "Photo", "p.png");
-        await manager.PostAsync($"/api/volunteers/{victimId}/photo", form);
-        var attacker = await VolunteerClientAsync("harden_photo_attacker@test.com");
-
-        await attacker.PostAsync($"/api/volunteers/{victimId}/photo/delete", null);
-
-        var victim = await manager.GetFromJsonAsync<JsonElement>($"/api/volunteers/{victimId}");
-        Assert.Equal(JsonValueKind.String, victim.GetProperty("photoUrl").ValueKind);
-    }
-
-    [Fact]
-    public async Task VolunteerPhoto_Self_CanDeleteIt()
-    {
-        var selfId = await CreateVolunteerAsync("harden_photo_self@test.com");
-        var self = await LoginAsync("harden_photo_self@test.com");
-
-        var response = await self.PostAsync($"/api/volunteers/{selfId}/photo/delete", null);
-
-        Assert.Equal($"/volunteers/{selfId}", response.Headers.Location?.OriginalString);
-    }
-
     private async Task UpdateVolunteerAsync(int id, string email, string role, string? newPassword = null) =>
         await (await ManagerClientAsync()).PutAsJsonAsync($"/api/volunteers/{id}", new
         {
@@ -149,7 +122,7 @@ public class HardeningTests : IClassFixture<ShelterWebFactory>
     public async Task Login_InactiveVolunteer_IsRejected()
     {
         var id = await CreateVolunteerAsync("harden_inactive@test.com");
-        await (await ManagerClientAsync()).PostAsync($"/api/volunteers/{id}/deactivate", null);
+        await (await ManagerClientAsync()).PutAsJsonAsync($"/api/volunteers/{id}/status", new { Status = "Inactive" });
 
         var client = AnonClient();
         await ShelterWebFactory.AttachCsrfTokenAsync(client);
@@ -166,7 +139,7 @@ public class HardeningTests : IClassFixture<ShelterWebFactory>
         var vol = await LoginAsync("harden_deact_session@test.com");
         Assert.Equal(HttpStatusCode.OK, (await vol.GetAsync("/api/auth/me")).StatusCode);
 
-        await (await ManagerClientAsync()).PostAsync($"/api/volunteers/{id}/deactivate", null);
+        await (await ManagerClientAsync()).PutAsJsonAsync($"/api/volunteers/{id}/status", new { Status = "Inactive" });
 
         Assert.NotEqual(HttpStatusCode.OK, (await vol.GetAsync("/api/auth/me")).StatusCode);
     }

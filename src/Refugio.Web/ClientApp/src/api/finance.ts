@@ -1,4 +1,4 @@
-import { api, postAction, upload } from './client';
+import { api, upload } from './client';
 import type {
   DonationDto, ExpenseDto, ExpensePhotoDto, GoalDto, FinanceSummary, Page,
   DonationCategory,
@@ -11,10 +11,10 @@ export const financeApi = {
     api.get<Page<DonationDto>>(`/api/donations/paged?page=${page}&pageSize=${pageSize}`),
   getDonation: (id: number) => api.get<DonationDto>(`/api/donations/${id}`),
   createDonation: (body: {
-    donorName: string; amount: number; category: DonationCategory; notes?: string | null; taxId?: string | null;
+    donorName: string; amount: number; category: DonationCategory; notes?: string | null; taxId?: string | null; date?: string;
   }) => api.post<DonationDto>('/api/donations', body),
   updateDonation: (id: number, body: {
-    donorName: string; amount: number; category: DonationCategory; notes?: string | null; taxId?: string | null;
+    donorName: string; amount: number; category: DonationCategory; notes?: string | null; taxId?: string | null; date?: string;
   }) => api.put<DonationDto>(`/api/donations/${id}`, body),
   deleteDonation: (id: number) => api.del(`/api/donations/${id}`),
 
@@ -25,11 +25,11 @@ export const financeApi = {
   getExpense: (id: number) => api.get<ExpenseDto>(`/api/expenses/${id}`),
   createExpense: (body: {
     description: string; amount: number; category: string; notes?: string | null;
-    taxLines: { ivaPercent: number; base: number; importe: number }[];
+    taxLines: { ivaRate: number; taxBase: number; ivaAmount: number }[]; date?: string;
   }) => api.post<ExpenseDto>('/api/expenses', body),
   updateExpense: (id: number, body: {
     description: string; amount: number; category: string; notes?: string | null;
-    taxLines: { ivaPercent: number; base: number; importe: number }[];
+    taxLines: { ivaRate: number; taxBase: number; ivaAmount: number }[]; date?: string;
   }) => api.put<ExpenseDto>(`/api/expenses/${id}`, body),
   deleteExpense: (id: number) => api.del(`/api/expenses/${id}`),
 
@@ -40,7 +40,7 @@ export const financeApi = {
     upload<{ urls: string[] }>(`/api/expenses/${expenseId}/photos/upload`, form),
   // expenseId only needed for Blazor redirect; operation uses photoId only
   deleteExpensePhoto: (photoId: number) =>
-    postAction(`/api/expenses/photos/${photoId}/delete`),
+    api.post<void>(`/api/expenses/photos/${photoId}/delete`),
 
   // Goals
   getGoals: () => api.get<GoalDto[]>('/api/goals'),
@@ -61,14 +61,14 @@ export const financeApi = {
 
   // Deleted (admin)
   getDeletedDonations: () => api.get<DonationDto[]>('/api/donations/deleted'),
-  restoreDonation: (id: number) => postAction(`/api/donations/${id}/restore`),
-  purgeDonation: (id: number) => postAction(`/api/donations/${id}/purge`),
+  restoreDonation: (id: number) => api.post<void>(`/api/donations/${id}/restore`),
+  purgeDonation: (id: number) => api.post<void>(`/api/donations/${id}/purge`),
 
   getDeletedExpenses: () => api.get<ExpenseDto[]>('/api/expenses/deleted'),
-  restoreExpense: (id: number) => postAction(`/api/expenses/${id}/restore`),
-  purgeExpense: (id: number) => postAction(`/api/expenses/${id}/purge`),
+  restoreExpense: (id: number) => api.post<void>(`/api/expenses/${id}/restore`),
+  purgeExpense: (id: number) => api.post<void>(`/api/expenses/${id}/purge`),
 
   getDeletedGoals: () => api.get<GoalDto[]>('/api/goals/deleted'),
-  restoreGoal: (id: number) => postAction(`/api/goals/${id}/restore`),
-  purgeGoal: (id: number) => postAction(`/api/goals/${id}/purge`),
+  restoreGoal: (id: number) => api.post<void>(`/api/goals/${id}/restore`),
+  purgeGoal: (id: number) => api.post<void>(`/api/goals/${id}/purge`),
 };

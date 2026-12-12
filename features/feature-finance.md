@@ -22,7 +22,7 @@ Donations, expenses (with receipt photo gallery), and fundraising goals, plus a 
 | Property | Type | Notes |
 |---|---|---|
 | `Description` | string | required |
-| `Amount` | decimal | |
+| `Amount` | decimal | invoice total: must equal the sum of `TaxBase + IvaAmount` over the tax lines (`IvaRate`, `TaxBase`, `IvaAmount`), checked on create and update (400 otherwise) |
 | `Date` | DateTime | defaults to UTC now |
 | `Category` | `ExpenseCategory` | default `Other` |
 | `Notes` | string? | |
@@ -52,7 +52,7 @@ No default-photo concept (unlike `DogPhoto`).
 | `Deadline` | DateTime? | |
 | `CreatedAt` | DateTime | UTC now |
 
-**Behaviors:** `Goal.Create(...)`, `Update(...)`.
+**Behaviors:** `Goal.Create(...)`, `Update(...)`. `ProgressPercent` (whole percent of the target raised, capped at 100, from `Money.PercentOf`) is the only progress figure: `GoalDto.ProgressPercent` carries it and the SPA does not recompute it.
 
 ## Use cases
 
@@ -69,13 +69,13 @@ No default-photo concept (unlike `DogPhoto`).
 
 ### UC-F4: Create a fundraising goal
 - **API:** `POST /api/goals` → 201.
-- **Note:** dashboard donation-goal percentage guards division by zero when no goals exist.
+- **Note:** the dashboard shows `GoalsRaised` and `GoalsTarget`, summed over active goals only (no deadline, or a deadline not yet passed), the same figures as the Funds tab. The percentage guards division by zero when no goals exist.
 
 ### UC-F5: Receipt photo gallery
 - **API:** `GET /api/expenses/{id}/photos`; `POST /api/expenses/{id}/photos` (multi-file `Photos`, `.jpg/.png` only, max 2 MB each, stored as `wwwroot/photos/finance/expenses/{expenseId}/{guid}.{ext}`, redirect to expense edit); `POST /api/expenses/{id}/photos/upload` (JSON variant, returns `{ urls: [...] }`); `POST /api/expenses/photos/{photoId}/delete?expenseId=` (removes record + file).
 
 ### UC-F6: Delete / restore / purge (Manager)
-- Same shape for all three aggregates: REST `DELETE /api/{donations|expenses|goals}/{id}` (204/404); UI `POST .../{id}/delete` (redirect `/funds` or `/funds?tab=goals`); `/restore`, `/purge` redirect to `/admin/deleted?tab={donations|expenses|goals}`. Deleted listings: `GET /api/{area}/deleted[/{id}]`.
+- Same shape for all three aggregates: REST `DELETE /api/{donations|expenses|goals}/{id}` (204/404); `/restore` and purge answer 204/404; the legacy `POST .../delete` form routes are gone. Deleted listings: `GET /api/{area}/deleted[/{id}]`.
 
 ### UC-F7: Finance summary
 - **API:** `GET /api/finances/summary?year=` → `FinanceSummary` read model (`IFinanceQueries`, defaults to current year). Shown in the `/funds` summary tab.

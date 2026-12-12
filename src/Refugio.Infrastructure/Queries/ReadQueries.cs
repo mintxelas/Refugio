@@ -1,24 +1,35 @@
 using Microsoft.EntityFrameworkCore;
 using Refugio.Application.Contracts;
 using Refugio.Application.Queries;
+using Refugio.Domain.Common;
 using Refugio.Domain.Entities;
 using Refugio.Domain.Helpers;
 using Refugio.Infrastructure.Data;
 
 namespace Refugio.Infrastructure.Queries;
 
+internal static class AdoptionReportFilters
+{
+    /// <summary>The Adoption aggregate also holds fosters; reports about adoptions leave them out.</summary>
+    public static IQueryable<Adoption> ExcludingFosters(this IQueryable<Adoption> adoptions) =>
+        adoptions.Where(a => a.Type == AdoptionType.Adoption);
+}
+
 public class DashboardQueries(ShelterDbContext db) : IDashboardQueries
 {
     public async Task<DashboardStats> GetStatsAsync()
     {
         var totalDogs = await db.Dogs.CountAsync();
-        var adoptionsThisWeek = await db.Adoptions
-            .Where(a => a.Status == AdoptionStatus.Finalized && a.UpdatedAt >= DateTime.UtcNow.AddDays(-7))
+        var adoptionsThisWeek = await db.Adoptions.ExcludingFosters()
+            .Where(a => a.FinalizedAt >= DateTime.UtcNow.AddDays(-7))
             .CountAsync();
         var urgentMeds = await UrgentMedicationsQuery(db).CountAsync();
-        var totalDonations = await db.Donations.SumAsync(d => (decimal?)d.Amount) ?? 0;
-        var donationGoal = await db.Goals.SumAsync(g => (decimal?)g.TargetAmount) ?? 0;
-        return new DashboardStats(totalDogs, adoptionsThisWeek, urgentMeds, totalDonations, donationGoal);
+        var today = DateTime.UtcNow.Date;
+        var activeGoals = db.Goals.Where(g => g.Deadline == null || g.Deadline >= today);
+        var goalsRaised = await activeGoals.SumAsync(g => (decimal?)g.CurrentAmount) ?? 0;
+        var goalsTarget = await activeGoals.SumAsync(g => (decimal?)g.TargetAmount) ?? 0;
+        var goalsPercent = new Money(goalsRaised).PercentOf(new Money(goalsTarget));
+        return new DashboardStats(totalDogs, adoptionsThisWeek, urgentMeds, goalsRaised, goalsTarget, goalsPercent);
     }
 
     public Task<List<UrgentMedicationDto>> GetUrgentMedicationsAsync() =>
@@ -26,8 +37,10 @@ public class DashboardQueries(ShelterDbContext db) : IDashboardQueries
             .Select(m => new UrgentMedicationDto(m.DogId, m.Dog.Name, m.Id, m.Name, m.Dosage, m.Frequency, m.EndDate))
             .ToListAsync();
 
+    /// <summary>Urgent: an active course that ends within 3 days. A course that already ended is not urgent.</summary>
     private static IQueryable<Medication> UrgentMedicationsQuery(ShelterDbContext db) =>
-        db.Medications.Where(m => m.IsActive && m.EndDate <= DateTime.UtcNow.AddDays(3));
+        db.Medications.Where(m => m.IsActive && m.Dog.DeletedAt == null
+                                  && m.EndDate >= DateTime.UtcNow.Date && m.EndDate <= DateTime.UtcNow.AddDays(3));
 }
 
 public class FinanceQueries(ShelterDbContext db) : IFinanceQueries
@@ -62,15 +75,15 @@ public class AdoptionQueries(ShelterDbContext db) : IAdoptionQueries
 {
     public async Task<AdoptionConversionStats> GetConversionStatsAsync(int year)
     {
-        var applied = await db.Adoptions
+        var applied = await db.Adoptions.ExcludingFosters()
             .Where(a => a.CreatedAt.Year == year)
             .GroupBy(a => a.CreatedAt.Month)
             .Select(g => new { Month = g.Key, Count = g.Count() })
             .ToListAsync();
 
-        var finalized = await db.Adoptions
-            .Where(a => a.Status == AdoptionStatus.Finalized && a.UpdatedAt != null && a.UpdatedAt.Value.Year == year)
-            .GroupBy(a => a.UpdatedAt!.Value.Month)
+        var finalized = await db.Adoptions.ExcludingFosters()
+            .Where(a => a.FinalizedAt != null && a.FinalizedAt.Value.Year == year)
+            .GroupBy(a => a.FinalizedAt!.Value.Month)
             .Select(g => new { Month = g.Key, Count = g.Count() })
             .ToListAsync();
 
@@ -86,10 +99,10 @@ public class AdoptionQueries(ShelterDbContext db) : IAdoptionQueries
 
     public async Task<ShelterStayStats> GetShelterStayStatsAsync()
     {
-        var data = await db.Adoptions
-            .Where(a => a.Status == AdoptionStatus.Finalized && a.UpdatedAt != null)
+        var data = await db.Adoptions.ExcludingFosters()
+            .Where(a => a.FinalizedAt != null)
             .Join(db.Dogs, a => a.DogId, d => d.Id,
-                (a, d) => new { d.Breed, d.ArrivalDate, FinalizedAt = a.UpdatedAt!.Value })
+                (a, d) => new { d.Breed, d.ArrivalDate, FinalizedAt = a.FinalizedAt!.Value })
             .ToListAsync();
 
         var byBreed = data
@@ -117,7 +130,7 @@ public class VolunteerQueries(ShelterDbContext db) : IVolunteerQueries
 
     public Task<List<string>> GetManagerEmailsAsync()
         => db.Volunteers
-            .Where(v => v.Role == Roles.Manager && v.CanLogin && v.Email != null)
+            .Where(v => v.Role == Roles.Manager && v.Status == VolunteerStatus.Active && v.CanLogin && v.Email != null)
             .Select(v => v.Email!)
             .ToListAsync();
 }

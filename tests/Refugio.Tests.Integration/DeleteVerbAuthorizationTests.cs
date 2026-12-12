@@ -6,8 +6,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 namespace Refugio.Tests.Integration;
 
 /// <summary>
-/// Proves the REST DELETE-verb endpoints require the Manager role, same as the parallel
-/// POST .../delete endpoints. Before the fix, DELETE bypassed the Manager gate entirely.
+/// Proves the REST DELETE-verb endpoints require the Manager role.
 /// </summary>
 public class DeleteVerbAuthorizationTests : IClassFixture<ShelterWebFactory>
 {
@@ -86,9 +85,7 @@ public class DeleteVerbAuthorizationTests : IClassFixture<ShelterWebFactory>
     {
         var id = await CreateDonationAsync();
         var response = await AnonClient().DeleteAsync($"/api/donations/{id}");
-        Assert.True(
-            response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Found,
-            $"Expected 401 or redirect, got {response.StatusCode}");
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]
@@ -102,5 +99,26 @@ public class DeleteVerbAuthorizationTests : IClassFixture<ShelterWebFactory>
 
         var missing = await manager.GetAsync($"/api/donations/{id}");
         Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+    }
+
+    // The policy runs before the handler, so a missing id proves the wiring of each route.
+    [Theory]
+    [InlineData("dogs")]
+    [InlineData("adoptions")]
+    [InlineData("donations")]
+    [InlineData("expenses")]
+    [InlineData("goals")]
+    [InlineData("events")]
+    [InlineData("tasks")]
+    [InlineData("medical")]
+    [InlineData("medications")]
+    [InlineData("volunteers")]
+    public async Task Delete_IsForManagersOnly_AndAnswers404ForAMissingRecord(string area)
+    {
+        var url = $"/api/{area}/999999";
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await AnonClient().DeleteAsync(url)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await (await VolunteerRoleClientAsync(area)).DeleteAsync(url)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await (await ManagerClientAsync()).DeleteAsync(url)).StatusCode);
     }
 }

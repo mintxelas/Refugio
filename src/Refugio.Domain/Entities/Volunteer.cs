@@ -7,8 +7,10 @@ namespace Refugio.Domain.Entities;
 /// Aggregate root for a shelter volunteer, including the optional login credentials.
 /// Credential rules live here: no login → no password hash and no preferred language.
 /// </summary>
-public class Volunteer : Entity, IAggregateRoot
+public class Volunteer : SoftDeletableEntity, IAggregateRoot
 {
+    public const int MinPasswordLength = 6;
+
     public string Name { get; private set; } = "";
     public string Email { get; private set; } = "";
     public string? Phone { get; private set; }
@@ -19,7 +21,6 @@ public class Volunteer : Entity, IAggregateRoot
     public bool CanLogin { get; private set; }
     public string? PasswordHash { get; private set; }
     public string? PreferredLanguage { get; private set; }
-    public string? PhotoUrl { get; private set; }
 
     private Volunteer() { }
 
@@ -32,7 +33,7 @@ public class Volunteer : Entity, IAggregateRoot
         var volunteer = new Volunteer
         {
             Name = name,
-            Email = email,
+            Email = NormalizeEmail(email),
             Phone = phone,
             Role = role,
             Notes = notes,
@@ -48,8 +49,11 @@ public class Volunteer : Entity, IAggregateRoot
         VolunteerStatus status, bool canLogin, string? newPassword = null, string? preferredLanguage = null)
     {
         ValidateRole(role);
+        if (canLogin && !string.IsNullOrWhiteSpace(newPassword)) ValidatePassword(newPassword);
+        if (canLogin && string.IsNullOrWhiteSpace(newPassword) && PasswordHash is null)
+            throw new ArgumentException("A password is required to enable login.");
         Name = name;
-        Email = email;
+        Email = NormalizeEmail(email);
         Phone = phone;
         Role = role;
         Notes = notes;
@@ -62,14 +66,21 @@ public class Volunteer : Entity, IAggregateRoot
             PasswordHash = null;
     }
 
+    /// <summary>A manager who can act: Manager role, Active status and allowed to log in.</summary>
+    public bool IsActiveManager() => ActiveManagerSpecification.IsSatisfiedBy(this);
+
     public void ChangeStatus(VolunteerStatus status) => Status = status;
 
-    public void ChangeRole(string role) => Role = role;
+    public void ChangeRole(string role)
+    {
+        ValidateRole(role);
+        Role = role;
+    }
 
-    public void SetPhotoUrl(string? photoUrl) => PhotoUrl = photoUrl;
 
     public void EnableLogin(string password)
     {
+        ValidatePassword(password);
         CanLogin = true;
         PasswordHash = PasswordHelper.Hash(password);
     }
@@ -81,8 +92,18 @@ public class Volunteer : Entity, IAggregateRoot
     public bool ChangePassword(string currentPassword, string newPassword)
     {
         if (!VerifyPassword(currentPassword)) return false;
+        ValidatePassword(newPassword);
         PasswordHash = PasswordHelper.Hash(newPassword);
         return true;
+    }
+
+    /// <summary>Emails are identities: stored and compared trimmed and lower-case.</summary>
+    public static string NormalizeEmail(string email) => email.Trim().ToLowerInvariant();
+
+    private static void ValidatePassword(string password)
+    {
+        if (password.Length < MinPasswordLength)
+            throw new ArgumentException($"Password must be at least {MinPasswordLength} characters.");
     }
 
     private static void ValidateRole(string role)
@@ -93,6 +114,7 @@ public class Volunteer : Entity, IAggregateRoot
 
     private void SetCredentials(bool canLogin, string? password, string? preferredLanguage)
     {
+        if (canLogin && !string.IsNullOrWhiteSpace(password)) ValidatePassword(password);
         CanLogin = canLogin;
         PreferredLanguage = canLogin ? preferredLanguage : null;
         PasswordHash = canLogin && !string.IsNullOrWhiteSpace(password)

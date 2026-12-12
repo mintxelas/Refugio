@@ -6,7 +6,7 @@ namespace Refugio.Domain.Entities;
 /// Aggregate root for the dog and its medical history, medications and photo gallery.
 /// All state changes go through behavior methods; EF rehydrates via the private ctor.
 /// </summary>
-public class Dog : Entity, IAggregateRoot
+public class Dog : SoftDeletableEntity, IAggregateRoot
 {
     public string Name { get; private set; } = "";
     public string Breed { get; private set; } = "";
@@ -16,7 +16,7 @@ public class Dog : Entity, IAggregateRoot
     public string? PhotoUrl { get; private set; }
     public string? Traits { get; private set; }
     public string? Notes { get; private set; }
-    public DateTime ArrivalDate { get; private set; } = DateTime.UtcNow;
+    public DateTime ArrivalDate { get; private set; }
     public decimal WeightKg { get; private set; }
 
     public ICollection<MedicalRecord> MedicalRecords { get; } = [];
@@ -31,6 +31,7 @@ public class Dog : Entity, IAggregateRoot
         string? photoUrl = null, string? traits = null, string? notes = null,
         DogStatus status = DogStatus.Available, DateTime? arrivalDate = null) => new()
     {
+        ArrivalDate = RequireArrivalDate(arrivalDate),
         Name = name,
         Breed = breed,
         AgeMonths = ageMonths,
@@ -39,27 +40,65 @@ public class Dog : Entity, IAggregateRoot
         PhotoUrl = photoUrl,
         Traits = traits,
         Notes = notes,
-        Status = status,
-        ArrivalDate = arrivalDate ?? DateTime.UtcNow
+        Status = status
     };
+
+    /// <summary>The arrival date is mandatory: a missing value must not become 0001-01-01 or today.</summary>
+    private static DateTime RequireArrivalDate(DateTime? arrivalDate)
+        => arrivalDate is { } date && date != default
+            ? date
+            : throw new ArgumentException("ArrivalDate is required.");
 
     public void UpdateDetails(
         string name, string breed, int ageMonths, string gender, DogStatus status,
-        decimal weightKg, string? photoUrl, string? traits, string? notes, DateTime arrivalDate)
+        decimal weightKg, string? traits, string? notes, DateTime? arrivalDate)
     {
+        var arrival = RequireArrivalDate(arrivalDate);
         Name = name;
         Breed = breed;
         AgeMonths = ageMonths;
         Gender = gender;
         Status = status;
         WeightKg = weightKg;
-        PhotoUrl = photoUrl;
         Traits = traits;
         Notes = notes;
-        ArrivalDate = arrivalDate;
+        ArrivalDate = arrival;
     }
 
-    public void SetPhotoUrl(string? photoUrl) => PhotoUrl = photoUrl;
+    /// <summary>
+    /// Adds a gallery photo. The first photo becomes the Default photo and <see cref="PhotoUrl"/> follows it.
+    /// </summary>
+    public DogPhoto AddPhoto(string url, DateTime? uploadedAt = null)
+    {
+        var photo = DogPhoto.Create(Id, url, isDefault: Photos.Count == 0, uploadedAt);
+        Photos.Add(photo);
+        if (photo.IsDefault) PhotoUrl = url;
+        return photo;
+    }
+
+    /// <summary>Makes <paramref name="photo"/> the one Default photo of this dog.</summary>
+    public void MakeDefault(DogPhoto photo)
+    {
+        if (!Photos.Contains(photo)) throw new ArgumentException("The photo does not belong to this dog.", nameof(photo));
+        foreach (var each in Photos) each.SetDefault(each == photo);
+        PhotoUrl = photo.Url;
+    }
+
+    /// <summary>
+    /// Takes <paramref name="photo"/> out of the gallery. Removing the Default photo promotes the newest
+    /// remaining one; with none left, <see cref="PhotoUrl"/> is cleared.
+    /// </summary>
+    public void RemovePhoto(DogPhoto photo)
+    {
+        Photos.Remove(photo);
+        if (!photo.IsDefault) return;
+        var next = Photos.OrderByDescending(p => p.UploadedAt).FirstOrDefault();
+        next?.SetDefault(true);
+        PhotoUrl = next?.Url;
+    }
+
+    /// <summary>A finalized foster application fosters the dog; any other finalized one adopts it.</summary>
+    public void PlaceFor(AdoptionType type) => Status = type == AdoptionType.Foster ? DogStatus.Foster : DogStatus.Adopted;
 }
 
 public enum DogStatus

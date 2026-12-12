@@ -21,17 +21,17 @@ public class ExpenseTaxLineTests : IClassFixture<ShelterWebFactory>
         _factory = factory;
     }
 
-    private object ExpenseBody(string desc, object[] taxLines) => new
+    private object ExpenseBody(string desc, object[] taxLines, decimal amount = 121m) => new
     {
         description = desc,
-        amount = 121m,
+        amount,
         category = "Medical",
         notes = (string?)null,
         taxLines,
     };
 
-    private static object TaxLine(decimal iva, decimal @base, decimal importe) =>
-        new { ivaPercent = iva, @base, importe };
+    private static object TaxLine(decimal iva, decimal taxBase, decimal ivaAmount) =>
+        new { ivaRate = iva, taxBase, ivaAmount };
 
     [Fact]
     public async Task CreateExpense_WithValidTaxLines_Returns201_AndGetReturnsLines()
@@ -49,9 +49,9 @@ public class ExpenseTaxLineTests : IClassFixture<ShelterWebFactory>
         var fetched = await client.GetFromJsonAsync<ExpenseDto>($"/api/expenses/{created.Id}", JsonOpts);
         Assert.NotNull(fetched?.TaxLines);
         Assert.Single(fetched.TaxLines);
-        Assert.Equal(21m, fetched.TaxLines[0].IvaPercent);
-        Assert.Equal(100m, fetched.TaxLines[0].Base);
-        Assert.Equal(21m, fetched.TaxLines[0].Importe);
+        Assert.Equal(21m, fetched.TaxLines[0].IvaRate);
+        Assert.Equal(100m, fetched.TaxLines[0].TaxBase);
+        Assert.Equal(21m, fetched.TaxLines[0].IvaAmount);
     }
 
     [Fact]
@@ -60,7 +60,7 @@ public class ExpenseTaxLineTests : IClassFixture<ShelterWebFactory>
         var client = await _factory.CreateAuthenticatedClientAsync();
 
         // Create with 2 tax lines
-        var createBody = ExpenseBody("Replace TaxLines test", [TaxLine(21m, 100m, 21m), TaxLine(10m, 200m, 20m)]);
+        var createBody = ExpenseBody("Replace TaxLines test", [TaxLine(21m, 100m, 21m), TaxLine(10m, 200m, 20m)], amount: 341m);
         var createResp = await client.PostAsJsonAsync("/api/expenses", createBody);
         Assert.Equal(HttpStatusCode.Created, createResp.StatusCode);
         var created = await createResp.Content.ReadFromJsonAsync<ExpenseDto>(JsonOpts);
@@ -97,6 +97,25 @@ public class ExpenseTaxLineTests : IClassFixture<ShelterWebFactory>
         };
 
         var response = await client.PostAsJsonAsync("/api/expenses", body);
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    // The amount is the invoice total: the sum of TaxBase + IvaAmount over the tax lines.
+    [Fact]
+    public async Task CreateExpense_AmountNotMatchingTheTaxLines_Returns400()
+    {
+        var client = await _factory.CreateAuthenticatedClientAsync();
+        var body = new
+        {
+            description = "Amount mismatch test",
+            amount = 100m,
+            category = "Food",
+            notes = (string?)null,
+            taxLines = new[] { TaxLine(21m, 100m, 21m) },
+        };
+
+        var response = await client.PostAsJsonAsync("/api/expenses", body);
+
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 }

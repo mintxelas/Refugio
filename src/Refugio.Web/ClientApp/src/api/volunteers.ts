@@ -1,4 +1,4 @@
-import { api, postAction, qs } from './client';
+import { api, qs } from './client';
 import type { VolunteerDto, Page, VolunteerStatus, VolunteerCounts } from '../types';
 
 export const volunteersApi = {
@@ -25,6 +25,6 @@ export const volunteersApi = {
   delete: (id: number) => api.del(`/api/volunteers/${id}`),
 
   getDeleted: () => api.get<VolunteerDto[]>('/api/volunteers/deleted'),
-  restore: (id: number) => postAction(`/api/volunteers/${id}/restore`),
-  purge: (id: number) => postAction(`/api/volunteers/${id}/purge`),
+  restore: (id: number) => api.post<void>(`/api/volunteers/${id}/restore`),
+  purge: (id: number) => api.post<void>(`/api/volunteers/${id}/purge`),
 };

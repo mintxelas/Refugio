@@ -28,11 +28,10 @@ public class BackupApiTests : IClassFixture<ShelterWebFactory>
     }
 
     [Fact]
-    public async Task Backup_AsAnon_RedirectsToLogin()
+    public async Task Backup_AsAnon_Answers401()
     {
         var client = _factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
         var response = await client.GetAsync("/api/settings/backup");
-        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
-        Assert.Contains("login", response.Headers.Location?.OriginalString ?? "");
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 }

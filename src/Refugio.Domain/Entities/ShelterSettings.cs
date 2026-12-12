@@ -3,7 +3,7 @@ using Refugio.Domain.Common;
 namespace Refugio.Domain.Entities;
 
 /// <summary>Single-row aggregate holding the shelter's branding (name, phrase, logo).</summary>
-public class ShelterSettings : Entity, IAggregateRoot
+public class ShelterSettings : SoftDeletableEntity, IAggregateRoot
 {
     public string Name { get; private set; } = "Haven Sanctuary";
     public string? Phrase { get; private set; }

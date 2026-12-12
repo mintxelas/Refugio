@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Refugio.Application.Abstractions;
 using Refugio.Application.Contracts;
 using Refugio.Application.Services;
+using Refugio.Domain.Common;
 using Refugio.Domain.Entities;
 using Refugio.Tests.Helpers;
 
@@ -12,7 +13,7 @@ public class AdoptionServiceTests : ServiceTestBase
     private Task<T> Svc<T>(Func<IAdoptionService, Task<T>> action) => WithServiceAsync(action);
 
     private Task<Dog> SeedDog(string name = "TestDog")
-        => SeedAsync(db => { var d = Dog.CheckIn(name, "Lab", 12, "M", 10m); db.Dogs.Add(d); return d; });
+        => SeedAsync(db => { var d = Dog.CheckIn(name, "Lab", 12, "M", 10m, arrivalDate: DateTime.UtcNow); db.Dogs.Add(d); return d; });
 
     private Task<Adoption> SeedAdoption(int dogId, AdoptionStatus status = AdoptionStatus.Applied,
         string applicant = "Alice", string? email = "alice@test.com", DateTime? deletedAt = null)
@@ -334,6 +335,100 @@ public class AdoptionServiceTests : ServiceTestBase
         Assert.True(await Svc(s => s.PurgeAsync(gone.Id)));
         Assert.Null(await ReadDirectAsync<Adoption>(gone.Id));
     }
+
+    private Task<Adoption> SeedAdoptionOfType(int dogId, AdoptionType type, AdoptionStatus status)
+        => SeedAsync(db =>
+        {
+            var adoption = Adoption.Submit(dogId, "Ana", null, null, type, null, status);
+            db.Adoptions.Add(adoption);
+            return adoption;
+        });
+
+    private async Task<DogStatus> DogStatusAsync(int dogId) => (await ReadDirectAsync<Dog>(dogId))!.Status;
+
+    // F28: finalizing places the dog, whichever way the status changes.
+    [Fact]
+    public async Task Advance_ToFinalized_MarksTheDogAdopted()
+    {
+        var dog = await SeedDog();
+        var adoption = await SeedAdoptionOfType(dog.Id, AdoptionType.Adoption, AdoptionStatus.Approved);
+
+        await Svc(s => s.AdvanceAsync(adoption.Id));
+
+        Assert.Equal(DogStatus.Adopted, await DogStatusAsync(dog.Id));
+    }
+
+    [Fact]
+    public async Task ChangeStatus_ToFinalized_OfAFosterApplication_MarksTheDogFoster()
+    {
+        var dog = await SeedDog();
+        var adoption = await SeedAdoptionOfType(dog.Id, AdoptionType.Foster, AdoptionStatus.Approved);
+
+        await Svc(s => s.ChangeStatusAsync(new UpdateAdoptionStatusRequest(adoption.Id, AdoptionStatus.Finalized, null)));
+
+        Assert.Equal(DogStatus.Foster, await DogStatusAsync(dog.Id));
+    }
+
+    [Fact]
+    public async Task Update_ToFinalized_MarksTheDogAdopted()
+    {
+        var dog = await SeedDog();
+        var adoption = await SeedAdoptionOfType(dog.Id, AdoptionType.Adoption, AdoptionStatus.Approved);
+
+        await Svc(s => s.UpdateAsync(new UpdateAdoptionRequest(
+            adoption.Id, "Ana", null, null, AdoptionType.Adoption, AdoptionStatus.Finalized, null)));
+
+        Assert.Equal(DogStatus.Adopted, await DogStatusAsync(dog.Id));
+    }
+
+    [Fact]
+    public async Task ChangeStatus_ShortOfFinalized_LeavesTheDogAlone()
+    {
+        var dog = await SeedDog();
+        var adoption = await SeedAdoptionOfType(dog.Id, AdoptionType.Adoption, AdoptionStatus.Applied);
+
+        await Svc(s => s.AdvanceAsync(adoption.Id));
+
+        Assert.Equal(DogStatus.Available, await DogStatusAsync(dog.Id));
+    }
+
+    [Fact]
+    public async Task Restore_Throws_WhenDogDeleted()
+    {
+        var dog = await SeedAsync(db =>
+        {
+            var d = Dog.CheckIn("Gone", "Lab", 12, "M", 10m, arrivalDate: DateTime.UtcNow);
+            d.DeletedAt = DateTime.UtcNow;
+            db.Dogs.Add(d);
+            return d;
+        });
+        var adoption = await SeedAdoption(dog.Id, deletedAt: DateTime.UtcNow);
+
+        await Assert.ThrowsAsync<DomainRuleViolation>(() => Svc(s => s.RestoreAsync(adoption.Id)));
+        Assert.NotNull((await ReadDirectAsync<Adoption>(adoption.Id))!.DeletedAt);
+    }
+
+    [Fact]
+    public async Task Submit_Throws_WhenDogMissing()
+    {
+        await Assert.ThrowsAsync<ArgumentException>(() => Svc(s => s.SubmitAsync(
+            new CreateAdoptionRequest(999999, "X", null, null, AdoptionType.Adoption, null))));
+    }
+
+    [Fact]
+    public async Task Submit_Throws_WhenDogDeleted()
+    {
+        var dog = await SeedAsync(db =>
+        {
+            var d = Dog.CheckIn("Gone", "Lab", 12, "M", 10m, arrivalDate: DateTime.UtcNow);
+            d.DeletedAt = DateTime.UtcNow;
+            db.Dogs.Add(d);
+            return d;
+        });
+
+        await Assert.ThrowsAsync<ArgumentException>(() => Svc(s => s.SubmitAsync(
+            new CreateAdoptionRequest(dog.Id, "X", null, null, AdoptionType.Adoption, null))));
+    }
 }
 
 public sealed class CapturingEmailSender : IShelterEmailSender
@@ -362,7 +457,7 @@ public class AdoptionStatusEmailTests : ServiceTestBase
 
     private async Task<Adoption> SeedAdoptionWithEmail(string? email)
     {
-        var dog = await SeedAsync(db => { var d = Dog.CheckIn("EmailDog", "Lab", 12, "M", 10m); db.Dogs.Add(d); return d; });
+        var dog = await SeedAsync(db => { var d = Dog.CheckIn("EmailDog", "Lab", 12, "M", 10m, arrivalDate: DateTime.UtcNow); db.Dogs.Add(d); return d; });
         return await SeedAsync(db =>
         {
             var adoption = Adoption.Submit(dog.Id, "Tester", email, null, AdoptionType.Adoption, null);

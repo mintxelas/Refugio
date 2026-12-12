@@ -4,22 +4,28 @@ using Refugio.Domain.Entities;
 namespace Refugio.Domain.Repositories;
 
 /// <summary>
-/// Repository for the Dog aggregate. Child entities (medical records, medications,
-/// photos) are reached through here — they have no repository of their own.
+/// Repository for the Dog aggregate. Its Parts (photos) and its Dependents' medical side
+/// (medical records, medications) are reached through here — they have no repository of their own.
 /// </summary>
-public interface IDogRepository : IRepository<Dog>
+public interface IDogRepository : ISoftDeleteRepository<Dog>
 {
     Task<List<Dog>> SearchAsync(string? search, DogStatus? status);
     Task<Page<Dog>> SearchPagedAsync(string? search, DogStatus? status, int page, int pageSize);
     Task<Dog?> GetWithMedicalHistoryAsync(int id);
-    Task<bool> ExistsAsync(int dogId);
+    /// <summary>True when the dog exists and is Live (not soft-deleted). A missing parent is a 400 for its Dependents and a 404 on its own route.</summary>
+    Task<bool> IsLiveAsync(int dogId);
+    /// <summary>Whether the dog still has live medical records or medications.</summary>
+    Task<bool> HasLiveMedicalDependentsAsync(int dogId);
+    /// <summary>The Default photo URL and every gallery photo URL of the dog, deleted rows included.</summary>
+    Task<List<string>> GetPhotoUrlsAsync(int dogId);
 
     // Photos
     Task<List<DogPhoto>> GetPhotosAsync(int dogId);
-    Task<DogPhoto?> GetPhotoAsync(int photoId);
-    Task<bool> HasPhotosAsync(int dogId);
-    Task<DogPhoto?> GetLatestPhotoAsync(int dogId);
-    void AddPhoto(DogPhoto photo);
+    /// <summary>The live dog with its gallery, tracked. The Dog owns the Default photo rule.</summary>
+    Task<Dog?> GetWithPhotosAsync(int dogId);
+    /// <summary>The live dog that owns the photo, with its whole gallery, tracked.</summary>
+    Task<Dog?> GetWithPhotoAsync(int photoId);
+    /// <summary>Marks the photo for a real delete (no trash); the Dog has already updated its Default photo.</summary>
     void RemovePhotoPermanently(DogPhoto photo);
 
     // Medical records

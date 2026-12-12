@@ -8,11 +8,10 @@ namespace Refugio.Domain.Entities;
 /// Status changes via <see cref="ChangeStatus"/> raise <see cref="AdoptionStatusChanged"/>
 /// (which notifies the applicant by email); <see cref="UpdateDetails"/> edits silently.
 /// </summary>
-public class Adoption : Entity, IAggregateRoot
+public class Adoption : SoftDeletableEntity, IAggregateRoot
 {
     public int DogId { get; private set; }
     public Dog Dog { get; private set; } = null!;
-    public ICollection<AdoptionPhoto> Photos { get; } = [];
     public string ApplicantName { get; private set; } = "";
     public string? ApplicantEmail { get; private set; }
     public string? ApplicantPhone { get; private set; }
@@ -27,6 +26,8 @@ public class Adoption : Entity, IAggregateRoot
     public FeePaymentMethod? AdoptionFeePaymentMethod { get; private set; }
     public DateTime CreatedAt { get; private set; } = DateTime.UtcNow;
     public DateTime? UpdatedAt { get; private set; }
+    /// <summary>When the adoption entered Finalized. Set once; the reports use it.</summary>
+    public DateTime? FinalizedAt { get; private set; }
 
     private Adoption() { }
 
@@ -36,23 +37,28 @@ public class Adoption : Entity, IAggregateRoot
         AdoptionStatus status = AdoptionStatus.Applied, DateTime? createdAt = null,
         DateTime? preAdoptionDate = null, DateTime? adoptionDate = null,
         bool preAdoptionFeeCharged = false, bool adoptionFeeCharged = false,
-        FeePaymentMethod? preAdoptionFeePaymentMethod = null, FeePaymentMethod? adoptionFeePaymentMethod = null) => new()
+        FeePaymentMethod? preAdoptionFeePaymentMethod = null, FeePaymentMethod? adoptionFeePaymentMethod = null)
     {
-        DogId = dogId,
-        ApplicantName = applicantName,
-        ApplicantEmail = applicantEmail,
-        ApplicantPhone = applicantPhone,
-        Type = type,
-        Notes = notes,
-        Status = status,
-        CreatedAt = createdAt ?? DateTime.UtcNow,
-        PreAdoptionDate = preAdoptionDate,
-        AdoptionDate = adoptionDate,
-        PreAdoptionFeeCharged = preAdoptionFeeCharged,
-        AdoptionFeeCharged = adoptionFeeCharged,
-        PreAdoptionFeePaymentMethod = preAdoptionFeePaymentMethod,
-        AdoptionFeePaymentMethod = adoptionFeePaymentMethod
-    };
+        var created = createdAt ?? DateTime.UtcNow;
+        var adoption = new Adoption
+        {
+            DogId = dogId,
+            ApplicantName = applicantName,
+            ApplicantEmail = applicantEmail,
+            ApplicantPhone = applicantPhone,
+            Type = type,
+            Notes = notes,
+            CreatedAt = created,
+            PreAdoptionDate = preAdoptionDate,
+            AdoptionDate = adoptionDate,
+            PreAdoptionFeeCharged = preAdoptionFeeCharged,
+            AdoptionFeeCharged = adoptionFeeCharged,
+            PreAdoptionFeePaymentMethod = preAdoptionFeePaymentMethod,
+            AdoptionFeePaymentMethod = adoptionFeePaymentMethod
+        };
+        adoption.MoveTo(status, created);
+        return adoption;
+    }
 
     public void UpdateDetails(
         string applicantName, string? applicantEmail, string? applicantPhone,
@@ -61,11 +67,11 @@ public class Adoption : Entity, IAggregateRoot
         bool preAdoptionFeeCharged = false, bool adoptionFeeCharged = false,
         FeePaymentMethod? preAdoptionFeePaymentMethod = null, FeePaymentMethod? adoptionFeePaymentMethod = null)
     {
+        MoveTo(status, DateTime.UtcNow);
         ApplicantName = applicantName;
         ApplicantEmail = applicantEmail;
         ApplicantPhone = applicantPhone;
         Type = type;
-        Status = status;
         Notes = notes;
         PreAdoptionDate = preAdoptionDate;
         AdoptionDate = adoptionDate;
@@ -78,13 +84,26 @@ public class Adoption : Entity, IAggregateRoot
 
     public void ChangeStatus(AdoptionStatus newStatus, string? notes = null)
     {
-        if (IsTerminal(Status) && newStatus != Status)
-            throw new InvalidOperationException($"Adoption {Id} is already {Status} and cannot move to {newStatus}.");
-
-        Status = newStatus;
+        if (newStatus == Status) return;
+        MoveTo(newStatus, DateTime.UtcNow);
         UpdatedAt = DateTime.UtcNow;
         if (notes is not null) Notes = notes;
         Raise(new AdoptionStatusChanged(Id, ApplicantName, ApplicantEmail, newStatus));
+    }
+
+    /// <summary>A Finalized or Rejected adoption never leaves its status.</summary>
+    private void EnsureCanMoveTo(AdoptionStatus newStatus)
+    {
+        if (IsTerminal(Status) && newStatus != Status)
+            throw new DomainRuleViolation($"Adoption {Id} is already {Status} and cannot move to {newStatus}.");
+    }
+
+    /// <summary>The one way to change status: guards the terminal states and stamps the finalization.</summary>
+    private void MoveTo(AdoptionStatus newStatus, DateTime at)
+    {
+        EnsureCanMoveTo(newStatus);
+        if (newStatus == AdoptionStatus.Finalized && Status != AdoptionStatus.Finalized) FinalizedAt = at;
+        Status = newStatus;
     }
 
     private static bool IsTerminal(AdoptionStatus status) =>

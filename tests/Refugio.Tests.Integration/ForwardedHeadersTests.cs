@@ -1,14 +1,14 @@
 using System.Net;
-using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace Refugio.Tests.Integration;
 
 /// <summary>
 /// The Pi deployment sits behind a reverse proxy that terminates TLS; Kestrel only ever sees
-/// plain HTTP. Proves the app trusts X-Forwarded-Proto so redirects (the cookie-auth login
-/// redirect in particular) are built with scheme "https", not "http" — an "http" redirect on an
-/// https:// page is blocked by browsers as mixed content.
+/// plain HTTP. Proves the app trusts X-Forwarded-Proto, so it treats the request as https.
+/// The API answers 401 instead of a login redirect, so the proof is the auth cookie: with
+/// CookieSecurePolicy.SameAsRequest it carries the Secure flag only when the request is https.
 /// </summary>
 public class ForwardedHeadersTests : IClassFixture<ShelterWebFactory>
 {
@@ -20,16 +20,18 @@ public class ForwardedHeadersTests : IClassFixture<ShelterWebFactory>
     }
 
     [Fact]
-    public async Task LoginRedirect_HonorsForwardedProto_BuildsHttpsLocation()
+    public async Task Login_HonorsForwardedProto_IssuesSecureCookie()
     {
         var client = _factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
-        var request = new HttpRequestMessage(HttpMethod.Get, "/api/auth/me");
-        request.Headers.Add("X-Forwarded-Proto", "https");
-        request.Headers.Add("X-Forwarded-For", "203.0.113.1");
+        client.DefaultRequestHeaders.Add("X-Forwarded-Proto", "https");
+        client.DefaultRequestHeaders.Add("X-Forwarded-For", "203.0.113.1");
+        await ShelterWebFactory.AttachCsrfTokenAsync(client);
 
-        var response = await client.SendAsync(request);
+        var response = await client.PostAsJsonAsync("/api/auth/login",
+            new { email = "elena@havensanctuary.org", password = "shelter123" });
 
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.StartsWith("https://", response.Headers.Location!.ToString());
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var authCookie = response.Headers.GetValues("Set-Cookie").Single(c => c.StartsWith(".AspNetCore.Cookies"));
+        Assert.Contains("secure", authCookie, StringComparison.OrdinalIgnoreCase);
     }
 }

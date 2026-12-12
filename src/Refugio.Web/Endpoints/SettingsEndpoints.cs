@@ -15,7 +15,7 @@ public static class SettingsEndpoints
     public static RouteGroupBuilder MapSettingsEndpoints(this RouteGroupBuilder api)
     {
         api.MapGet("/settings", async (IActorRegistry actors, CancellationToken ct) =>
-            Results.Ok(await actors.Get<SettingsActor>().AskRequired<ShelterSettingsDto>(new GetSettings(), ct)))
+            Results.Ok(await actors.Get<SettingsActor>().AskRequired<ShelterSettingsDto>(new GetOrCreateSettings(), ct)))
             .RequireAuthorization();
 
         api.MapPut("/settings", async (UpdateSettingsRequest request, IActorRegistry actors, CancellationToken ct) =>
@@ -31,17 +31,20 @@ public static class SettingsEndpoints
             if (file.Length > 5 * 1024 * 1024) return Results.BadRequest(new { error = "too_large" });
             var dir = Path.Combine(env.WebRootPath, "branding");
             Directory.CreateDirectory(dir);
-            foreach (var old in Directory.GetFiles(dir, "logo.*")) File.Delete(old);
             const string fileName = "logo.png";
+            // Resize into a temp file first; the current logo is replaced only once the new one is valid.
+            var temp = Path.Combine(dir, $"upload-{Guid.NewGuid():N}.tmp");
             try
             {
-                await using var input = file.OpenReadStream();
-                ImageResizer.SaveSquareContainPng(input, Path.Combine(dir, fileName), 100);
+                await using (var input = file.OpenReadStream())
+                    ImageResizer.SaveSquareContainPng(input, temp, 100);
             }
             catch (Exception)
             {
+                File.Delete(temp);
                 return Results.BadRequest(new { error = "invalid_image" });
             }
+            File.Move(temp, Path.Combine(dir, fileName), overwrite: true);
             var url = $"/branding/{fileName}?v={DateTime.UtcNow.Ticks}";
             await actors.Get<SettingsActor>().AskRequired<bool>(new SetLogo(url), ct);
             return Results.Ok(new { url });

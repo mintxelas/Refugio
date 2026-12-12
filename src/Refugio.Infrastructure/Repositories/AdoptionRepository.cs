@@ -6,7 +6,7 @@ using Refugio.Infrastructure.Data;
 
 namespace Refugio.Infrastructure.Repositories;
 
-public class AdoptionRepository(ShelterDbContext db) : EfRepository<Adoption>(db), IAdoptionRepository
+public class AdoptionRepository(ShelterDbContext db) : EfSoftDeleteRepository<Adoption>(db), IAdoptionRepository
 {
     private IQueryable<Adoption> ReadQuery(AdoptionStatus? status)
     {
@@ -24,7 +24,6 @@ public class AdoptionRepository(ShelterDbContext db) : EfRepository<Adoption>(db
     public Task<Adoption?> GetWithDogAsync(int id)
         => Db.Adoptions.AsNoTracking()
             .Include(a => a.Dog)
-            .Include(a => a.Photos)
             .FirstOrDefaultAsync(a => a.Id == id);
 
     public override Task<List<Adoption>> GetDeletedAsync()
@@ -38,20 +37,5 @@ public class AdoptionRepository(ShelterDbContext db) : EfRepository<Adoption>(db
             .Include(a => a.Dog)
             .FirstOrDefaultAsync(a => a.Id == id);
 
-    public Task<List<AdoptionPhoto>> GetPhotosAsync(int adoptionId)
-        => Db.AdoptionPhotos
-            .Where(p => p.AdoptionId == adoptionId)
-            .OrderByDescending(p => p.UploadedAt)
-            .ToListAsync();
-
-    public Task<AdoptionPhoto?> GetPhotoAsync(int photoId)
-        => Db.AdoptionPhotos.FirstOrDefaultAsync(p => p.Id == photoId);
-
-    public void AddPhoto(AdoptionPhoto photo) => Db.AdoptionPhotos.Add(photo);
-
-    public void RemovePhotoPermanently(AdoptionPhoto photo)
-    {
-        Db.SkipSoftDeleteInterceptor = true;
-        Db.AdoptionPhotos.Remove(photo);
-    }
+    public Task<bool> AnyForDogAsync(int dogId) => Db.Adoptions.AnyAsync(a => a.DogId == dogId);
 }

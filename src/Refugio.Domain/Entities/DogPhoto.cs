@@ -2,8 +2,8 @@ using Refugio.Domain.Common;
 
 namespace Refugio.Domain.Entities;
 
-/// <summary>Child entity of the Dog aggregate: one gallery image, at most one default per dog.</summary>
-public class DogPhoto : Entity
+/// <summary>Part of the Dog aggregate: one gallery image. The Dog keeps at most one of them as the Default photo.</summary>
+public class DogPhoto : SoftDeletableEntity
 {
     public int DogId { get; private set; }
     public Dog? Dog { get; private set; }
@@ -13,11 +13,12 @@ public class DogPhoto : Entity
 
     private DogPhoto() { }
 
-    public static DogPhoto Create(int dogId, string url, bool isDefault = false) => new()
+    public static DogPhoto Create(int dogId, string url, bool isDefault = false, DateTime? uploadedAt = null) => new()
     {
         DogId = dogId,
         Url = url,
-        IsDefault = isDefault
+        IsDefault = isDefault,
+        UploadedAt = uploadedAt ?? DateTime.UtcNow
     };
 
     public void SetDefault(bool isDefault) => IsDefault = isDefault;

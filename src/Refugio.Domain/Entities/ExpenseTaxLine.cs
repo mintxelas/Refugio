@@ -2,21 +2,25 @@ using Refugio.Domain.Common;
 
 namespace Refugio.Domain.Entities;
 
-public class ExpenseTaxLine : Entity
+/// <summary>
+/// Value Object owned by the Expense: one IVA rate of an invoice. It has no identity; two lines
+/// with the same values are equal, and an edit replaces the lines as a whole.
+/// </summary>
+public sealed record ExpenseTaxLine
 {
-    public int ExpenseId { get; private set; }
-    public Expense? Expense { get; private set; }
-    public decimal IvaPercent { get; private set; }
-    public decimal Base { get; private set; }
-    public decimal Importe { get; private set; }
+    public Percentage IvaRate { get; private init; }
+    public Money TaxBase { get; private init; }
+    public Money IvaAmount { get; private init; }
 
     private ExpenseTaxLine() { }
 
-    public static ExpenseTaxLine Create(int expenseId, decimal ivaPercent, decimal baseAmount, decimal importe)
+    public static ExpenseTaxLine Create(decimal ivaRate, decimal taxBase, decimal ivaAmount)
     {
-        var expected = Math.Round(ivaPercent / 100m * baseAmount, 2);
-        if (expected != importe)
-            throw new ArgumentException($"Importe {importe} does not match IvaPercent {ivaPercent}% × Base {baseAmount} = {expected}.");
-        return new ExpenseTaxLine { ExpenseId = expenseId, IvaPercent = ivaPercent, Base = baseAmount, Importe = importe };
+        if (taxBase <= 0) throw new ArgumentException($"Tax base must be greater than zero, got {taxBase}.");
+        var rate = new Percentage(ivaRate);
+        var expected = new Money(taxBase).Percent(rate);
+        if (expected.Value != ivaAmount)
+            throw new ArgumentException($"IvaAmount {ivaAmount} does not match IvaRate {ivaRate}% × TaxBase {taxBase} = {expected.Value}.");
+        return new ExpenseTaxLine { IvaRate = rate, TaxBase = new Money(taxBase), IvaAmount = expected };
     }
 }

@@ -1,12 +1,13 @@
 using Microsoft.EntityFrameworkCore;
 using Refugio.Domain.Common;
 using Refugio.Domain.Entities;
+using Refugio.Domain.Helpers;
 using Refugio.Domain.Repositories;
 using Refugio.Infrastructure.Data;
 
 namespace Refugio.Infrastructure.Repositories;
 
-public class VolunteerRepository(ShelterDbContext db) : EfRepository<Volunteer>(db), IVolunteerRepository
+public class VolunteerRepository(ShelterDbContext db) : EfSoftDeleteRepository<Volunteer>(db), IVolunteerRepository
 {
     private IQueryable<Volunteer> Filter(VolunteerStatus? status)
     {
@@ -22,5 +23,17 @@ public class VolunteerRepository(ShelterDbContext db) : EfRepository<Volunteer>(
         => Filter(status).ToPageAsync(page, pageSize);
 
     public Task<Volunteer?> FindLoginCandidateAsync(string email)
-        => Db.Volunteers.FirstOrDefaultAsync(v => v.Email == email && v.CanLogin && v.Status == VolunteerStatus.Active);
+    {
+        var normalized = Volunteer.NormalizeEmail(email);
+        return Db.Volunteers.FirstOrDefaultAsync(v => v.Email == normalized && v.CanLogin && v.Status == VolunteerStatus.Active);
+    }
+
+    public Task<bool> OtherActiveManagerExistsAsync(int exceptId)
+        => Db.Volunteers.Where(v => v.Id != exceptId).AnyAsync(ActiveManagerSpecification.Expression);
+
+    public Task<bool> EmailTakenAsync(string email, int exceptId = 0)
+    {
+        var normalized = Volunteer.NormalizeEmail(email);
+        return Db.Volunteers.IgnoreQueryFilters().AnyAsync(v => v.Email == normalized && v.Id != exceptId);
+    }
 }

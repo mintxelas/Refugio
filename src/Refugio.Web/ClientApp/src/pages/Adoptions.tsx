@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { adoptionsApi } from '../api/adoptions';
 import { dogsApi } from '../api/dogs';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { StatusChip } from '../components/StatusChip';
+import { ErrorMessage } from '../components/ErrorMessage';
+import { actionErrorMessage } from '../api/errors';
 import { useAuth } from '../auth/AuthContext';
 import type { AdoptionDto, AdoptionStatus, AdoptionType, DogDto } from '../types';
 import { ADOPTION_STATUS_LABELS, ADOPTION_TYPE_LABELS } from '../labels';
@@ -14,7 +16,6 @@ const PAGE_SIZE = 5;
 export function Adoptions() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { user } = useAuth();
-  const navigate = useNavigate();
   const isManager = user?.role === 'Manager';
 
   // Per-column limits
@@ -26,6 +27,7 @@ export function Adoptions() {
   const [showNewForm, setShowNewForm] = useState(false);
   const [newForm, setNewForm] = useState({ dogId: '', applicantName: '', applicantEmail: '', applicantPhone: '', type: 'Adoption' as AdoptionType, notes: '' });
   const [newSaving, setNewSaving] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const load = () => {
     setLoading(true);
@@ -36,20 +38,29 @@ export function Adoptions() {
 
   useEffect(() => { load(); }, []);
 
-  const advanceStatus = async (id: number, current: AdoptionStatus) => {
-    const next: Record<AdoptionStatus, AdoptionStatus | null> = {
-      Applied: 'Interview', Interview: 'HomeCheck', HomeCheck: 'Approved', Approved: 'Finalized', Finalized: null, Rejected: null,
-    };
-    const n = next[current];
-    if (!n) return;
-    await adoptionsApi.updateStatus(id, n);
-    setAllAdoptions(as => as.map(a => a.id === id ? { ...a, status: n } : a));
+  const advanceStatus = async (id: number) => {
+    setActionError(null);
+    try {
+      const advanced = await adoptionsApi.advance(id);
+      setAllAdoptions(as => as.map(a => a.id === id ? { ...a, status: advanced.status, updatedAt: advanced.updatedAt } : a));
+    } catch (e) {
+      setActionError(actionErrorMessage(e));
+    }
   };
 
   const rejectAdoption = async (id: number) => {
     if (!confirm('¿Rechazar esta adopción?')) return;
-    await adoptionsApi.updateStatus(id, 'Rejected');
-    setAllAdoptions(as => as.map(a => a.id === id ? { ...a, status: 'Rejected' } : a));
+    await changeStatus(id, 'Rejected');
+  };
+
+  const changeStatus = async (id: number, status: AdoptionStatus) => {
+    setActionError(null);
+    try {
+      await adoptionsApi.updateStatus(id, status);
+      setAllAdoptions(as => as.map(a => a.id === id ? { ...a, status } : a));
+    } catch (e) {
+      setActionError(actionErrorMessage(e));
+    }
   };
 
   const createAdoption = async (e: React.FormEvent) => {
@@ -90,10 +101,12 @@ export function Adoptions() {
       <div className="flex items-center justify-between">
         <h2 className="font-headline-xl text-headline-xl text-primary">Adopciones</h2>
         <div className="flex gap-sm">
-          <a href="/api/export/adoptions" className="px-md py-2 rounded-lg border border-outline-variant text-label-md hover:bg-surface-container transition-all flex items-center gap-xs">
-            <span className="material-symbols-outlined" style={{ fontSize: 18 }}>download</span>
-            CSV
-          </a>
+          {isManager && (
+            <a href="/api/export/adoptions" className="px-md py-2 rounded-lg border border-outline-variant text-label-md hover:bg-surface-container transition-all flex items-center gap-xs">
+              <span className="material-symbols-outlined" style={{ fontSize: 18 }}>download</span>
+              CSV
+            </a>
+          )}
           <button onClick={() => setShowNewForm(!showNewForm)}
             className="bg-primary text-on-primary px-md py-2 rounded-lg font-label-md text-label-md hover:brightness-110 transition-all flex items-center gap-sm">
             <span className="material-symbols-outlined">add</span>
@@ -101,6 +114,8 @@ export function Adoptions() {
           </button>
         </div>
       </div>
+
+      {actionError && <ErrorMessage message={actionError} />}
 
       {/* New application form */}
       {showNewForm && (
@@ -158,8 +173,8 @@ export function Adoptions() {
                     {a.dog && <p className="text-label-sm text-on-surface-variant mb-sm">🐕 {a.dog.name}</p>}
                     <p className="text-label-sm text-on-surface-variant mb-sm">{new Date(a.createdAt).toLocaleDateString()}</p>
                     <div className="flex gap-1">
-                      {col !== 'Finalized' && (
-                        <button onClick={() => advanceStatus(a.id, col)}
+                      {isManager && col !== 'Finalized' && (
+                        <button onClick={() => advanceStatus(a.id)}
                           className="flex-1 bg-primary/10 text-primary py-1 rounded text-label-sm hover:bg-primary/20 transition-all">
                           Avanzar
                         </button>

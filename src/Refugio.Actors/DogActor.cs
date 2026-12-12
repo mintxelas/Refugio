@@ -14,6 +14,7 @@ public sealed class DogActor : ShelterActorBase<IDogService>
         Query<GetDogs>(async (s, m) => await s.GetDogsAsync(m.Search, m.Status));
         Query<GetDogsPaged>(async (s, m) => await s.GetDogsPagedAsync(m.Search, m.Status, m.Page, m.PageSize));
         Query<GetDog>(async (s, m) => await s.GetDogAsync(m.Id));
+        Query<DogIsLive>(async (s, m) => await s.DogIsLiveAsync(m.Id));
         Query<GetDeletedDogs>(async (s, _) => await s.GetDeletedDogsAsync());
         Query<GetDeletedDog>(async (s, m) => await s.GetDeletedDogAsync(m.Id));
         Command<CreateDogRequest>(async (s, m) => await s.CheckInDogAsync(m));
@@ -23,7 +24,6 @@ public sealed class DogActor : ShelterActorBase<IDogService>
         Command<PurgeDog>(async (s, m) => await s.PurgeDogAsync(m.Id));
 
         // Photo gallery
-        Command<SetDogPhoto>(async (s, m) => await s.SetDogPhotoAsync(m.Id, m.PhotoUrl));
         Query<GetDogPhotos>(async (s, m) => await s.GetDogPhotosAsync(m.DogId));
         Command<AddDogPhoto>(async (s, m) => await s.AddDogPhotoAsync(m.DogId, m.Url));
         Command<SetDefaultDogPhoto>(async (s, m) => await s.SetDefaultDogPhotoAsync(m.PhotoId));

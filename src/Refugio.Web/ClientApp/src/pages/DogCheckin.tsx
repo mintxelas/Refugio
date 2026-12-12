@@ -2,13 +2,15 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { dogsApi } from '../api/dogs';
 import { ErrorMessage } from '../components/ErrorMessage';
+import { localDate } from '../dates';
+import { validateDogForm } from '../dogForm';
 
 export function DogCheckin() {
   const navigate = useNavigate();
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localDate(new Date());
 
   const [form, setForm] = useState({
     name: '', breed: '', ageMonths: '', gender: 'Male',
@@ -18,21 +20,9 @@ export function DogCheckin() {
   const set = (field: string, value: string) =>
     setForm(f => ({ ...f, [field]: value }));
 
-  const validate = () => {
-    const e: string[] = [];
-    if (!form.name.trim()) e.push('El nombre es obligatorio.');
-    if (!form.breed.trim()) e.push('La raza es obligatoria.');
-    const age = parseInt(form.ageMonths, 10);
-    if (isNaN(age) || age < 0) e.push('La edad debe ser un número no negativo.');
-    const wt = parseFloat(form.weightKg);
-    if (isNaN(wt) || wt <= 0) e.push('El peso debe ser mayor que 0.');
-    if (!form.arrivalDate) e.push('La fecha de entrada es obligatoria.');
-    return e;
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const errs = validate();
+    const errs = validateDogForm(form);
     if (errs.length) { setErrors(errs); return; }
     setErrors([]);
     setSaving(true);

@@ -1,7 +1,10 @@
+using Microsoft.Extensions.DependencyInjection;
 using Refugio.Application.Contracts;
 using Refugio.Application.Services;
+using Refugio.Domain.Common;
 using Refugio.Domain.Entities;
 using Refugio.Domain.Helpers;
+using Refugio.Domain.Repositories;
 using Refugio.Tests.Helpers;
 
 namespace Refugio.Tests.Services;
@@ -11,10 +14,11 @@ public class VolunteerServiceTests : ServiceTestBase
     private Task<T> Svc<T>(Func<IVolunteerService, Task<T>> action) => WithServiceAsync(action);
 
     private Task<Volunteer> SeedVolunteer(string name = "Alice", VolunteerStatus status = VolunteerStatus.Active,
-        bool canLogin = false, string? password = null, string? preferredLanguage = null, DateTime? deletedAt = null)
+        bool canLogin = false, string? password = null, string? preferredLanguage = null, DateTime? deletedAt = null,
+        string role = Roles.Volunteer)
         => SeedAsync(db =>
         {
-            var volunteer = Volunteer.Register(name, $"{name.ToLower()}@test.com", null, Roles.Volunteer, null,
+            var volunteer = Volunteer.Register(name, $"{name.ToLower()}@test.com", null, role, null,
                 canLogin, password, preferredLanguage, status);
             volunteer.DeletedAt = deletedAt;
             db.Volunteers.Add(volunteer);
@@ -117,7 +121,7 @@ public class VolunteerServiceTests : ServiceTestBase
     [Fact]
     public async Task Update_ClearsPassword_WhenCanLoginFalse()
     {
-        var seeded = await SeedVolunteer("WithLogin", canLogin: true, password: "oldpw");
+        var seeded = await SeedVolunteer("WithLogin", canLogin: true, password: "oldpw1");
         var result = await Svc(s => s.UpdateAsync(
             new UpdateVolunteerRequest(seeded.Id, "WithLogin", seeded.Email, null, Roles.Volunteer, null, false, VolunteerStatus.Active)));
         Assert.NotNull(result);
@@ -140,7 +144,7 @@ public class VolunteerServiceTests : ServiceTestBase
     [Fact]
     public async Task Update_PersistsPreferredLanguage_WhenCanLogin()
     {
-        var seeded = await SeedVolunteer("Lang", canLogin: true, password: "pw");
+        var seeded = await SeedVolunteer("Lang", canLogin: true, password: "pw1234");
         var result = await Svc(s => s.UpdateAsync(
             new UpdateVolunteerRequest(seeded.Id, "Lang", seeded.Email, null, Roles.Volunteer, null, true, VolunteerStatus.Active, NewPassword: null, PreferredLanguage: "es-ES")));
         Assert.NotNull(result);
@@ -150,7 +154,7 @@ public class VolunteerServiceTests : ServiceTestBase
     [Fact]
     public async Task Update_ClearsPreferredLanguage_WhenCanLoginFalse()
     {
-        var seeded = await SeedVolunteer("HadLang", canLogin: true, password: "pw", preferredLanguage: "pt-BR");
+        var seeded = await SeedVolunteer("HadLang", canLogin: true, password: "pw1234", preferredLanguage: "pt-BR");
         var result = await Svc(s => s.UpdateAsync(
             new UpdateVolunteerRequest(seeded.Id, "HadLang", seeded.Email, null, Roles.Volunteer, null, false, VolunteerStatus.Active, PreferredLanguage: "pt-BR")));
         Assert.NotNull(result);
@@ -238,21 +242,6 @@ public class VolunteerServiceTests : ServiceTestBase
     }
 
     [Fact]
-    public async Task SetPhoto_ReturnsTrue_AndSetsUrl_WhenFound()
-    {
-        var seeded = await SeedVolunteer("Pic");
-        Assert.True(await Svc(s => s.SetPhotoAsync(seeded.Id, "/volunteers/1.jpg")));
-        var volunteer = await Svc(s => s.GetVolunteerAsync(seeded.Id));
-        Assert.Equal("/volunteers/1.jpg", volunteer!.PhotoUrl);
-    }
-
-    [Fact]
-    public async Task SetPhoto_ReturnsFalse_WhenNotFound()
-    {
-        Assert.False(await Svc(s => s.SetPhotoAsync(99999, "/volunteers/x.jpg")));
-    }
-
-    [Fact]
     public async Task GetDeleted_ReturnsOnlyDeleted()
     {
         await SeedVolunteer("ActiveVol");
@@ -276,5 +265,104 @@ public class VolunteerServiceTests : ServiceTestBase
     public async Task Restore_ReturnsFalse_WhenNotFound()
     {
         Assert.False(await Svc(s => s.RestoreAsync(99999)));
+    }
+
+    private Task<Volunteer> SeedManager(string name, VolunteerStatus status = VolunteerStatus.Active, DateTime? deletedAt = null)
+        => SeedVolunteer(name, status, canLogin: true, password: "secret123", deletedAt: deletedAt, role: Roles.Manager);
+
+    private Task<VolunteerDto?> Edit(Volunteer v, string? email = null, string? role = null,
+        VolunteerStatus? status = null, bool? canLogin = null)
+        => Svc(s => s.UpdateAsync(new UpdateVolunteerRequest(
+            v.Id, v.Name, email ?? v.Email, v.Phone, role ?? v.Role, v.Notes,
+            canLogin ?? v.CanLogin, status ?? v.Status)));
+
+    [Fact]
+    public async Task Register_EmailDifferingOnlyInCase_ThrowsDomainRuleViolation()
+    {
+        await SeedVolunteer("Dup");
+        await Assert.ThrowsAsync<DomainRuleViolation>(() => Svc(s => s.RegisterAsync(
+            new CreateVolunteerRequest("Twin", "DUP@Test.com", null, Roles.Volunteer, null))));
+    }
+
+    [Fact]
+    public async Task Register_EmailOfDeletedVolunteer_ThrowsDomainRuleViolation()
+    {
+        await SeedVolunteer("Gone", deletedAt: DateTime.UtcNow);
+        await Assert.ThrowsAsync<DomainRuleViolation>(() => Svc(s => s.RegisterAsync(
+            new CreateVolunteerRequest("Twin", "gone@test.com", null, Roles.Volunteer, null))));
+    }
+
+    [Fact]
+    public async Task Update_ToAnotherVolunteersEmail_ThrowsDomainRuleViolation()
+    {
+        await SeedVolunteer("Taken");
+        var other = await SeedVolunteer("Other");
+        await Assert.ThrowsAsync<DomainRuleViolation>(() => Edit(other, email: "Taken@test.com"));
+    }
+
+    [Fact]
+    public async Task Login_IgnoresEmailCase()
+    {
+        await SeedVolunteer("Hanna", canLogin: true, password: "pass1234");
+        Assert.NotNull(await Svc(s => s.LoginAsync("HANNA@Test.com", "pass1234")));
+    }
+
+    [Fact]
+    public async Task DemotingTheLastManager_ThrowsDomainRuleViolation()
+    {
+        var last = await SeedManager("Last");
+        await Assert.ThrowsAsync<DomainRuleViolation>(() => Edit(last, role: Roles.Volunteer));
+        Assert.Equal(Roles.Manager, (await ReadDirectAsync<Volunteer>(last.Id))!.Role);
+    }
+
+    [Fact]
+    public async Task DeactivatingTheLastManager_ThrowsDomainRuleViolation()
+    {
+        var last = await SeedManager("Last");
+        await Assert.ThrowsAsync<DomainRuleViolation>(() => Edit(last, status: VolunteerStatus.Inactive));
+        await Assert.ThrowsAsync<DomainRuleViolation>(() => Svc(s => s.ChangeStatusAsync(last.Id, VolunteerStatus.Inactive)));
+        Assert.Equal(VolunteerStatus.Active, (await ReadDirectAsync<Volunteer>(last.Id))!.Status);
+    }
+
+    [Fact]
+    public async Task DisablingLoginOfTheLastManager_ThrowsDomainRuleViolation()
+    {
+        var last = await SeedManager("Last");
+        await Assert.ThrowsAsync<DomainRuleViolation>(() => Edit(last, canLogin: false));
+        Assert.True((await ReadDirectAsync<Volunteer>(last.Id))!.CanLogin);
+    }
+
+    [Fact]
+    public async Task DeletingTheLastManager_ThrowsDomainRuleViolation()
+    {
+        var last = await SeedManager("Last");
+        await Assert.ThrowsAsync<DomainRuleViolation>(() => Svc(s => s.DeleteAsync(last.Id)));
+        Assert.Null((await ReadDirectAsync<Volunteer>(last.Id))!.DeletedAt);
+    }
+
+    [Fact]
+    public async Task DemotingAManager_IsAllowed_WhileAnotherActiveManagerRemains()
+    {
+        var first = await SeedManager("First");
+        await SeedManager("Second");
+        Assert.NotNull(await Edit(first, role: Roles.Volunteer));
+    }
+
+    [Fact]
+    public async Task ADeletedManager_DoesNotCountAsTheOtherManager()
+    {
+        var last = await SeedManager("Last");
+        await SeedManager("Gone", deletedAt: DateTime.UtcNow);
+        await Assert.ThrowsAsync<DomainRuleViolation>(() => Edit(last, role: Roles.Volunteer));
+    }
+
+    [Fact]
+    public async Task EmailTaken_NormalizesItsArgument()
+    {
+        await SeedVolunteer("Dup");
+        using var scope = ScopeFactory.CreateScope();
+        var repository = scope.ServiceProvider.GetRequiredService<IVolunteerRepository>();
+
+        Assert.True(await repository.EmailTakenAsync("  DUP@Test.com "));
     }
 }

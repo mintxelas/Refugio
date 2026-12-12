@@ -4,30 +4,21 @@ import { dogsApi } from '../api/dogs';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { ErrorMessage } from '../components/ErrorMessage';
 import { StatusChip } from '../components/StatusChip';
-import type { DogDto, MedicalRecordDto, MedicationDto, DogPhotoDto } from '../types';
+import type { DogDto, DogPhotoDto } from '../types';
 
 export function DogDetail() {
   const { id } = useParams<{ id: string }>();
   const dogId = parseInt(id!, 10);
 
   const [dog, setDog] = useState<DogDto | null>(null);
-  const [medical, setMedical] = useState<MedicalRecordDto[]>([]);
-  const [medications, setMedications] = useState<MedicationDto[]>([]);
   const [photos, setPhotos] = useState<DogPhotoDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    Promise.all([
-      dogsApi.get(dogId),
-      dogsApi.getMedicalRecords(dogId),
-      dogsApi.getMedications(dogId),
-      dogsApi.getPhotos(dogId),
-    ])
-      .then(([d, m, meds, p]) => {
+    Promise.all([dogsApi.get(dogId), dogsApi.getPhotos(dogId)])
+      .then(([d, p]) => {
         setDog(d);
-        setMedical(m);
-        setMedications(meds);
         setPhotos(p);
       })
       .catch(() => setError('Perro no encontrado.'))
@@ -37,6 +28,8 @@ export function DogDetail() {
   if (loading) return <LoadingSpinner />;
   if (error || !dog) return <div className="p-margin-desktop"><ErrorMessage message={error || 'No encontrado'} /></div>;
 
+  const medical = dog.medicalRecords ?? [];
+  const medications = dog.medications ?? [];
   const mainPhoto = photos.find(p => p.isDefault) ?? photos[0];
 
   return (

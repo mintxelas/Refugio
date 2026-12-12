@@ -1,4 +1,4 @@
-import { api, postAction, qs } from './client';
+import { api, qs } from './client';
 import type { AdoptionDto, Page, AdoptionStatus, AdoptionType, FeePaymentMethod } from '../types';
 
 export const adoptionsApi = {
@@ -26,12 +26,15 @@ export const adoptionsApi = {
     preAdoptionFeePaymentMethod?: FeePaymentMethod | null; adoptionFeePaymentMethod?: FeePaymentMethod | null;
   }) => api.put<AdoptionDto>(`/api/adoptions/${id}`, body),
 
+  /** The server moves the adoption to the next pipeline status and answers with it. */
+  advance: (id: number) => api.post<AdoptionDto>(`/api/adoptions/${id}/advance`),
+
   updateStatus: (id: number, newStatus: AdoptionStatus) =>
     api.put<AdoptionDto>(`/api/adoptions/${id}/status`, { id, newStatus, notes: null }),
 
   delete: (id: number) => api.del(`/api/adoptions/${id}`),
 
   getDeleted: () => api.get<AdoptionDto[]>('/api/adoptions/deleted'),
-  restore: (id: number) => postAction(`/api/adoptions/${id}/restore`),
-  purge: (id: number) => postAction(`/api/adoptions/${id}/purge`),
+  restore: (id: number) => api.post<void>(`/api/adoptions/${id}/restore`),
+  purge: (id: number) => api.post<void>(`/api/adoptions/${id}/purge`),
 };

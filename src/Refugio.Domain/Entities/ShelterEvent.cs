@@ -18,21 +18,26 @@ public class ShelterEvent : Entity, IAggregateRoot
     public static ShelterEvent Schedule(
         string title, DateTime startDateTime, DateTime endDateTime,
         string? location = null, string? description = null,
-        string eventType = "General", int? assignedVolunteers = null) => new()
+        string eventType = "General", int? assignedVolunteers = null)
     {
-        Title = title,
-        StartDateTime = startDateTime,
-        EndDateTime = endDateTime,
-        Location = location,
-        Description = description,
-        EventType = eventType,
-        AssignedVolunteers = assignedVolunteers
-    };
+        DateOrder.Ensure(startDateTime, endDateTime, "Shelter event");
+        return new ShelterEvent
+        {
+            Title = title,
+            StartDateTime = startDateTime,
+            EndDateTime = endDateTime,
+            Location = location,
+            Description = description,
+            EventType = eventType,
+            AssignedVolunteers = assignedVolunteers
+        };
+    }
 
     public void Update(
         string title, DateTime startDateTime, DateTime endDateTime,
         string? location, string? description, string eventType, int? assignedVolunteers)
     {
+        DateOrder.Ensure(startDateTime, endDateTime, "Shelter event");
         Title = title;
         StartDateTime = startDateTime;
         EndDateTime = endDateTime;

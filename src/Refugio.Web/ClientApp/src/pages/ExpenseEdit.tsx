@@ -1,28 +1,33 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { financeApi } from '../api/finance';
+import { useAuth } from '../auth/AuthContext';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { ErrorMessage } from '../components/ErrorMessage';
+import { actionErrorMessage } from '../api/errors';
 import type { ExpensePhotoDto, ExpenseCategory } from '../types';
 import { EXPENSE_CATEGORY_LABELS } from '../labels';
+import { expectedIvaAmount, taxLinesTotal } from '../taxLines';
+import { formatEuro } from '../format';
+import { localDate } from '../dates';
 
 const CATEGORIES: ExpenseCategory[] = ['Medical', 'Food', 'Facilities', 'Supplies', 'Transport', 'Other'];
 const INPUT = 'w-full px-md py-2.5 bg-surface-container border border-outline-variant rounded-lg text-body-md focus:ring-2 focus:ring-primary focus:border-primary transition-all';
 const LBL = 'block text-label-md font-label-md text-on-surface mb-1';
 const SMALL_INPUT = 'w-full px-2 py-1.5 bg-surface-container border border-outline-variant rounded-md text-body-sm focus:ring-1 focus:ring-primary focus:border-primary transition-all';
 
-type TaxRow = { ivaPercent: string; base: string; importe: string };
+type TaxRow = { ivaRate: string; taxBase: string; ivaAmount: string };
 
-const emptyRow = (): TaxRow => ({ ivaPercent: '', base: '', importe: '' });
+const emptyRow = (): TaxRow => ({ ivaRate: '', taxBase: '', ivaAmount: '' });
 
 function validateRow(row: TaxRow): string | null {
-  const iva = parseFloat(row.ivaPercent);
-  const base = parseFloat(row.base);
-  const imp = parseFloat(row.importe);
-  if (isNaN(iva) || isNaN(base) || isNaN(imp)) return 'Todos los campos son obligatorios.';
-  if (base <= 0) return 'La base debe ser mayor que 0.';
-  const expected = Math.round(iva / 100 * base * 100) / 100;
-  if (expected !== imp) return `El importe debe ser ${iva}% × Base = ${expected.toFixed(2)}.`;
+  const iva = parseFloat(row.ivaRate);
+  const taxBase = parseFloat(row.taxBase);
+  const ivaAmount = parseFloat(row.ivaAmount);
+  if (isNaN(iva) || isNaN(taxBase) || isNaN(ivaAmount)) return 'Todos los campos son obligatorios.';
+  if (taxBase <= 0) return 'La base debe ser mayor que 0.';
+  const expected = expectedIvaAmount(iva, taxBase);
+  if (expected !== ivaAmount) return `El importe debe ser ${iva}% × Base = ${expected.toFixed(2)}.`;
   return null;
 }
 
@@ -31,6 +36,8 @@ export function ExpenseEdit() {
   const isNew = id === 'new';
   const expenseId = isNew ? 0 : parseInt(id!, 10);
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const isManager = user?.role === 'Manager';
   const photoRef = useRef<HTMLInputElement>(null);
 
   const [loading, setLoading] = useState(!isNew);
@@ -42,6 +49,7 @@ export function ExpenseEdit() {
 
   const [form, setForm] = useState({
     description: '', amount: '', category: 'Other', notes: '',
+    date: localDate(new Date()),
   });
 
   useEffect(() => {
@@ -51,13 +59,13 @@ export function ExpenseEdit() {
       financeApi.getExpensePhotos(expenseId),
     ])
       .then(([e, p]) => {
-        setForm({ description: e.description, amount: String(e.amount), category: e.category, notes: e.notes ?? '' });
+        setForm({ description: e.description, amount: String(e.amount), category: e.category, notes: e.notes ?? '', date: e.date.substring(0, 10) });
         setPhotos(p);
         if (e.taxLines?.length) {
           setTaxLines(e.taxLines.map(t => ({
-            ivaPercent: String(t.ivaPercent),
-            base: String(t.base),
-            importe: String(t.importe),
+            ivaRate: String(t.ivaRate),
+            taxBase: String(t.taxBase),
+            ivaAmount: String(t.ivaAmount),
           })));
           setRowErrors(e.taxLines.map(() => null));
         }
@@ -93,6 +101,11 @@ export function ExpenseEdit() {
     const newRowErrors = taxLines.map(validateRow);
     setRowErrors(newRowErrors);
     if (newRowErrors.some(e => e !== null)) errs.push('Corrige los errores de las líneas de IVA antes de guardar.');
+    else {
+      const total = taxLinesTotal(taxLines.map(r => ({ taxBase: parseFloat(r.taxBase), ivaAmount: parseFloat(r.ivaAmount) })));
+      if (Math.round(parseFloat(form.amount) * 100) !== Math.round(total * 100))
+        errs.push(`El importe debe ser igual a la suma de base e IVA de las líneas: ${formatEuro(total)}.`);
+    }
 
     if (errs.length) { setErrors(errs); return; }
     setSaving(true);
@@ -102,10 +115,11 @@ export function ExpenseEdit() {
         amount: parseFloat(form.amount),
         category: form.category,
         notes: form.notes.trim() || null,
+        date: form.date,
         taxLines: taxLines.map(r => ({
-          ivaPercent: parseFloat(r.ivaPercent),
-          base: parseFloat(r.base),
-          importe: parseFloat(r.importe),
+          ivaRate: parseFloat(r.ivaRate),
+          taxBase: parseFloat(r.taxBase),
+          ivaAmount: parseFloat(r.ivaAmount),
         })),
       };
       if (isNew) await financeApi.createExpense(body);
@@ -135,8 +149,12 @@ export function ExpenseEdit() {
 
   const deletePhoto = async (photoId: number) => {
     if (!confirm('¿Eliminar esta foto?')) return;
-    await financeApi.deleteExpensePhoto(photoId);
-    setPhotos(ps => ps.filter(p => p.id !== photoId));
+    try {
+      await financeApi.deleteExpensePhoto(photoId);
+      setPhotos(ps => ps.filter(p => p.id !== photoId));
+    } catch (e) {
+      setErrors([actionErrorMessage(e)]);
+    }
   };
 
   if (loading) return <LoadingSpinner />;
@@ -161,6 +179,7 @@ export function ExpenseEdit() {
               </select>
             </div>
           </div>
+          <div><label className={LBL}>Fecha</label><input type="date" value={form.date} onChange={e => set('date', e.target.value)} className={INPUT} /></div>
           <div><label className={LBL}>Notas</label><textarea value={form.notes} onChange={e => set('notes', e.target.value)} rows={2} className={INPUT} /></div>
 
           {/* Tax lines */}
@@ -192,8 +211,8 @@ export function ExpenseEdit() {
                       <td className="px-2 py-1.5">
                         <input
                           type="number" step="0.01" min="0"
-                          value={row.ivaPercent}
-                          onChange={e => setRow(i, 'ivaPercent', e.target.value)}
+                          value={row.ivaRate}
+                          onChange={e => setRow(i, 'ivaRate', e.target.value)}
                           className={SMALL_INPUT}
                           placeholder="21"
                         />
@@ -201,8 +220,8 @@ export function ExpenseEdit() {
                       <td className="px-2 py-1.5">
                         <input
                           type="number" step="0.01" min="0.01"
-                          value={row.base}
-                          onChange={e => setRow(i, 'base', e.target.value)}
+                          value={row.taxBase}
+                          onChange={e => setRow(i, 'taxBase', e.target.value)}
                           className={SMALL_INPUT}
                           placeholder="0.00"
                         />
@@ -210,8 +229,8 @@ export function ExpenseEdit() {
                       <td className="px-2 py-1.5">
                         <input
                           type="number" step="0.01" min="0"
-                          value={row.importe}
-                          onChange={e => setRow(i, 'importe', e.target.value)}
+                          value={row.ivaAmount}
+                          onChange={e => setRow(i, 'ivaAmount', e.target.value)}
                           className={SMALL_INPUT}
                           placeholder="0.00"
                         />
@@ -262,9 +281,11 @@ export function ExpenseEdit() {
               <div key={p.id} className="relative group">
                 <img src={p.url} alt="" className="w-24 h-24 rounded-lg object-cover" />
                 <div className="absolute inset-0 bg-black/40 rounded-lg opacity-0 group-hover:opacity-100 flex items-center justify-center">
-                  <button onClick={() => deletePhoto(p.id)} className="w-6 h-6 bg-error rounded flex items-center justify-center text-on-error">
-                    <span className="material-symbols-outlined" style={{ fontSize: 14 }}>delete</span>
-                  </button>
+                  {isManager && (
+                    <button onClick={() => deletePhoto(p.id)} title="Eliminar foto" className="w-6 h-6 bg-error rounded flex items-center justify-center text-on-error">
+                      <span className="material-symbols-outlined" style={{ fontSize: 14 }}>delete</span>
+                    </button>
+                  )}
                 </div>
               </div>
             ))}

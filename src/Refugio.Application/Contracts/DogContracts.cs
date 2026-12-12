@@ -7,8 +7,7 @@ public record DogDto(
     string? PhotoUrl, string? Traits, string? Notes, DateTime ArrivalDate, decimal WeightKg,
     DateTime? DeletedAt,
     List<MedicalRecordDto>? MedicalRecords = null,
-    List<MedicationDto>? Medications = null,
-    List<DogPhotoDto>? Photos = null);
+    List<MedicationDto>? Medications = null);
 
 public record MedicalRecordDto(
     int Id, int DogId, DateTime VisitDate, string VetName, string Diagnosis, string Treatment,
@@ -22,14 +21,16 @@ public record DogPhotoDto(int Id, int DogId, string Url, bool IsDefault, DateTim
 
 public record CreateDogRequest(
     string Name, string Breed, int AgeMonths, string Gender, decimal WeightKg,
-    string? PhotoUrl, string? Traits, string? Notes, DateTime ArrivalDate);
+    string? PhotoUrl, string? Traits, string? Notes, DateTime? ArrivalDate);
 
+/// <summary>The Default photo is not part of the edit: only the photo gallery changes it.</summary>
 public record UpdateDogRequest(
     int Id, string Name, string Breed, int AgeMonths, string Gender, DogStatus Status,
-    decimal WeightKg, string? PhotoUrl, string? Traits, string? Notes, DateTime ArrivalDate);
+    decimal WeightKg, string? Traits, string? Notes, DateTime? ArrivalDate);
 
 public record CreateMedicalRecordRequest(
-    int DogId, string VetName, string Diagnosis, string Treatment, string? Notes, DateTime? NextVisitDate);
+    int DogId, string VetName, string Diagnosis, string Treatment, string? Notes, DateTime? NextVisitDate,
+    DateTime? VisitDate = null);
 
 public record UpdateMedicalRecordRequest(
     int Id, string VetName, string Diagnosis, string Treatment, string? Notes,

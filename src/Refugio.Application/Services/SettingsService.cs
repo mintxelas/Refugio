@@ -8,19 +8,19 @@ namespace Refugio.Application.Services;
 
 public interface ISettingsService
 {
-    Task<ShelterSettingsDto> GetAsync();
+    Task<ShelterSettingsDto> GetOrCreateAsync();
     Task<ShelterSettingsDto> UpdateAsync(UpdateSettingsRequest request);
     Task<bool> SetLogoAsync(string logoUrl);
 }
 
 public class SettingsService(ISettingsRepository settings, IUnitOfWork unitOfWork) : ISettingsService
 {
-    public async Task<ShelterSettingsDto> GetAsync()
-        => (await GetOrCreateAsync()).ToDto();
+    public async Task<ShelterSettingsDto> GetOrCreateAsync()
+        => (await LoadOrCreateAsync()).ToDto();
 
     public async Task<ShelterSettingsDto> UpdateAsync(UpdateSettingsRequest request)
     {
-        var current = await GetOrCreateAsync();
+        var current = await LoadOrCreateAsync();
         current.Update(request.Name, request.Phrase);
         await unitOfWork.SaveChangesAsync();
         return current.ToDto();
@@ -28,13 +28,13 @@ public class SettingsService(ISettingsRepository settings, IUnitOfWork unitOfWor
 
     public async Task<bool> SetLogoAsync(string logoUrl)
     {
-        var current = await GetOrCreateAsync();
+        var current = await LoadOrCreateAsync();
         current.SetLogo(logoUrl);
         await unitOfWork.SaveChangesAsync();
         return true;
     }
 
-    private async Task<ShelterSettings> GetOrCreateAsync()
+    private async Task<ShelterSettings> LoadOrCreateAsync()
     {
         var current = await settings.GetAsync();
         if (current is null)

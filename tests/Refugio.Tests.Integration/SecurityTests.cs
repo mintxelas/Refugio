@@ -34,9 +34,7 @@ public class SecurityTests : IClassFixture<ShelterWebFactory>
             Password = "pwn12345"
         });
 
-        Assert.True(
-            response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Redirect,
-            $"Expected 401 or redirect, got {response.StatusCode}");
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]
@@ -50,60 +48,48 @@ public class SecurityTests : IClassFixture<ShelterWebFactory>
             CanLogin = false
         });
 
-        Assert.True(
-            response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Redirect,
-            $"Expected 401 or redirect, got {response.StatusCode}");
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     // ── CRIT-2: protected financial + PII endpoints require auth ─────────
 
     [Fact]
-    public async Task AnonGet_Donations_Returns401OrRedirect()
+    public async Task AnonGet_Donations_Answers401()
     {
         var response = await AnonClient().GetAsync("/api/donations");
-        Assert.True(
-            response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Redirect,
-            $"Expected 401 or redirect, got {response.StatusCode}");
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]
-    public async Task AnonGet_Expenses_Returns401OrRedirect()
+    public async Task AnonGet_Expenses_Answers401()
     {
         var response = await AnonClient().GetAsync("/api/expenses");
-        Assert.True(
-            response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Redirect,
-            $"Expected 401 or redirect, got {response.StatusCode}");
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]
-    public async Task AnonGet_Adoptions_Returns401OrRedirect()
+    public async Task AnonGet_Adoptions_Answers401()
     {
         var response = await AnonClient().GetAsync("/api/adoptions");
-        Assert.True(
-            response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Redirect,
-            $"Expected 401 or redirect, got {response.StatusCode}");
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]
-    public async Task AnonGet_Volunteers_Returns401OrRedirect()
+    public async Task AnonGet_Volunteers_Answers401()
     {
         var response = await AnonClient().GetAsync("/api/volunteers");
-        Assert.True(
-            response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Redirect,
-            $"Expected 401 or redirect, got {response.StatusCode}");
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]
-    public async Task AnonGet_UrgentMedications_Returns401OrRedirect()
+    public async Task AnonGet_UrgentMedications_Answers401()
     {
         var response = await AnonClient().GetAsync("/api/reports/urgent-medications");
-        Assert.True(
-            response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Redirect,
-            $"Expected 401 or redirect, got {response.StatusCode}");
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]
-    public async Task AnonPost_CreateDonation_Returns401OrRedirect()
+    public async Task AnonPost_CreateDonation_Answers401()
     {
         var response = await AnonClient().PostAsJsonAsync("/api/donations", new
         {
@@ -111,13 +97,11 @@ public class SecurityTests : IClassFixture<ShelterWebFactory>
             Amount = 1m,
             Category = "OneTime"
         });
-        Assert.True(
-            response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Redirect,
-            $"Expected 401 or redirect, got {response.StatusCode}");
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]
-    public async Task AnonPost_CreateDog_Returns401OrRedirect()
+    public async Task AnonPost_CreateDog_Answers401()
     {
         var response = await AnonClient().PostAsJsonAsync("/api/dogs", new
         {
@@ -128,18 +112,16 @@ public class SecurityTests : IClassFixture<ShelterWebFactory>
             WeightKg = 1m,
             ArrivalDate = DateTime.UtcNow
         });
-        Assert.True(
-            response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Redirect,
-            $"Expected 401 or redirect, got {response.StatusCode}");
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     // ── Public endpoints still reachable without auth ─────────────────────
 
     [Fact]
-    public async Task AnonGet_Dashboard_ReturnsOk()
+    public async Task AnonGet_Dashboard_Answers401()
     {
         var response = await AnonClient().GetAsync("/api/dashboard");
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]

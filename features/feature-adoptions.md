@@ -49,7 +49,7 @@ No default-photo concept. **Behaviors:** `AdoptionPhoto.Create(adoptionId, url)`
 
 ### UC-A3: Advance an application one step
 - **UI:** kanban card action.
-- **API:** `POST /api/adoptions/{id}/advance` (auth) — moves to `NextStatus()` and redirects `/adoptions`.
+- **API:** `POST /api/adoptions/{id}/advance` (auth) — moves to `NextStatus()` and answers 200 with the adoption DTO (404 when missing). Reaching Finalized sets the dog's status: Adopted for an adoption, Foster for a foster.
 - **Side effect:** raises `AdoptionStatusChanged` → applicant email.
 
 ### UC-A4: Reject an application
@@ -63,16 +63,11 @@ No default-photo concept. **Behaviors:** `AdoptionPhoto.Create(adoptionId, url)`
 - **API:** `PUT /api/adoptions/{id}` → 200/404.
 - **Rule:** `UpdateDetails` may change status but sends **no** email.
 
-### UC-A6b: Photo gallery
-- **API:**
-  - `GET /api/adoptions/{id}/photos` — list photos.
-  - `POST /api/adoptions/{id}/photos` — multi-file upload (field `Photos`), `.jpg/.png` only, max 2 MB each, stored as `wwwroot/photos/adoption/{adoptionId}/{guid}.{ext}`, URL persisted in DB, redirect to `/adoptions/{id}`.
-  - `POST /api/adoptions/{id}/photos/upload` — JSON variant (React SPA), returns `{ urls: [...] }`.
-  - `POST /api/adoptions/photos/{photoId}/delete?adoptionId=` — removes record and deletes file from disk (auth).
-- `AdoptionDto.Photos` is populated when fetching a single adoption via `GET /api/adoptions/{id}`.
+### UC-A6b: Photo gallery (retired)
+- There is no upload, list or delete endpoint for adoption photos. The `AdoptionPhoto` table and `AdoptionDto.Photos` remain for rows written earlier; purging a dog still deletes their files.
 
 ### UC-A7: Delete / restore / purge (Manager)
-- **API:** `DELETE /api/adoptions/{id}` (204/404), `POST /api/adoptions/{id}/delete` (redirect `/adoptions`), `/restore` and `/purge` (redirect `/admin/deleted?tab=adoptions`). Deleted listings: `GET /api/adoptions/deleted[/{id}]`.
+- **API:** `DELETE /api/adoptions/{id}` (204/404), `POST /api/adoptions/{id}/restore` and `POST /api/adoptions/{id}/purge` (204/404). Deleted listings: `GET /api/adoptions/deleted[/{id}]`.
 
 ### UC-A8: Export adoptions CSV
 - **API:** `GET /api/export/adoptions` (auth) — columns: ID, Applicant Name, Email, Phone, Type, Status, Dog Name, Created, Updated, Notes. RFC-style quoting for commas/quotes/newlines.

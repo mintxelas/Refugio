@@ -70,6 +70,6 @@ Catalog and lifecycle of the shelter's dogs: check-in, profile management, statu
 - **Rule:** at most one default photo per dog. Files are organized per-dog under `wwwroot/photos/dogs/{dogId}/`.
 
 ### UC-D7: Delete / restore / purge dog (Manager)
-- **API:** `DELETE /api/dogs/{id}` (REST, 204/404), `POST /api/dogs/{id}/delete` (UI form → redirect `/dogs`), `POST /api/dogs/{id}/restore` and `POST /api/dogs/{id}/purge` (redirect `/admin/deleted?tab=dogs`).
+- **API:** `DELETE /api/dogs/{id}` (REST, 204/404), `POST /api/dogs/{id}/restore` and the purge call (204/404). The legacy `POST .../delete` form routes are gone.
 - **Rules:** delete is a soft delete (interceptor); purge removes permanently. Children of a deleted dog cannot be restored while the parent is deleted (see [Admin](feature-admin-deleted.md)).
 - **Deleted listings:** `GET /api/dogs/deleted`, `GET /api/dogs/deleted/{id}` (Manager).

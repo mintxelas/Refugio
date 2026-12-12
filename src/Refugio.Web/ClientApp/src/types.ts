@@ -31,7 +31,6 @@ export interface DogDto {
   deletedAt: string | null;
   medicalRecords?: MedicalRecordDto[];
   medications?: MedicationDto[];
-  photos?: DogPhotoDto[];
 }
 
 export interface MedicalRecordDto {
@@ -101,10 +100,9 @@ export interface DonationDto {
 }
 
 export interface ExpenseTaxLineDto {
-  id: number;
-  ivaPercent: number;
-  base: number;
-  importe: number;
+  ivaRate: number;
+  taxBase: number;
+  ivaAmount: number;
 }
 
 export interface ExpenseDto {
@@ -112,10 +110,9 @@ export interface ExpenseDto {
   description: string;
   amount: number;
   date: string;
-  category: string;
+  category: ExpenseCategory;
   notes: string | null;
   deletedAt: string | null;
-  photos?: ExpensePhotoDto[];
   taxLines?: ExpenseTaxLineDto[];
 }
 
@@ -135,6 +132,7 @@ export interface GoalDto {
   deadline: string | null;
   createdAt: string;
   deletedAt: string | null;
+  progressPercent: number;
 }
 
 export interface VolunteerDto {
@@ -148,7 +146,6 @@ export interface VolunteerDto {
   notes: string | null;
   canLogin: boolean;
   preferredLanguage: string | null;
-  photoUrl: string | null;
   deletedAt: string | null;
 }
 
@@ -160,7 +157,7 @@ export interface ShelterTaskDto {
   isCompleted: boolean;
   location: string | null;
   assignedVolunteerId: number | null;
-  assignedVolunteer?: VolunteerDto;
+  assignedVolunteer?: { id: number; name: string };
 }
 
 export interface ShelterEventDto {
@@ -186,8 +183,9 @@ export interface DashboardStats {
   totalDogs: number;
   newAdoptions: number;
   urgentMeds: number;
-  totalDonations: number;
-  donationGoal: number;
+  goalsRaised: number;
+  goalsTarget: number;
+  goalsPercent: number;
 }
 
 export interface MonthSummary {

@@ -50,28 +50,6 @@ public static class PhotoFiles
     }
 
     /// <summary>
-    /// Validates and saves a single replacing "primary" photo (e.g. a dog's or volunteer's main
-    /// picture) into <paramref name="dir"/> (created if missing), deleting any existing
-    /// <c>primary.*</c> file first. Returns null without writing anything when the file is
-    /// missing, empty, too large, or fails the extension/magic-bytes checks.
-    /// </summary>
-    public static async Task<string?> SavePrimaryPhoto(
-        IFormFile? file, string dir, string urlPrefix, int maxBytes = 2 * 1024 * 1024)
-    {
-        if (file is null || file.Length == 0 || file.Length > maxBytes) return null;
-        var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
-        if (!IsImageExtension(ext)) return null;
-        if (!HasImageBytes(file)) return null;
-
-        Directory.CreateDirectory(dir);
-        foreach (var old in Directory.GetFiles(dir, "primary.*")) File.Delete(old);
-        var fileName = $"primary{ext}";
-        await using var stream = File.Create(Path.Combine(dir, fileName));
-        await file.CopyToAsync(stream);
-        return $"{urlPrefix}/{fileName}";
-    }
-
-    /// <summary>
     /// Hard-deletes the wwwroot-relative file an app-generated photo URL points to.
     /// No-op for empty URLs, external (http) URLs, or files that no longer exist.
     /// </summary>

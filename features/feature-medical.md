@@ -56,7 +56,7 @@ Veterinary history per dog: visit records and medication courses, both child ent
 - **API:** `PUT /api/medications/{id}`; `DELETE /api/medications/{id}` **deactivates** the course (kept REST verb for external consumers — not a soft delete).
 
 ### UC-M6: Delete / restore / purge (Manager)
-- **API:** `POST /api/medical/{id}/delete?dogId=&returnUrl=` and `POST /api/medications/{id}/delete?dogId=&returnUrl=` (redirect back to caller); `/restore` and `/purge` variants redirect to `/admin/deleted?tab=medical|medications`. `DELETE /api/medical/{id}` is the REST soft delete.
+- **API:** `DELETE /api/medical/{id}` and `DELETE /api/medications/{id}` soft delete; `POST /api/medications/{id}/deactivate` ends the course without deleting it. `/restore` and purge answer 204/404, and a restore is refused (409) while the dog is deleted.
 - **Deleted listings:** `GET /api/medical/deleted[/{id}]`, `GET /api/medications/deleted[/{id}]` (Manager).
 - **Rule:** restore is blocked while the parent dog is deleted (double-guarded: UI disables, service re-checks).
 

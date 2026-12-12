@@ -13,9 +13,9 @@ public static class DogEndpoints
 {
     public static RouteGroupBuilder MapDogEndpoints(this RouteGroupBuilder api)
     {
-        // Dashboard
+        // Dashboard: donation figures and urgent medications are for logged-in users only.
         api.MapGet("/dashboard", async (IDashboardQueries dashboard) =>
-            Results.Ok(await dashboard.GetStatsAsync())).AllowAnonymous();
+            Results.Ok(await dashboard.GetStatsAsync())).RequireAuthorization();
 
         // Upcoming vet visits (used by the Health page in the React SPA)
         api.MapGet("/reports/upcoming-visits", async (int? daysAhead, IMedicalQueries medicalQueries) =>
@@ -67,53 +67,29 @@ public static class DogEndpoints
         });
 
         api.MapDelete("/dogs/{id:int}", async (int id, IActorRegistry actors, CancellationToken ct) =>
-            await actors.Get<DogActor>().AskRequired<bool>(new DeleteDog(id), ct)
-                ? Results.NoContent() : Results.NotFound())
+            await actors.AskNoContentAsync<DogActor>(new DeleteDog(id), ct))
             .RequireAuthorization("Manager");
 
-        api.MapPost("/dogs/{id:int}/delete", async (int id, IActorRegistry actors, CancellationToken ct) =>
-        {
-            await actors.Get<DogActor>().AskRequired<bool>(new DeleteDog(id), ct);
-            return Results.Redirect("/dogs");
-        }).RequireAuthorization("Manager");
-
         api.MapPost("/dogs/{id:int}/restore", async (int id, IActorRegistry actors, CancellationToken ct) =>
-        {
-            await actors.Get<DogActor>().AskRequired<bool>(new RestoreDog(id), ct);
-            return Results.Redirect("/admin/deleted?tab=dogs");
-        }).RequireAuthorization("Manager");
+            await actors.AskNoContentAsync<DogActor>(new RestoreDog(id), ct))
+            .RequireAuthorization("Manager");
 
-        api.MapPost("/dogs/{id:int}/purge", async (int id, IActorRegistry actors, CancellationToken ct) =>
+        api.MapPost("/dogs/{id:int}/purge", async (int id, IActorRegistry actors, IWebHostEnvironment env, CancellationToken ct) =>
         {
-            await actors.Get<DogActor>().AskRequired<bool>(new PurgeDog(id), ct);
-            return Results.Redirect("/admin/deleted?tab=dogs");
+            var urls = await actors.Get<DogActor>().AskFor<List<string>>(new PurgeDog(id), ct);
+            if (urls is null) return Results.NotFound();
+            foreach (var url in urls) PhotoFiles.DeleteByUrl(env, url);
+            return Results.NoContent();
         }).RequireAuthorization("Manager");
-
-        api.MapPost("/dogs/{id:int}/photo", async (int id, HttpContext ctx, IActorRegistry actors, IWebHostEnvironment env, CancellationToken ct) =>
-        {
-            var dir = Path.Combine(env.WebRootPath, "photos", "dogs", id.ToString());
-            var url = await PhotoFiles.SavePrimaryPhoto(ctx.Request.Form.Files.GetFile("Photo"), dir, $"/photos/dogs/{id}");
-            if (url is not null)
-                await actors.Get<DogActor>().AskRequired<bool>(new SetDogPhoto(id, url), ct);
-            return Results.Redirect($"/dogs/{id}/edit");
-        }).RequireAuthorization();
 
         // Dog photo gallery — multiple images per dog, one marked default
         api.MapGet("/dogs/{id:int}/photos", async (int id, IActorRegistry actors, CancellationToken ct) =>
             Results.Ok(await actors.Get<DogActor>().AskRequired<List<DogPhotoDto>>(new GetDogPhotos(id), ct))).AllowAnonymous();
 
-        api.MapPost("/dogs/{id:int}/photos", async (int id, HttpContext ctx, IActorRegistry actors, IWebHostEnvironment env, CancellationToken ct) =>
-        {
-            var dir = Path.Combine(env.WebRootPath, "photos", "dogs", id.ToString());
-            var urls = await PhotoFiles.SaveGalleryUploads(ctx.Request.Form.Files, dir, $"/photos/dogs/{id}");
-            foreach (var url in urls)
-                await actors.Get<DogActor>().AskFor<DogPhotoDto>(new AddDogPhoto(id, url), ct);
-            return Results.Redirect($"/dogs/{id}/edit");
-        }).RequireAuthorization();
-
         // JSON upload variant for the React SPA — returns { urls: [...] } instead of redirecting.
         api.MapPost("/dogs/{id:int}/photos/upload", async (int id, HttpContext ctx, IActorRegistry actors, IWebHostEnvironment env, CancellationToken ct) =>
         {
+            if (!await actors.Get<DogActor>().AskRequired<bool>(new DogIsLive(id), ct)) return Results.NotFound();
             var dir = Path.Combine(env.WebRootPath, "photos", "dogs", id.ToString());
             var urls = await PhotoFiles.SaveGalleryUploads(ctx.Request.Form.Files, dir, $"/photos/dogs/{id}");
             foreach (var url in urls)
@@ -124,17 +100,16 @@ public static class DogEndpoints
         }).RequireAuthorization();
 
         api.MapPost("/dogs/photos/{photoId:int}/default", async (int photoId, IActorRegistry actors, CancellationToken ct) =>
-        {
-            await actors.Get<DogActor>().AskRequired<bool>(new SetDefaultDogPhoto(photoId), ct);
-            return Results.NoContent();
-        }).RequireAuthorization();
+            await actors.AskNoContentAsync<DogActor>(new SetDefaultDogPhoto(photoId), ct))
+            .RequireAuthorization();
 
         api.MapPost("/dogs/photos/{photoId:int}/delete", async (int photoId, IActorRegistry actors, IWebHostEnvironment env, CancellationToken ct) =>
         {
             var url = await actors.Get<DogActor>().AskFor<string>(new RemoveDogPhoto(photoId), ct);
+            if (url is null) return Results.NotFound();
             PhotoFiles.DeleteByUrl(env, url);
             return Results.NoContent();
-        }).RequireAuthorization();
+        }).RequireAuthorization("Manager");
 
         // Medical records
         api.MapGet("/dogs/{id:int}/medical", async (int id, IActorRegistry actors, CancellationToken ct) =>
@@ -177,30 +152,16 @@ public static class DogEndpoints
         });
 
         api.MapDelete("/medical/{id:int}", async (int id, IActorRegistry actors, CancellationToken ct) =>
-            await actors.Get<DogActor>().AskRequired<bool>(new DeleteMedicalRecord(id), ct)
-                ? Results.NoContent() : Results.NotFound())
+            await actors.AskNoContentAsync<DogActor>(new DeleteMedicalRecord(id), ct))
             .RequireAuthorization("Manager");
 
-        api.MapPost("/medical/{id:int}/delete", async (int id, int? dogId, string? returnUrl, IActorRegistry actors, CancellationToken ct) =>
-        {
-            await actors.Get<DogActor>().AskRequired<bool>(new DeleteMedicalRecord(id), ct);
-            var dest = returnUrl is not null && Uri.IsWellFormedUriString(returnUrl, UriKind.Relative)
-                ? returnUrl
-                : (dogId.HasValue ? $"/dogs/{dogId}" : "/dogs");
-            return Results.Redirect(dest);
-        }).RequireAuthorization("Manager");
-
         api.MapPost("/medical/{id:int}/restore", async (int id, IActorRegistry actors, CancellationToken ct) =>
-        {
-            await actors.Get<DogActor>().AskRequired<bool>(new RestoreMedicalRecord(id), ct);
-            return Results.Redirect("/admin/deleted?tab=medical");
-        }).RequireAuthorization("Manager");
+            await actors.AskNoContentAsync<DogActor>(new RestoreMedicalRecord(id), ct))
+            .RequireAuthorization("Manager");
 
         api.MapPost("/medical/{id:int}/purge", async (int id, IActorRegistry actors, CancellationToken ct) =>
-        {
-            await actors.Get<DogActor>().AskRequired<bool>(new PurgeMedicalRecord(id), ct);
-            return Results.Redirect("/admin/deleted?tab=medical");
-        }).RequireAuthorization("Manager");
+            await actors.AskNoContentAsync<DogActor>(new PurgeMedicalRecord(id), ct))
+            .RequireAuthorization("Manager");
 
         // Medications
         api.MapGet("/dogs/{id:int}/medications", async (int id, IActorRegistry actors, CancellationToken ct) =>
@@ -236,31 +197,21 @@ public static class DogEndpoints
             return medication is null ? Results.NotFound() : Results.Ok(medication);
         });
 
-        api.MapPost("/medications/{id:int}/delete", async (int id, int? dogId, string? returnUrl, IActorRegistry actors, CancellationToken ct) =>
-        {
-            await actors.Get<DogActor>().AskRequired<bool>(new DeleteMedication(id), ct);
-            var dest = returnUrl is not null && Uri.IsWellFormedUriString(returnUrl, UriKind.Relative)
-                ? returnUrl
-                : (dogId.HasValue ? $"/dogs/{dogId}" : "/dogs");
-            return Results.Redirect(dest);
-        }).RequireAuthorization("Manager");
-
         api.MapPost("/medications/{id:int}/restore", async (int id, IActorRegistry actors, CancellationToken ct) =>
-        {
-            await actors.Get<DogActor>().AskRequired<bool>(new RestoreMedication(id), ct);
-            return Results.Redirect("/admin/deleted?tab=medications");
-        }).RequireAuthorization("Manager");
+            await actors.AskNoContentAsync<DogActor>(new RestoreMedication(id), ct))
+            .RequireAuthorization("Manager");
 
         api.MapPost("/medications/{id:int}/purge", async (int id, IActorRegistry actors, CancellationToken ct) =>
-        {
-            await actors.Get<DogActor>().AskRequired<bool>(new PurgeMedication(id), ct);
-            return Results.Redirect("/admin/deleted?tab=medications");
-        }).RequireAuthorization("Manager");
+            await actors.AskNoContentAsync<DogActor>(new PurgeMedication(id), ct))
+            .RequireAuthorization("Manager");
 
-        // Kept verb: external consumers "delete" a medication by deactivating the course.
         api.MapDelete("/medications/{id:int}", async (int id, IActorRegistry actors, CancellationToken ct) =>
-            await actors.Get<DogActor>().AskRequired<bool>(new DeactivateMedication(id), ct)
-                ? Results.NoContent() : Results.NotFound());
+            await actors.AskNoContentAsync<DogActor>(new DeleteMedication(id), ct))
+            .RequireAuthorization("Manager");
+
+        // Ends the course without deleting the record.
+        api.MapPost("/medications/{id:int}/deactivate", async (int id, IActorRegistry actors, CancellationToken ct) =>
+            await actors.AskNoContentAsync<DogActor>(new DeactivateMedication(id), ct));
 
         return api;
     }

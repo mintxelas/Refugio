@@ -20,7 +20,6 @@ public sealed class VolunteerActor : ShelterActorBase<IVolunteerService>
         Command<UpdateVolunteerRequest>(async (s, m) => await s.UpdateAsync(m));
         Command<ChangeVolunteerStatus>(async (s, m) => await s.ChangeStatusAsync(m.Id, m.Status));
         Command<ChangePassword>(async (s, m) => await s.ChangePasswordAsync(m.Id, m.CurrentPassword, m.NewPassword));
-        Command<SetVolunteerPhoto>(async (s, m) => await s.SetPhotoAsync(m.Id, m.PhotoUrl));
         Command<DeleteVolunteer>(async (s, m) => await s.DeleteAsync(m.Id));
         Command<RestoreVolunteer>(async (s, m) => await s.RestoreAsync(m.Id));
         Command<PurgeVolunteer>(async (s, m) => await s.PurgeAsync(m.Id));

@@ -14,6 +14,7 @@ public sealed record GetDeletedDonation(int Id);
 public sealed record GetExpenses;
 public sealed record GetExpensesPaged(int Page, int PageSize);
 public sealed record GetExpense(int Id);
+public sealed record ExpenseIsLive(int Id);
 public sealed record DeleteExpense(int Id);
 public sealed record RestoreExpense(int Id);
 public sealed record PurgeExpense(int Id);

@@ -24,6 +24,7 @@ public interface IFinanceService
     Task<List<ExpenseDto>> GetExpensesAsync();
     Task<Page<ExpenseDto>> GetExpensesPagedAsync(int page, int pageSize = 25);
     Task<ExpenseDto?> GetExpenseAsync(int id);
+    Task<bool> ExpenseIsLiveAsync(int id);
     Task<ExpenseDto> RecordExpenseAsync(CreateExpenseRequest request);
     Task<ExpenseDto?> UpdateExpenseAsync(UpdateExpenseRequest request);
     Task<bool> DeleteExpenseAsync(int id);
@@ -67,7 +68,7 @@ public class FinanceService(
 
     public async Task<DonationDto> RecordDonationAsync(CreateDonationRequest request)
     {
-        var donation = Donation.Record(request.DonorName, request.Amount, request.Category, request.Notes, taxId: request.TaxId);
+        var donation = Donation.Record(request.DonorName, request.Amount, request.Category, request.Notes, request.Date, request.TaxId);
         donations.Add(donation);
         await UnitOfWork.SaveChangesAsync();
         return donation.ToDto();
@@ -77,7 +78,7 @@ public class FinanceService(
     {
         var donation = await donations.GetAsync(request.Id);
         if (donation is null) return null;
-        donation.Update(request.DonorName, request.Amount, request.Category, request.Notes, request.TaxId);
+        donation.Update(request.DonorName, request.Amount, request.Category, request.Notes, request.Date, request.TaxId);
         await UnitOfWork.SaveChangesAsync();
         return donation.ToDto();
     }
@@ -100,13 +101,15 @@ public class FinanceService(
     public async Task<Page<ExpenseDto>> GetExpensesPagedAsync(int page, int pageSize = 25)
         => (await expenses.GetPagedAsync(page, pageSize)).ToDto(e => e.ToDto());
 
+    public Task<bool> ExpenseIsLiveAsync(int id) => expenses.IsLiveAsync(id);
+
     public async Task<ExpenseDto?> GetExpenseAsync(int id)
         => (await expenses.GetAsync(id))?.ToDto();
 
     public async Task<ExpenseDto> RecordExpenseAsync(CreateExpenseRequest request)
     {
         var taxLines = ToTaxLineTuples(request.TaxLines);
-        var expense = Expense.Record(request.Description, request.Amount, request.Category, taxLines, request.Notes);
+        var expense = Expense.Record(request.Description, request.Amount, request.Category, taxLines, request.Notes, request.Date);
         expenses.Add(expense);
         await UnitOfWork.SaveChangesAsync();
         return expense.ToDto();
@@ -117,14 +120,14 @@ public class FinanceService(
         var expense = await expenses.GetAsync(request.Id);
         if (expense is null) return null;
         var taxLines = ToTaxLineTuples(request.TaxLines);
-        expense.Update(request.Description, request.Amount, request.Category, request.Notes, taxLines);
+        expense.Update(request.Description, request.Amount, request.Category, request.Notes, taxLines, request.Date);
         await UnitOfWork.SaveChangesAsync();
         return expense.ToDto();
     }
 
-    private static IEnumerable<(decimal IvaPercent, decimal Base, decimal Importe)> ToTaxLineTuples(
+    private static IEnumerable<(decimal IvaRate, decimal TaxBase, decimal IvaAmount)> ToTaxLineTuples(
         List<TaxLineRequest>? lines) =>
-        lines?.Select(l => (l.IvaPercent, l.Base, l.Importe))
+        lines?.Select(l => (l.IvaRate, l.TaxBase, l.IvaAmount))
         ?? throw new ArgumentException("Tax lines are required.");
 
     public Task<bool> DeleteExpenseAsync(int id) => SoftDeleteAsync(() => expenses.GetAsync(id), expenses.Remove);
@@ -142,7 +145,7 @@ public class FinanceService(
 
     public async Task<ExpensePhotoDto?> AddExpensePhotoAsync(int expenseId, string url)
     {
-        if (!await expenses.ExistsAsync(expenseId)) return null;
+        if (!await expenses.IsLiveAsync(expenseId)) return null;
         var photo = ExpensePhoto.Create(expenseId, url);
         expenses.AddPhoto(photo);
         await UnitOfWork.SaveChangesAsync();

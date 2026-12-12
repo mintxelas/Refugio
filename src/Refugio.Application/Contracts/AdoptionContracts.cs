@@ -9,9 +9,7 @@ public record AdoptionDto(
     bool PreAdoptionFeeCharged, bool AdoptionFeeCharged,
     FeePaymentMethod? PreAdoptionFeePaymentMethod, FeePaymentMethod? AdoptionFeePaymentMethod,
     DateTime CreatedAt, DateTime? UpdatedAt, DateTime? DeletedAt,
-    DogDto? Dog = null, List<AdoptionPhotoDto>? Photos = null);
-
-public record AdoptionPhotoDto(int Id, int AdoptionId, string Url, DateTime UploadedAt);
+    DogDto? Dog = null);
 
 public record CreateAdoptionRequest(
     int DogId, string ApplicantName, string? ApplicantEmail, string? ApplicantPhone,

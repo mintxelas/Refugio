@@ -1,5 +1,7 @@
 # Feature: Localization
 
+> **Superseded.** This describes the retired Blazor UI (RESX files, `/set-language`, four cultures). The React SPA is Spanish only: strings are in JSX, enum labels in `ClientApp/src/labels.ts`, money in `formatEuro`. The preferred-language field still exists on `Volunteer` but nothing uses it.
+
 Fully localized UI across four cultures, with a language switcher and a per-volunteer preferred language applied at login.
 
 ## Model

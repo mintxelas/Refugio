@@ -25,7 +25,7 @@ Registry of shelter volunteers, including optional login credentials, applicatio
 **Behaviors / credential invariants:**
 - `Volunteer.Register(...)` — static factory; applies credential rules.
 - `Update(...)` — full edit; when `canLogin = false`, clears `PasswordHash` **and** `PreferredLanguage`; sets a new hash only when a non-blank password is supplied.
-- `ChangeStatus(status)`, `ChangeRole(role)`, `SetPhotoUrl(url)`.
+- `ChangeStatus(status)`, `ChangeRole(role)`.
 - `EnableLogin(password)` — turns login on and hashes.
 - `VerifyPassword(password)` — false when no hash.
 - `ChangePassword(current, new)` — succeeds only when the current password verifies.
@@ -47,11 +47,11 @@ Registry of shelter volunteers, including optional login credentials, applicatio
 ### UC-V4: Activate / deactivate
 - **API:** `PUT /api/volunteers/{id}/status` (REST), or Manager-only UI forms `POST /api/volunteers/{id}/activate` / `POST /api/volunteers/{id}/deactivate` (redirect `/volunteers`).
 
-### UC-V5: Profile photo
-- **API:** `POST /api/volunteers/{id}/photo` (multipart `Photo`; `.jpg/.png` only, max 2 MB; stored as `wwwroot/photos/volunteer/{id}/primary.{ext}`, previous primary deleted); `POST /api/volunteers/{id}/photo/delete` clears URL and deletes `primary.*` from the volunteer's folder. Both auth-required.
+### UC-V5: Profile photo (retired)
+- There is no endpoint to set or clear a volunteer photo. `PhotoUrl` stays on the entity and DTO as a read-only field.
 
 ### UC-V6: Delete / restore / purge (Manager)
-- **API:** `DELETE /api/volunteers/{id}` (204/404), `POST /api/volunteers/{id}/delete` (redirect `/volunteers`), `/restore`, `/purge` (redirect `/admin/deleted?tab=volunteers`). Deleted listings: `GET /api/volunteers/deleted[/{id}]`.
+- **API:** `DELETE /api/volunteers/{id}` (204/404), `/restore` and purge (204/404). The last active manager cannot be deleted or deactivated. Deleted listings: `GET /api/volunteers/deleted[/{id}]`.
 
 ### UC-V7: Login (see [Auth](feature-auth.md))
 - `IVolunteerService.LoginAsync(email, password)` backs `POST /auth/login`; only `CanLogin` volunteers with a verifying password succeed.

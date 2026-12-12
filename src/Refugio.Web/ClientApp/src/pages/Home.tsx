@@ -6,6 +6,7 @@ import { dogsApi } from '../api/dogs';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { ErrorMessage } from '../components/ErrorMessage';
 import type { DashboardStats, ShelterTaskDto, DogDto } from '../types';
+import { formatEuro } from '../format';
 
 export function Home() {
   const [stats, setStats] = useState<DashboardStats | null>(null);
@@ -33,10 +34,6 @@ export function Home() {
     await tasksApi.complete(id);
     setTasks(ts => ts.filter(t => t.id !== id));
   };
-
-  const donationPct = stats && stats.donationGoal > 0
-    ? Math.min(100, Math.round((stats.totalDonations / stats.donationGoal) * 100))
-    : 0;
 
   if (loading) return <LoadingSpinner />;
   if (error) return <div className="p-margin-desktop"><ErrorMessage message={error} /></div>;
@@ -86,13 +83,13 @@ export function Home() {
         <div className="p-md bg-surface-container-lowest rounded-xl shadow-soft border border-outline-variant/30">
           <p className="text-label-md font-label-md text-on-surface-variant mb-xs">Objetivo donaciones</p>
           <h3 className="font-headline-lg text-headline-lg text-tertiary">
-            ${stats?.totalDonations.toLocaleString() ?? 0}
+            {formatEuro(stats?.goalsRaised ?? 0)}
           </h3>
           <div className="mt-2 h-2 bg-surface-container rounded-full overflow-hidden">
-            <div className="h-full bg-tertiary rounded-full transition-all" style={{ width: `${donationPct}%` }} />
+            <div className="h-full bg-tertiary rounded-full transition-all" style={{ width: `${stats?.goalsPercent ?? 0}%` }} />
           </div>
           <p className="text-label-sm text-on-surface-variant mt-1">
-            {donationPct}% of ${stats?.donationGoal.toLocaleString() ?? 0}
+            {stats?.goalsPercent ?? 0}% de {formatEuro(stats?.goalsTarget ?? 0)}
           </p>
         </div>
       </div>

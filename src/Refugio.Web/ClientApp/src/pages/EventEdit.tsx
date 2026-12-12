@@ -4,6 +4,7 @@ import { eventsApi } from '../api/events';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { ErrorMessage } from '../components/ErrorMessage';
 import { useAuth } from '../auth/AuthContext';
+import { localDateTime } from '../dates';
 
 const INPUT = 'w-full px-md py-2.5 bg-surface-container border border-outline-variant rounded-lg text-body-md focus:ring-2 focus:ring-primary focus:border-primary transition-all';
 const LBL = 'block text-label-md font-label-md text-on-surface mb-1';
@@ -27,8 +28,8 @@ export function EventEdit() {
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
 
-  const defaultStart = dateParam ? `${dateParam}T09:00` : new Date().toISOString().substring(0, 16);
-  const defaultEnd = dateParam ? `${dateParam}T10:00` : new Date(Date.now() + 3600000).toISOString().substring(0, 16);
+  const defaultStart = dateParam ? `${dateParam}T09:00` : localDateTime(new Date());
+  const defaultEnd = dateParam ? `${dateParam}T10:00` : localDateTime(new Date(Date.now() + 3600000));
 
   const [form, setForm] = useState({
     title: '', startDateTime: defaultStart, endDateTime: defaultEnd,

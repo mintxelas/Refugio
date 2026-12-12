@@ -5,9 +5,9 @@ using Refugio.Tests.Helpers;
 
 namespace Refugio.Tests.Services;
 
-public class EventServiceTests : ServiceTestBase
+public class ShelterEventServiceTests : ServiceTestBase
 {
-    private Task<T> Svc<T>(Func<IEventService, Task<T>> action) => WithServiceAsync(action);
+    private Task<T> Svc<T>(Func<IShelterEventService, Task<T>> action) => WithServiceAsync(action);
 
     private Task<ShelterEvent> SeedEvent(DateTime? start = null)
         => SeedAsync(db =>
@@ -21,7 +21,7 @@ public class EventServiceTests : ServiceTestBase
     [Fact]
     public async Task GetEvents_ReturnsEmpty_WhenNone()
     {
-        Assert.Empty(await Svc(s => s.GetEventsAsync()));
+        Assert.Empty(await Svc(s => s.GetShelterEventsAsync()));
     }
 
     [Fact]
@@ -29,7 +29,7 @@ public class EventServiceTests : ServiceTestBase
     {
         await SeedEvent(new DateTime(2025, 3, 1));
         await SeedEvent(new DateTime(2025, 6, 1));
-        Assert.Equal(2, (await Svc(s => s.GetEventsAsync())).Count);
+        Assert.Equal(2, (await Svc(s => s.GetShelterEventsAsync())).Count);
     }
 
     [Fact]
@@ -37,7 +37,7 @@ public class EventServiceTests : ServiceTestBase
     {
         await SeedEvent(new DateTime(2025, 1, 1));
         await SeedEvent(new DateTime(2025, 6, 1));
-        Assert.Single(await Svc(s => s.GetEventsAsync(from: new DateTime(2025, 4, 1))));
+        Assert.Single(await Svc(s => s.GetShelterEventsAsync(from: new DateTime(2025, 4, 1))));
     }
 
     [Fact]
@@ -45,14 +45,14 @@ public class EventServiceTests : ServiceTestBase
     {
         await SeedEvent(new DateTime(2025, 1, 1));
         await SeedEvent(new DateTime(2025, 6, 1));
-        Assert.Single(await Svc(s => s.GetEventsAsync(to: new DateTime(2025, 3, 1))));
+        Assert.Single(await Svc(s => s.GetShelterEventsAsync(to: new DateTime(2025, 3, 1))));
     }
 
     [Fact]
     public async Task GetEvent_ReturnsEvent_WhenFound()
     {
         var seeded = await SeedEvent();
-        var result = await Svc(s => s.GetEventAsync(seeded.Id));
+        var result = await Svc(s => s.GetShelterEventAsync(seeded.Id));
         Assert.NotNull(result);
         Assert.Equal("Adoption Fair", result.Title);
     }
@@ -62,7 +62,7 @@ public class EventServiceTests : ServiceTestBase
     {
         var start = new DateTime(2025, 9, 15, 10, 0, 0, DateTimeKind.Utc);
         var result = await Svc(s => s.ScheduleAsync(
-            new CreateEventRequest("Fundraiser", start, start.AddHours(3), "Park", "Annual fundraiser", "Community", 5)));
+            new CreateShelterEventRequest("Fundraiser", start, start.AddHours(3), "Park", "Annual fundraiser", "Community", 5)));
         Assert.Equal("Fundraiser", result.Title);
         Assert.Equal("Community", result.EventType);
         Assert.Equal(5, result.AssignedVolunteers);
@@ -75,7 +75,7 @@ public class EventServiceTests : ServiceTestBase
         var seeded = await SeedEvent();
         var newStart = new DateTime(2026, 1, 1, 9, 0, 0, DateTimeKind.Utc);
         var result = await Svc(s => s.UpdateAsync(
-            new UpdateEventRequest(seeded.Id, "Updated Title", newStart, newStart.AddHours(2), "New Location", "Desc", "Fundraiser", 10)));
+            new UpdateShelterEventRequest(seeded.Id, "Updated Title", newStart, newStart.AddHours(2), "New Location", "Desc", "Fundraiser", 10)));
         Assert.NotNull(result);
         Assert.Equal("Updated Title", result.Title);
         Assert.Equal("Fundraiser", result.EventType);
@@ -87,7 +87,7 @@ public class EventServiceTests : ServiceTestBase
     {
         var start = DateTime.UtcNow;
         Assert.Null(await Svc(s => s.UpdateAsync(
-            new UpdateEventRequest(99999, "X", start, start.AddHours(1), null, null, "General", null))));
+            new UpdateShelterEventRequest(99999, "X", start, start.AddHours(1), null, null, "General", null))));
     }
 
     [Fact]
@@ -95,7 +95,16 @@ public class EventServiceTests : ServiceTestBase
     {
         var seeded = await SeedEvent();
         Assert.True(await Svc(s => s.DeleteAsync(seeded.Id)));
-        Assert.Empty(await Svc(s => s.GetEventsAsync()));
+        Assert.Empty(await Svc(s => s.GetShelterEventsAsync()));
+    }
+
+    // F39: events have no restore or purge, so deleting one removes the row.
+    [Fact]
+    public async Task Delete_RemovesTheRowForGood()
+    {
+        var seeded = await SeedEvent();
+        await Svc(s => s.DeleteAsync(seeded.Id));
+        Assert.Null(await ReadDirectAsync<ShelterEvent>(seeded.Id));
     }
 
     [Fact]

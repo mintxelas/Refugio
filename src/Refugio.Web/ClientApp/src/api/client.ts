@@ -29,6 +29,25 @@ export function resetCsrfToken(): void {
   csrfTokenPromise = null;
 }
 
+/** The reason in a problem-details answer, or the body text when it is not one. */
+function messageOf(body: string): string {
+  try {
+    const detail = (JSON.parse(body) as { detail?: unknown }).detail;
+    return typeof detail === 'string' ? detail : body;
+  } catch {
+    return body;
+  }
+}
+
+/** 401 and 403 carry no useful body; other errors carry the server's message. */
+async function toApiError(res: Response): Promise<ApiError> {
+  if (res.status === 401) return new ApiError(401, 'unauthorized');
+  if (res.status === 403) return new ApiError(403, 'forbidden');
+  let msg = res.statusText;
+  try { msg = messageOf(await res.text()); } catch { /* ignore */ }
+  return new ApiError(res.status, msg);
+}
+
 async function request<T>(method: string, url: string, body?: unknown): Promise<T> {
   const headers: Record<string, string> = body !== undefined ? { ...JSON_HEADERS } : {};
   if (method !== 'GET') headers[CSRF_HEADER] = await getCsrfToken();
@@ -38,30 +57,9 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
     headers,
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
-  if (res.status === 401) throw new ApiError(401, 'unauthorized');
-  if (!res.ok) {
-    let msg = res.statusText;
-    try { msg = await res.text(); } catch { /* ignore */ }
-    throw new ApiError(res.status, msg);
-  }
+  if (!res.ok) throw await toApiError(res);
   if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;
-}
-
-/**
- * POST to a Blazor-style action endpoint that responds with a redirect.
- * Uses redirect:'manual' so fetch returns an opaque redirect (status=0, type='opaqueredirect')
- * rather than following to the HTML page. Any opaque-redirect or 2xx is treated as success.
- */
-export async function postAction(url: string): Promise<void> {
-  const res = await fetch(url, {
-    method: 'POST',
-    credentials: 'include',
-    redirect: 'manual',
-    headers: { [CSRF_HEADER]: await getCsrfToken() },
-  });
-  if (res.type === 'opaqueredirect' || res.ok || res.status === 204) return;
-  throw new ApiError(res.status || 0, 'Action failed');
 }
 
 /** Builds a query string, skipping undefined/null/empty values. */
@@ -87,10 +85,6 @@ export async function upload<T>(url: string, form: FormData): Promise<T> {
     headers: { [CSRF_HEADER]: await getCsrfToken() },
     body: form,
   });
-  if (!res.ok) {
-    let msg = res.statusText;
-    try { msg = await res.text(); } catch { /* ignore */ }
-    throw new ApiError(res.status, msg);
-  }
+  if (!res.ok) throw await toApiError(res);
   return res.json() as Promise<T>;
 }

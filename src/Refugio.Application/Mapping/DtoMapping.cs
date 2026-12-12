@@ -10,8 +10,7 @@ public static class DtoMapping
         dog.Id, dog.Name, dog.Breed, dog.AgeMonths, dog.Gender, dog.Status,
         dog.PhotoUrl, dog.Traits, dog.Notes, dog.ArrivalDate, dog.WeightKg, dog.DeletedAt,
         dog.MedicalRecords.Select(r => r.ToDto(includeDog: false)).ToList(),
-        dog.Medications.Select(m => m.ToDto(includeDog: false)).ToList(),
-        dog.Photos.Select(p => p.ToDto()).ToList());
+        dog.Medications.Select(m => m.ToDto(includeDog: false)).ToList());
 
     public static MedicalRecordDto ToDto(this MedicalRecord record, bool includeDog = true) => new(
         record.Id, record.DogId, record.VisitDate, record.VetName, record.Diagnosis,
@@ -33,28 +32,23 @@ public static class DtoMapping
         adoption.PreAdoptionFeeCharged, adoption.AdoptionFeeCharged,
         adoption.PreAdoptionFeePaymentMethod, adoption.AdoptionFeePaymentMethod,
         adoption.CreatedAt, adoption.UpdatedAt, adoption.DeletedAt,
-        adoption.Dog is not null ? adoption.Dog.ToDto() : null,
-        adoption.Photos.Select(p => p.ToDto()).ToList());
-
-    public static AdoptionPhotoDto ToDto(this AdoptionPhoto photo)
-        => new(photo.Id, photo.AdoptionId, photo.Url, photo.UploadedAt);
+        adoption.Dog is not null ? adoption.Dog.ToDto() : null);
 
     public static VolunteerDto ToDto(this Volunteer volunteer) => new(
         volunteer.Id, volunteer.Name, volunteer.Email, volunteer.Phone, volunteer.Role,
         volunteer.Status, volunteer.JoinDate, volunteer.Notes, volunteer.CanLogin,
-        volunteer.PreferredLanguage, volunteer.PhotoUrl, volunteer.DeletedAt);
+        volunteer.PreferredLanguage, volunteer.DeletedAt);
 
     public static DonationDto ToDto(this Donation donation) => new(
         donation.Id, donation.DonorName, donation.Amount, donation.Date,
         donation.Category, donation.Notes, donation.DeletedAt, donation.TaxId);
 
     public static ExpenseTaxLineDto ToDto(this ExpenseTaxLine line)
-        => new(line.Id, line.IvaPercent, line.Base, line.Importe);
+        => new(line.IvaRate, line.TaxBase, line.IvaAmount);
 
     public static ExpenseDto ToDto(this Expense expense) => new(
         expense.Id, expense.Description, expense.Amount, expense.Date,
         expense.Category, expense.Notes, expense.DeletedAt,
-        expense.Photos.Select(p => p.ToDto()).ToList(),
         expense.TaxLines.Select(t => t.ToDto()).ToList());
 
     public static ExpensePhotoDto ToDto(this ExpensePhoto photo)
@@ -62,11 +56,13 @@ public static class DtoMapping
 
     public static GoalDto ToDto(this Goal goal) => new(
         goal.Id, goal.Title, goal.Description, goal.TargetAmount, goal.CurrentAmount,
-        goal.Deadline, goal.CreatedAt, goal.DeletedAt);
+        goal.Deadline, goal.CreatedAt, goal.DeletedAt, goal.ProgressPercent);
 
     public static ShelterTaskDto ToDto(this ShelterTask task) => new(
         task.Id, task.Title, task.Notes, task.DueDateTime, task.IsCompleted,
-        task.Location, task.AssignedVolunteerId, task.AssignedVolunteer?.ToDto());
+        task.Location, task.AssignedVolunteerId, task.AssignedVolunteer?.ToAssigneeDto());
+
+    private static AssigneeDto ToAssigneeDto(this Volunteer volunteer) => new(volunteer.Id, volunteer.Name);
 
     public static ShelterEventDto ToDto(this ShelterEvent ev) => new(
         ev.Id, ev.Title, ev.StartDateTime, ev.EndDateTime,

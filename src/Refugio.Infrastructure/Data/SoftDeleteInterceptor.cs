@@ -6,7 +6,8 @@ namespace Refugio.Infrastructure.Data;
 
 /// <summary>
 /// Turns a hard <c>Remove()</c> of any <see cref="ISoftDeletable"/> entity into a
-/// soft delete (sets <see cref="ISoftDeletable.DeletedAt"/>). This makes soft delete
+/// soft delete (sets <see cref="ISoftDeletable.DeletedAt"/>). Parts that are not soft-deletable
+/// are kept when their owner is soft-deleted. This makes soft delete
 /// the default policy at the persistence layer, so callers express intent with
 /// <c>db.X.Remove(e)</c> and never set the timestamp by hand.
 /// </summary>
@@ -33,11 +34,43 @@ public sealed class SoftDeleteInterceptor : SaveChangesInterceptor
             sc.SkipSoftDeleteInterceptor = false;
             return;
         }
+        var softDeleted = new HashSet<object>();
         foreach (var entry in context.ChangeTracker.Entries<ISoftDeletable>())
         {
             if (entry.State != EntityState.Deleted) continue;
             entry.State = EntityState.Modified;
             entry.Entity.DeletedAt = DateTime.UtcNow;
+            softDeleted.Add(entry.Entity);
         }
+        KeepPartsOfSoftDeletedOwners(context, softDeleted);
+    }
+
+    /// <summary>
+    /// Removing an owner cascades to its tracked parts. A part that is not soft-deletable
+    /// (an expense's tax lines) must survive when its owner is only soft-deleted.
+    /// </summary>
+    private static void KeepPartsOfSoftDeletedOwners(DbContext context, HashSet<object> softDeleted)
+    {
+        var cascaded = context.ChangeTracker.Entries()
+            .Where(e => e.State == EntityState.Deleted && e.Entity is not ISoftDeletable)
+            .Where(e => e.References.Any(r => r.CurrentValue is not null && softDeleted.Contains(r.CurrentValue)))
+            .ToList();
+        foreach (var entry in cascaded) entry.State = EntityState.Unchanged;
+        KeepOwnedValuesOfSoftDeletedOwners(context, softDeleted);
+    }
+
+    /// <summary>
+    /// Owned Value Objects (an expense's tax lines) have no back reference to their owner, so they
+    /// are found through the owner's collections.
+    /// </summary>
+    private static void KeepOwnedValuesOfSoftDeletedOwners(DbContext context, HashSet<object> softDeleted)
+    {
+        foreach (var owner in softDeleted)
+            foreach (var collection in context.Entry(owner).Collections)
+                foreach (var item in collection.CurrentValue?.Cast<object>() ?? [])
+                {
+                    var entry = context.Entry(item);
+                    if (entry.Metadata.IsOwned() && entry.State == EntityState.Deleted) entry.State = EntityState.Unchanged;
+                }
     }
 }

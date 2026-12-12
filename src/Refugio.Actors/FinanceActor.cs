@@ -26,6 +26,7 @@ public sealed class FinanceActor : ShelterActorBase<IFinanceService>
         Query<GetExpenses>(async (s, _) => await s.GetExpensesAsync());
         Query<GetExpensesPaged>(async (s, m) => await s.GetExpensesPagedAsync(m.Page, m.PageSize));
         Query<GetExpense>(async (s, m) => await s.GetExpenseAsync(m.Id));
+        Query<ExpenseIsLive>(async (s, m) => await s.ExpenseIsLiveAsync(m.Id));
         Query<GetDeletedExpenses>(async (s, _) => await s.GetDeletedExpensesAsync());
         Query<GetDeletedExpense>(async (s, m) => await s.GetDeletedExpenseAsync(m.Id));
         Command<CreateExpenseRequest>(async (s, m) => await s.RecordExpenseAsync(m));

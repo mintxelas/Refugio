@@ -5,10 +5,14 @@ import { adoptionsApi } from '../api/adoptions';
 import { financeApi } from '../api/finance';
 import { volunteersApi } from '../api/volunteers';
 import { LoadingSpinner } from '../components/LoadingSpinner';
+import { ErrorMessage } from '../components/ErrorMessage';
+import { actionErrorMessage } from '../api/errors';
 import type {
   DogDto, MedicalRecordDto, MedicationDto, AdoptionDto,
   DonationDto, ExpenseDto, GoalDto, VolunteerDto,
 } from '../types';
+import { formatEuro } from '../format';
+import { DOG_STATUS_LABELS, ADOPTION_TYPE_LABELS, ADOPTION_STATUS_LABELS, DONATION_CATEGORY_LABELS, EXPENSE_CATEGORY_LABELS } from '../labels';
 
 type Tab = 'dogs' | 'medical' | 'medications' | 'adoptions' | 'donations' | 'expenses' | 'goals' | 'volunteers';
 
@@ -58,30 +62,44 @@ export function AdminDeleted() {
     setSearchParams(p, { replace: true });
   };
 
-  // Generic action handlers
-  const restoreDog = async (id: number) => { await dogsApi.restore(id); setDogs(ds => ds.filter(d => d.id !== id)); };
-  const purgeDog = async (id: number) => { if (!confirm('¿Eliminar permanentemente?')) return; await dogsApi.purge(id); setDogs(ds => ds.filter(d => d.id !== id)); };
+  const [error, setError] = useState<string | null>(null);
 
-  const restoreMedical = async (id: number) => { await dogsApi.restoreMedicalRecord(id); setMedical(ms => ms.filter(m => m.id !== id)); };
-  const purgeMedical = async (id: number) => { if (!confirm('¿Eliminar permanentemente?')) return; await dogsApi.purgeMedicalRecord(id); setMedical(ms => ms.filter(m => m.id !== id)); };
+  // Runs a restore or purge; drops the row only when the server accepted the action.
+  const run = async (action: () => Promise<void>, dropRow: () => void) => {
+    setError(null);
+    try {
+      await action();
+      dropRow();
+    } catch (e) {
+      setError(actionErrorMessage(e));
+    }
+  };
+  const confirmPurge = () => confirm('¿Eliminar permanentemente?');
+  const without = <T extends { id: number }>(id: number) => (items: T[]) => items.filter(i => i.id !== id);
 
-  const restoreMedication = async (id: number) => { await dogsApi.restoreMedication(id); setMedications(ms => ms.filter(m => m.id !== id)); };
-  const purgeMedication = async (id: number) => { if (!confirm('¿Eliminar permanentemente?')) return; await dogsApi.purgeMedication(id); setMedications(ms => ms.filter(m => m.id !== id)); };
+  const restoreDog = (id: number) => run(() => dogsApi.restore(id), () => setDogs(without(id)));
+  const purgeDog = (id: number) => confirmPurge() && run(() => dogsApi.purge(id), () => setDogs(without(id)));
 
-  const restoreAdoption = async (id: number) => { await adoptionsApi.restore(id); setAdoptions(as => as.filter(a => a.id !== id)); };
-  const purgeAdoption = async (id: number) => { if (!confirm('¿Eliminar permanentemente?')) return; await adoptionsApi.purge(id); setAdoptions(as => as.filter(a => a.id !== id)); };
+  const restoreMedical = (id: number) => run(() => dogsApi.restoreMedicalRecord(id), () => setMedical(without(id)));
+  const purgeMedical = (id: number) => confirmPurge() && run(() => dogsApi.purgeMedicalRecord(id), () => setMedical(without(id)));
 
-  const restoreDonation = async (id: number) => { await financeApi.restoreDonation(id); setDonations(ds => ds.filter(d => d.id !== id)); };
-  const purgeDonation = async (id: number) => { if (!confirm('¿Eliminar permanentemente?')) return; await financeApi.purgeDonation(id); setDonations(ds => ds.filter(d => d.id !== id)); };
+  const restoreMedication = (id: number) => run(() => dogsApi.restoreMedication(id), () => setMedications(without(id)));
+  const purgeMedication = (id: number) => confirmPurge() && run(() => dogsApi.purgeMedication(id), () => setMedications(without(id)));
 
-  const restoreExpense = async (id: number) => { await financeApi.restoreExpense(id); setExpenses(es => es.filter(e => e.id !== id)); };
-  const purgeExpense = async (id: number) => { if (!confirm('¿Eliminar permanentemente?')) return; await financeApi.purgeExpense(id); setExpenses(es => es.filter(e => e.id !== id)); };
+  const restoreAdoption = (id: number) => run(() => adoptionsApi.restore(id), () => setAdoptions(without(id)));
+  const purgeAdoption = (id: number) => confirmPurge() && run(() => adoptionsApi.purge(id), () => setAdoptions(without(id)));
 
-  const restoreGoal = async (id: number) => { await financeApi.restoreGoal(id); setGoals(gs => gs.filter(g => g.id !== id)); };
-  const purgeGoal = async (id: number) => { if (!confirm('¿Eliminar permanentemente?')) return; await financeApi.purgeGoal(id); setGoals(gs => gs.filter(g => g.id !== id)); };
+  const restoreDonation = (id: number) => run(() => financeApi.restoreDonation(id), () => setDonations(without(id)));
+  const purgeDonation = (id: number) => confirmPurge() && run(() => financeApi.purgeDonation(id), () => setDonations(without(id)));
 
-  const restoreVolunteer = async (id: number) => { await volunteersApi.restore(id); setVolunteers(vs => vs.filter(v => v.id !== id)); };
-  const purgeVolunteer = async (id: number) => { if (!confirm('¿Eliminar permanentemente?')) return; await volunteersApi.purge(id); setVolunteers(vs => vs.filter(v => v.id !== id)); };
+  const restoreExpense = (id: number) => run(() => financeApi.restoreExpense(id), () => setExpenses(without(id)));
+  const purgeExpense = (id: number) => confirmPurge() && run(() => financeApi.purgeExpense(id), () => setExpenses(without(id)));
+
+  const restoreGoal = (id: number) => run(() => financeApi.restoreGoal(id), () => setGoals(without(id)));
+  const purgeGoal = (id: number) => confirmPurge() && run(() => financeApi.purgeGoal(id), () => setGoals(without(id)));
+
+  const restoreVolunteer = (id: number) => run(() => volunteersApi.restore(id), () => setVolunteers(without(id)));
+  const purgeVolunteer = (id: number) => confirmPurge() && run(() => volunteersApi.purge(id), () => setVolunteers(without(id)));
 
   return (
     <section className="p-margin-desktop space-y-lg max-w-screen-xl mx-auto">
@@ -100,13 +118,15 @@ export function AdminDeleted() {
         ))}
       </div>
 
+      {error && <div role="alert"><ErrorMessage message={error} /></div>}
+
       {loading ? <LoadingSpinner /> : (
         <div className="bg-surface-container-lowest rounded-xl shadow-soft border border-outline-variant/30 overflow-hidden">
           {tab === 'dogs' && (
             <DeletedTable
               items={dogs}
               columns={['Nombre', 'Raza', 'Estado', 'Eliminado']}
-              renderRow={d => [d.name, d.breed, d.status, new Date(d.deletedAt!).toLocaleDateString()]}
+              renderRow={d => [d.name, d.breed, DOG_STATUS_LABELS[d.status], new Date(d.deletedAt!).toLocaleDateString()]}
               onRestore={restoreDog}
               onPurge={purgeDog}
             />
@@ -117,6 +137,7 @@ export function AdminDeleted() {
               columns={['Diagnóstico', 'Veterinario', 'Visita', 'Eliminado']}
               renderRow={r => [r.diagnosis, r.vetName, new Date(r.visitDate).toLocaleDateString(), new Date(r.deletedAt!).toLocaleDateString()]}
               onRestore={restoreMedical}
+              canRestore={r => !r.dog?.deletedAt}
               onPurge={purgeMedical}
             />
           )}
@@ -126,6 +147,7 @@ export function AdminDeleted() {
               columns={['Nombre', 'Dosis', 'Frecuencia', 'Eliminado']}
               renderRow={m => [m.name, m.dosage, m.frequency, new Date(m.deletedAt!).toLocaleDateString()]}
               onRestore={restoreMedication}
+              canRestore={r => !r.dog?.deletedAt}
               onPurge={purgeMedication}
             />
           )}
@@ -133,7 +155,7 @@ export function AdminDeleted() {
             <DeletedTable
               items={adoptions}
               columns={['Solicitante', 'Tipo', 'Estado', 'Eliminado']}
-              renderRow={a => [a.applicantName, a.type, a.status, new Date(a.deletedAt!).toLocaleDateString()]}
+              renderRow={a => [a.applicantName, ADOPTION_TYPE_LABELS[a.type], ADOPTION_STATUS_LABELS[a.status], new Date(a.deletedAt!).toLocaleDateString()]}
               onRestore={restoreAdoption}
               onPurge={purgeAdoption}
             />
@@ -142,7 +164,7 @@ export function AdminDeleted() {
             <DeletedTable
               items={donations}
               columns={['Donante', 'Importe', 'Categoría', 'Eliminado']}
-              renderRow={d => [d.donorName, `$${d.amount}`, d.category, new Date(d.deletedAt!).toLocaleDateString()]}
+              renderRow={d => [d.donorName, formatEuro(d.amount), DONATION_CATEGORY_LABELS[d.category], new Date(d.deletedAt!).toLocaleDateString()]}
               onRestore={restoreDonation}
               onPurge={purgeDonation}
             />
@@ -151,7 +173,7 @@ export function AdminDeleted() {
             <DeletedTable
               items={expenses}
               columns={['Descripción', 'Importe', 'Categoría', 'Eliminado']}
-              renderRow={e => [e.description, `$${e.amount}`, e.category, new Date(e.deletedAt!).toLocaleDateString()]}
+              renderRow={e => [e.description, formatEuro(e.amount), EXPENSE_CATEGORY_LABELS[e.category], new Date(e.deletedAt!).toLocaleDateString()]}
               onRestore={restoreExpense}
               onPurge={purgeExpense}
             />
@@ -160,7 +182,7 @@ export function AdminDeleted() {
             <DeletedTable
               items={goals}
               columns={['Título', 'Objetivo', 'Actual', 'Eliminado']}
-              renderRow={g => [g.title, `$${g.targetAmount}`, `$${g.currentAmount}`, new Date(g.deletedAt!).toLocaleDateString()]}
+              renderRow={g => [g.title, formatEuro(g.targetAmount), formatEuro(g.currentAmount), new Date(g.deletedAt!).toLocaleDateString()]}
               onRestore={restoreGoal}
               onPurge={purgeGoal}
             />
@@ -186,10 +208,11 @@ interface DeletedTableProps<T extends { id: number }> {
   renderRow: (item: T) => string[];
   onRestore: (id: number) => void;
   onPurge: (id: number) => void;
+  canRestore?: (item: T) => boolean;
 }
 
 function DeletedTable<T extends { id: number }>({
-  items, columns, renderRow, onRestore, onPurge,
+  items, columns, renderRow, onRestore, onPurge, canRestore,
 }: DeletedTableProps<T>) {
   if (items.length === 0) {
     return <p className="p-md text-body-sm text-on-surface-variant text-center">No hay registros eliminados.</p>;
@@ -212,10 +235,12 @@ function DeletedTable<T extends { id: number }>({
               <td key={i} className="px-md py-3 text-body-sm">{cell}</td>
             ))}
             <td className="px-md py-3 text-right">
-              <button onClick={() => onRestore(item.id)}
-                className="text-primary hover:underline text-label-sm mr-3">
-                Restaurar
-              </button>
+              {(canRestore?.(item) ?? true) && (
+                <button onClick={() => onRestore(item.id)}
+                  className="text-primary hover:underline text-label-sm mr-3">
+                  Restaurar
+                </button>
+              )}
               <button onClick={() => onPurge(item.id)}
                 className="text-error hover:underline text-label-sm">
                 Purgar

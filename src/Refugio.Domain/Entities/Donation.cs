@@ -3,7 +3,7 @@ using Refugio.Domain.Common;
 namespace Refugio.Domain.Entities;
 
 /// <summary>Aggregate root for a received donation.</summary>
-public class Donation : Entity, IAggregateRoot
+public class Donation : SoftDeletableEntity, IAggregateRoot
 {
     public string DonorName { get; private set; } = "";
     public decimal Amount { get; private set; }
@@ -26,8 +26,9 @@ public class Donation : Entity, IAggregateRoot
         TaxId = taxId
     };
 
-    public void Update(string donorName, decimal amount, DonationCategory category, string? notes, string? taxId)
+    public void Update(string donorName, decimal amount, DonationCategory category, string? notes, DateTime? date, string? taxId)
     {
+        if (date is not null) Date = date.Value;
         DonorName = donorName;
         Amount = new Money(amount);
         Category = category;

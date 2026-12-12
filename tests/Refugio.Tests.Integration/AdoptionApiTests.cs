@@ -117,14 +117,13 @@ public class AdoptionApiTests : IClassFixture<ShelterWebFactory>, IAsyncLifetime
     }
 
     [Fact]
-    public async Task AdvanceAdoption_Unauthenticated_RedirectsToLogin()
+    public async Task AdvanceAdoption_Unauthenticated_Answers401()
     {
         var dogId = await CreateDogAsync("AdvanceUnauthDog");
         var id = await CreateAdoptionAsync(dogId);
         var anonClient = _factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
         var response = await anonClient.PostAsync($"/api/adoptions/{id}/advance", new StringContent(""));
-        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
-        Assert.Contains("login", response.Headers.Location?.OriginalString ?? "");
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]
@@ -135,7 +134,7 @@ public class AdoptionApiTests : IClassFixture<ShelterWebFactory>, IAsyncLifetime
 
         var authClient = await _factory.CreateAuthenticatedClientAsync();
         var advanceResponse = await authClient.PostAsync($"/api/adoptions/{id}/advance", new StringContent(""));
-        Assert.Equal(HttpStatusCode.Found, advanceResponse.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, advanceResponse.StatusCode);
 
         var json = await _client.GetStringAsync($"/api/adoptions/{id}");
         Assert.Equal("Interview", JsonDocument.Parse(json).RootElement.GetProperty("status").GetString());
@@ -177,7 +176,7 @@ public class AdoptionApiTests : IClassFixture<ShelterWebFactory>, IAsyncLifetime
 
         var authClient = await _factory.CreateAuthenticatedClientAsync();
         var response = await authClient.PostAsync($"/api/adoptions/{id}/reject", new StringContent(""));
-        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
         var json = await _client.GetStringAsync($"/api/adoptions/{id}");
         Assert.Equal("Rejected", JsonDocument.Parse(json).RootElement.GetProperty("status").GetString());
