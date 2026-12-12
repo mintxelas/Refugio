@@ -1,0 +1,18 @@
+[Unit]
+Description=Refugio shelter app
+After=network.target
+
+[Service]
+WorkingDirectory=/opt/refugio
+ExecStart=/opt/refugio/Refugio.Web
+Restart=always
+RestartSec=10
+User=www-data
+Environment=ASPNETCORE_ENVIRONMENT=Production
+Environment=ASPNETCORE_URLS=http://localhost:5110
+Environment=DOTNET_PRINT_TELEMETRY_MESSAGE=false
+# Only needed when starting from an empty database. Remove after first start.
+# Environment=Seed__ManagerPassword=change-me
+
+[Install]
+WantedBy=multi-user.target

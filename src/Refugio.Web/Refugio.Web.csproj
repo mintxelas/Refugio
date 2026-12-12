@@ -35,6 +35,11 @@
     <None Remove="ClientApp\node_modules\**" />
   </ItemGroup>
 
+  <!-- Runtime uploads belong to the deployed host. Shipping dev copies would overwrite them on unzip. -->
+  <ItemGroup>
+    <Content Update="wwwroot\photos\**;wwwroot\branding\**" CopyToPublishDirectory="Never" />
+  </ItemGroup>
+
   <!-- Build the React SPA on publish and copy dist/ into the publish output. -->
   <Target Name="BuildClientApp" AfterTargets="Publish" Condition="Exists('ClientApp\package.json')">
     <Exec Command="npm ci" WorkingDirectory="ClientApp" />
