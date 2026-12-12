@@ -3,7 +3,7 @@ using Refugio.Domain.Common;
 namespace Refugio.Domain.Entities;
 
 /// <summary>
-/// Aggregate root for a shelter expense and its receipt photos. The amount is the invoice total:
+/// Aggregate root for a shelter expense, its receipt photos and its tax lines (Value Objects). The amount is the invoice total:
 /// the sum of TaxBase + IvaAmount over its tax lines.
 /// </summary>
 public class Expense : SoftDeletableEntity, IAggregateRoot
@@ -52,7 +52,7 @@ public class Expense : SoftDeletableEntity, IAggregateRoot
         var list = lines.ToList();
         if (list.Count < 1 || list.Count > 5)
             throw new ArgumentException("An expense must have between 1 and 5 tax lines.");
-        var built = list.Select(l => ExpenseTaxLine.Create(Id, l.IvaRate, l.TaxBase, l.IvaAmount)).ToList();
+        var built = list.Select(l => ExpenseTaxLine.Create(l.IvaRate, l.TaxBase, l.IvaAmount)).ToList();
         var total = built.Sum(l => l.TaxBase.Value + l.IvaAmount.Value);
         if (total != Amount)
             throw new ArgumentException($"The amount {Amount} must equal the sum of TaxBase + IvaAmount over the tax lines = {total}.");

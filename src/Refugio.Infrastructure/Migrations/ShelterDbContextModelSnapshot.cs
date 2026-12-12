@@ -252,31 +252,6 @@ namespace Refugio.Infrastructure.Migrations
                     b.ToTable("ExpensePhotos");
                 });
 
-            modelBuilder.Entity("Refugio.Domain.Entities.ExpenseTaxLine", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("ExpenseId")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<decimal>("IvaAmount")
-                        .HasColumnType("decimal(10,2)");
-
-                    b.Property<decimal>("IvaRate")
-                        .HasColumnType("decimal(5,2)");
-
-                    b.Property<decimal>("TaxBase")
-                        .HasColumnType("decimal(10,2)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ExpenseId");
-
-                    b.ToTable("ExpenseTaxLines");
-                });
-
             modelBuilder.Entity("Refugio.Domain.Entities.Goal", b =>
                 {
                     b.Property<int>("Id")
@@ -553,21 +528,43 @@ namespace Refugio.Infrastructure.Migrations
                     b.Navigation("Dog");
                 });
 
+            modelBuilder.Entity("Refugio.Domain.Entities.Expense", b =>
+                {
+                    b.OwnsMany("Refugio.Domain.Entities.ExpenseTaxLine", "TaxLines", b1 =>
+                        {
+                            b1.Property<int>("Id")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<int>("ExpenseId")
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<decimal>("IvaAmount")
+                                .HasColumnType("decimal(10,2)");
+
+                            b1.Property<decimal>("IvaRate")
+                                .HasColumnType("decimal(5,2)");
+
+                            b1.Property<decimal>("TaxBase")
+                                .HasColumnType("decimal(10,2)");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("ExpenseId");
+
+                            b1.ToTable("ExpenseTaxLines", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("ExpenseId");
+                        });
+
+                    b.Navigation("TaxLines");
+                });
+
             modelBuilder.Entity("Refugio.Domain.Entities.ExpensePhoto", b =>
                 {
                     b.HasOne("Refugio.Domain.Entities.Expense", "Expense")
                         .WithMany("Photos")
-                        .HasForeignKey("ExpenseId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Expense");
-                });
-
-            modelBuilder.Entity("Refugio.Domain.Entities.ExpenseTaxLine", b =>
-                {
-                    b.HasOne("Refugio.Domain.Entities.Expense", "Expense")
-                        .WithMany("TaxLines")
                         .HasForeignKey("ExpenseId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -621,8 +618,6 @@ namespace Refugio.Infrastructure.Migrations
             modelBuilder.Entity("Refugio.Domain.Entities.Expense", b =>
                 {
                     b.Navigation("Photos");
-
-                    b.Navigation("TaxLines");
                 });
 #pragma warning restore 612, 618
         }

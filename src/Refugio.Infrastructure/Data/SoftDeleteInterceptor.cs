@@ -56,5 +56,21 @@ public sealed class SoftDeleteInterceptor : SaveChangesInterceptor
             .Where(e => e.References.Any(r => r.CurrentValue is not null && softDeleted.Contains(r.CurrentValue)))
             .ToList();
         foreach (var entry in cascaded) entry.State = EntityState.Unchanged;
+        KeepOwnedValuesOfSoftDeletedOwners(context, softDeleted);
+    }
+
+    /// <summary>
+    /// Owned Value Objects (an expense's tax lines) have no back reference to their owner, so they
+    /// are found through the owner's collections.
+    /// </summary>
+    private static void KeepOwnedValuesOfSoftDeletedOwners(DbContext context, HashSet<object> softDeleted)
+    {
+        foreach (var owner in softDeleted)
+            foreach (var collection in context.Entry(owner).Collections)
+                foreach (var item in collection.CurrentValue?.Cast<object>() ?? [])
+                {
+                    var entry = context.Entry(item);
+                    if (entry.Metadata.IsOwned() && entry.State == EntityState.Deleted) entry.State = EntityState.Unchanged;
+                }
     }
 }

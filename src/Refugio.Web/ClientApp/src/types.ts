@@ -100,7 +100,6 @@ export interface DonationDto {
 }
 
 export interface ExpenseTaxLineDto {
-  id: number;
   ivaRate: number;
   taxBase: number;
   ivaAmount: number;

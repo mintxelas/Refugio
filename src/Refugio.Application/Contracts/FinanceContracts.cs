@@ -6,7 +6,7 @@ public record DonationDto(
     int Id, string DonorName, decimal Amount, DateTime Date,
     DonationCategory Category, string? Notes, DateTime? DeletedAt, string? TaxId = null);
 
-public record ExpenseTaxLineDto(int Id, decimal IvaRate, decimal TaxBase, decimal IvaAmount);
+public record ExpenseTaxLineDto(decimal IvaRate, decimal TaxBase, decimal IvaAmount);
 
 public record ExpenseDto(
     int Id, string Description, decimal Amount, DateTime Date,

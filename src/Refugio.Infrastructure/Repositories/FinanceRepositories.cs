@@ -18,13 +18,13 @@ public class DonationRepository(ShelterDbContext db) : EfSoftDeleteRepository<Do
 public class ExpenseRepository(ShelterDbContext db) : EfSoftDeleteRepository<Expense>(db), IExpenseRepository
 {
     public override Task<Expense?> GetAsync(int id)
-        => Db.Expenses.Include(e => e.TaxLines).FirstOrDefaultAsync(e => e.Id == id && e.DeletedAt == null);
+        => Db.Expenses.FirstOrDefaultAsync(e => e.Id == id && e.DeletedAt == null);
 
     public Task<List<Expense>> GetAllAsync()
-        => Db.Expenses.Include(e => e.TaxLines).OrderByDescending(e => e.Date).ToListAsync();
+        => Db.Expenses.OrderByDescending(e => e.Date).ToListAsync();
 
     public Task<Page<Expense>> GetPagedAsync(int page, int pageSize)
-        => Db.Expenses.Include(e => e.TaxLines).OrderByDescending(e => e.Date).ToPageAsync(page, pageSize);
+        => Db.Expenses.OrderByDescending(e => e.Date).ToPageAsync(page, pageSize);
 
     public Task<bool> IsLiveAsync(int expenseId)
         => Db.Expenses.AnyAsync(e => e.Id == expenseId);

@@ -202,7 +202,8 @@ public class FinanceServiceTests : ServiceTestBase
         await Svc(s => s.UpdateExpenseAsync(
             new UpdateExpenseRequest(seeded.Id, "Lines", 176m, ExpenseCategory.Other, null, twoLines)));
 
-        var rows = await SeedAsync(db => db.ExpenseTaxLines.IgnoreQueryFilters().Where(t => t.ExpenseId == seeded.Id).ToList());
+        var rows = await SeedAsync(db => db.Expenses.AsNoTracking().IgnoreQueryFilters()
+            .Where(e => e.Id == seeded.Id).SelectMany(e => e.TaxLines).ToList());
         Assert.Equal(2, rows.Count);
     }
 
