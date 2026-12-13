@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Text;
 using Akka.Hosting;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -10,8 +11,25 @@ using Refugio.Web.Helpers;
 
 namespace Refugio.Web.Endpoints;
 
-public record LoginRequest(string Email, string Password);
-public record ChangePasswordJsonRequest(string CurrentPassword, string NewPassword, string ConfirmPassword);
+/// <summary>ToString masks the password, so a logged request never carries it.</summary>
+public record LoginRequest(string Email, string Password)
+{
+    protected virtual bool PrintMembers(StringBuilder builder)
+    {
+        builder.Append($"Email = {Email}, Password = ***");
+        return true;
+    }
+}
+
+/// <summary>ToString masks all three passwords, so a logged request never carries them.</summary>
+public record ChangePasswordJsonRequest(string CurrentPassword, string NewPassword, string ConfirmPassword)
+{
+    protected virtual bool PrintMembers(StringBuilder builder)
+    {
+        builder.Append("CurrentPassword = ***, NewPassword = ***, ConfirmPassword = ***");
+        return true;
+    }
+}
 
 public static class AuthEndpoints
 {

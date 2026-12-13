@@ -40,5 +40,5 @@ public class TaskService(IShelterTaskRepository tasks, IUnitOfWork unitOfWork)
     }
 
     /// <summary>Tasks have no restore or purge, so a delete removes the row for good.</summary>
-    public Task<bool> DeleteAsync(int id) => DeleteAsync(() => tasks.GetAsync(id), tasks.Remove);
+    public Task<bool> DeleteAsync(int id) => HardDeleteAsync(() => tasks.GetAsync(id), tasks.Remove);
 }

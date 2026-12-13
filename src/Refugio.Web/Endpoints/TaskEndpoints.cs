@@ -15,7 +15,7 @@ public static class TaskEndpoints
 
         api.MapPost("/tasks", async (CreateTaskRequest request, IActorRegistry actors, CancellationToken ct) =>
         {
-            var task = await actors.Get<TaskActor>().AskRequired<ShelterTaskDto>(request, ct);
+            var task = await actors.Get<TaskActor>().AskRequired<ShelterTaskDto>(CreateTask.From(request), ct);
             return Results.Created($"/api/tasks/{task.Id}", task);
         });
 

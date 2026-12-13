@@ -19,9 +19,9 @@ public class PercentageTests
         Assert.Equal(rate, new Percentage(rate).Value);
 
     [Fact]
-    public void ImplicitConversion_ToAndFromDecimal_RoundTrips()
+    public void Of_CreatesFromDecimal_AndConvertsBackImplicitly()
     {
-        Percentage rate = 10m;
+        Percentage rate = Percentage.Of(10m);
         decimal value = rate;
         Assert.Equal(10m, value);
     }

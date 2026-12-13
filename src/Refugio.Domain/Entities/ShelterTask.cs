@@ -2,7 +2,10 @@ using Refugio.Domain.Common;
 
 namespace Refugio.Domain.Entities;
 
-/// <summary>Aggregate root for a day-to-day shelter task, optionally assigned to a volunteer.</summary>
+/// <summary>
+/// Aggregate root for a day-to-day shelter task, optionally assigned to a volunteer.
+/// No Update method on purpose: the API only creates, completes and deletes tasks.
+/// </summary>
 public class ShelterTask : Entity, IAggregateRoot
 {
     public string Title { get; private set; } = "";

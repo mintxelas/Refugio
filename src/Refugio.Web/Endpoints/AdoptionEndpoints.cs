@@ -24,34 +24,25 @@ public static class AdoptionEndpoints
             .RequireAuthorization("Manager");
 
         api.MapGet("/adoptions/deleted/{id:int}", async (int id, IActorRegistry actors, CancellationToken ct) =>
-        {
-            var adoption = await actors.Get<AdoptionActor>().AskFor<AdoptionDto>(new GetDeletedAdoption(id), ct);
-            return adoption is null ? Results.NotFound() : Results.Ok(adoption);
-        }).RequireAuthorization("Manager");
+            ApiResults.OkOrNotFound(await actors.Get<AdoptionActor>().AskFor<AdoptionDto>(new GetDeletedAdoption(id), ct)))
+            .RequireAuthorization("Manager");
 
         api.MapGet("/adoptions/{id:int}", async (int id, IActorRegistry actors, CancellationToken ct) =>
-        {
-            var adoption = await actors.Get<AdoptionActor>().AskFor<AdoptionDto>(new GetAdoption(id), ct);
-            return adoption is null ? Results.NotFound() : Results.Ok(adoption);
-        });
+            ApiResults.OkOrNotFound(await actors.Get<AdoptionActor>().AskFor<AdoptionDto>(new GetAdoption(id), ct)));
 
         api.MapPost("/adoptions", async (CreateAdoptionRequest request, IActorRegistry actors, CancellationToken ct) =>
         {
-            var adoption = await actors.Get<AdoptionActor>().AskRequired<AdoptionDto>(request, ct);
+            var adoption = await actors.Get<AdoptionActor>().AskRequired<AdoptionDto>(SubmitAdoption.From(request), ct);
             return Results.Created($"/api/adoptions/{adoption.Id}", adoption);
         });
 
         api.MapPut("/adoptions/{id:int}", async (int id, UpdateAdoptionRequest request, IActorRegistry actors, CancellationToken ct) =>
-        {
-            var adoption = await actors.Get<AdoptionActor>().AskFor<AdoptionDto>(request with { Id = id }, ct);
-            return adoption is null ? Results.NotFound() : Results.Ok(adoption);
-        }).RequireAuthorization("Manager");
+            ApiResults.OkOrNotFound(await actors.Get<AdoptionActor>().AskFor<AdoptionDto>(UpdateAdoption.From(id, request), ct)))
+            .RequireAuthorization("Manager");
 
         api.MapPut("/adoptions/{id:int}/status", async (int id, UpdateAdoptionStatusRequest request, IActorRegistry actors, CancellationToken ct) =>
-        {
-            var adoption = await actors.Get<AdoptionActor>().AskFor<AdoptionDto>(request with { Id = id }, ct);
-            return adoption is null ? Results.NotFound() : Results.Ok(adoption);
-        }).RequireAuthorization("Manager");
+            ApiResults.OkOrNotFound(await actors.Get<AdoptionActor>().AskFor<AdoptionDto>(ChangeAdoptionStatus.From(id, request), ct)))
+            .RequireAuthorization("Manager");
 
         api.MapDelete("/adoptions/{id:int}", async (int id, IActorRegistry actors, CancellationToken ct) =>
             await actors.AskNoContentAsync<AdoptionActor>(new DeleteAdoption(id), ct))
@@ -66,35 +57,24 @@ public static class AdoptionEndpoints
             .RequireAuthorization("Manager");
 
         api.MapPost("/adoptions/{id:int}/advance", async (int id, IActorRegistry actors, CancellationToken ct) =>
-        {
-            var adoption = await actors.Get<AdoptionActor>().AskFor<AdoptionDto>(new AdvanceAdoption(id), ct);
-            return adoption is null ? Results.NotFound() : Results.Ok(adoption);
-        }).RequireAuthorization("Manager");
+            ApiResults.OkOrNotFound(await actors.Get<AdoptionActor>().AskFor<AdoptionDto>(new AdvanceAdoption(id), ct)))
+            .RequireAuthorization("Manager");
 
         api.MapPost("/adoptions/{id:int}/reject", async (int id, IActorRegistry actors, CancellationToken ct) =>
-        {
-            var adoption = await actors.Get<AdoptionActor>().AskFor<AdoptionDto>(
-                new UpdateAdoptionStatusRequest(id, AdoptionStatus.Rejected, null), ct);
-            return adoption is null ? Results.NotFound() : Results.Ok(adoption);
-        }).RequireAuthorization("Manager");
+            ApiResults.OkOrNotFound(await actors.Get<AdoptionActor>().AskFor<AdoptionDto>(
+                new ChangeAdoptionStatus(id, AdoptionStatus.Rejected, null), ct)))
+            .RequireAuthorization("Manager");
 
         // CSV export
         api.MapGet("/export/adoptions", async (IActorRegistry actors, CancellationToken ct) =>
         {
             var all = await actors.Get<AdoptionActor>().AskRequired<List<AdoptionDto>>(new GetAdoptions(null), ct);
-            var rows = new List<string> { "ID,Applicant Name,Email,Phone,Type,Status,Dog Name,Created,Updated,Notes" };
-            rows.AddRange(all.Select(a => string.Join(",",
-                Csv.Field(a.Id),
-                Csv.Field(a.ApplicantName),
-                Csv.Field(a.ApplicantEmail),
-                Csv.Field(a.ApplicantPhone),
-                Csv.Field(a.Type.ToString()),
-                Csv.Field(a.Status.ToString()),
-                Csv.Field(a.Dog?.Name),
-                Csv.Field(a.CreatedAt.ToString("yyyy-MM-dd")),
-                Csv.Field(a.UpdatedAt?.ToString("yyyy-MM-dd")),
-                Csv.Field(a.Notes))));
-            return Results.File(Csv.Bytes(rows), "text/csv", $"adoptions-{DateTime.UtcNow:yyyy-MM-dd}.csv");
+            return Csv.Export($"adoptions-{DateTime.UtcNow:yyyy-MM-dd}.csv",
+                ["ID", "Applicant Name", "Email", "Phone", "Type", "Status", "Dog Name", "Created", "Updated", "Notes"],
+                all,
+                a => [a.Id, a.ApplicantName, a.ApplicantEmail, a.ApplicantPhone, a.Type.ToString(),
+                      a.Status.ToString(), a.Dog?.Name, a.CreatedAt.ToString("yyyy-MM-dd"),
+                      a.UpdatedAt?.ToString("yyyy-MM-dd"), a.Notes]);
         }).RequireAuthorization("Manager");
 
         // Reports (sourced from adoption data) — CQRS read models stay direct.

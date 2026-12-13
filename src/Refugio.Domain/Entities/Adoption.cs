@@ -33,11 +33,8 @@ public class Adoption : SoftDeletableEntity, IAggregateRoot
 
     public static Adoption Submit(
         int dogId, string applicantName, string? applicantEmail, string? applicantPhone,
-        AdoptionType type, string? notes,
-        AdoptionStatus status = AdoptionStatus.Applied, DateTime? createdAt = null,
-        DateTime? preAdoptionDate = null, DateTime? adoptionDate = null,
-        bool preAdoptionFeeCharged = false, bool adoptionFeeCharged = false,
-        FeePaymentMethod? preAdoptionFeePaymentMethod = null, FeePaymentMethod? adoptionFeePaymentMethod = null)
+        AdoptionType type, string? notes, AdoptionFees? fees = null,
+        AdoptionStatus status = AdoptionStatus.Applied, DateTime? createdAt = null)
     {
         var created = createdAt ?? DateTime.UtcNow;
         var adoption = new Adoption
@@ -48,24 +45,16 @@ public class Adoption : SoftDeletableEntity, IAggregateRoot
             ApplicantPhone = applicantPhone,
             Type = type,
             Notes = notes,
-            CreatedAt = created,
-            PreAdoptionDate = preAdoptionDate,
-            AdoptionDate = adoptionDate,
-            PreAdoptionFeeCharged = preAdoptionFeeCharged,
-            AdoptionFeeCharged = adoptionFeeCharged,
-            PreAdoptionFeePaymentMethod = preAdoptionFeePaymentMethod,
-            AdoptionFeePaymentMethod = adoptionFeePaymentMethod
+            CreatedAt = created
         };
+        adoption.ApplyFees(fees);
         adoption.MoveTo(status, created);
         return adoption;
     }
 
     public void UpdateDetails(
         string applicantName, string? applicantEmail, string? applicantPhone,
-        AdoptionType type, AdoptionStatus status, string? notes,
-        DateTime? preAdoptionDate = null, DateTime? adoptionDate = null,
-        bool preAdoptionFeeCharged = false, bool adoptionFeeCharged = false,
-        FeePaymentMethod? preAdoptionFeePaymentMethod = null, FeePaymentMethod? adoptionFeePaymentMethod = null)
+        AdoptionType type, AdoptionStatus status, string? notes, AdoptionFees? fees)
     {
         MoveTo(status, DateTime.UtcNow);
         ApplicantName = applicantName;
@@ -73,13 +62,18 @@ public class Adoption : SoftDeletableEntity, IAggregateRoot
         ApplicantPhone = applicantPhone;
         Type = type;
         Notes = notes;
-        PreAdoptionDate = preAdoptionDate;
-        AdoptionDate = adoptionDate;
-        PreAdoptionFeeCharged = preAdoptionFeeCharged;
-        AdoptionFeeCharged = adoptionFeeCharged;
-        PreAdoptionFeePaymentMethod = preAdoptionFeePaymentMethod;
-        AdoptionFeePaymentMethod = adoptionFeePaymentMethod;
+        ApplyFees(fees);
         UpdatedAt = DateTime.UtcNow;
+    }
+
+    private void ApplyFees(AdoptionFees? fees)
+    {
+        PreAdoptionDate = fees?.PreAdoptionDate;
+        AdoptionDate = fees?.AdoptionDate;
+        PreAdoptionFeeCharged = fees?.PreAdoptionFeeCharged ?? false;
+        AdoptionFeeCharged = fees?.AdoptionFeeCharged ?? false;
+        PreAdoptionFeePaymentMethod = fees?.PreAdoptionFeePaymentMethod;
+        AdoptionFeePaymentMethod = fees?.AdoptionFeePaymentMethod;
     }
 
     public void ChangeStatus(AdoptionStatus newStatus, string? notes = null)
@@ -119,6 +113,18 @@ public class Adoption : SoftDeletableEntity, IAggregateRoot
         _                        => Status
     };
 }
+
+/// <summary>
+/// The fee and date fields of an adoption. They always travel together (submit, edit, DTO),
+/// so they travel together as one parameter group instead of six loose arguments.
+/// </summary>
+public sealed record AdoptionFees(
+    DateTime? PreAdoptionDate = null,
+    DateTime? AdoptionDate = null,
+    bool PreAdoptionFeeCharged = false,
+    bool AdoptionFeeCharged = false,
+    FeePaymentMethod? PreAdoptionFeePaymentMethod = null,
+    FeePaymentMethod? AdoptionFeePaymentMethod = null);
 
 public enum AdoptionType { Adoption, Foster }
 

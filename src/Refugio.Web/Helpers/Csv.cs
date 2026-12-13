@@ -18,4 +18,12 @@ public static class Csv
 
     public static byte[] Bytes(IEnumerable<string> rows)
         => Encoding.UTF8.GetBytes(string.Join("\r\n", rows));
+
+    /// <summary>Builds the CSV file result: a header row, then one escaped row per item.</summary>
+    public static IResult Export<T>(string fileName, string[] headers, IEnumerable<T> items, Func<T, IEnumerable<object?>> row)
+    {
+        var rows = new List<string> { string.Join(",", headers.Select(Field)) };
+        rows.AddRange(items.Select(item => string.Join(",", row(item).Select(Field))));
+        return Results.File(Bytes(rows), "text/csv", fileName);
+    }
 }

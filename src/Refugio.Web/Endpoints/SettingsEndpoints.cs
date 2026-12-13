@@ -19,7 +19,7 @@ public static class SettingsEndpoints
             .RequireAuthorization();
 
         api.MapPut("/settings", async (UpdateSettingsRequest request, IActorRegistry actors, CancellationToken ct) =>
-            Results.Ok(await actors.Get<SettingsActor>().AskRequired<ShelterSettingsDto>(request, ct)))
+            Results.Ok(await actors.Get<SettingsActor>().AskRequired<ShelterSettingsDto>(UpdateSettings.From(request), ct)))
             .RequireAuthorization("Manager");
 
         api.MapPost("/settings/logo/upload", async (HttpContext ctx, IActorRegistry actors, IWebHostEnvironment env, CancellationToken ct) =>

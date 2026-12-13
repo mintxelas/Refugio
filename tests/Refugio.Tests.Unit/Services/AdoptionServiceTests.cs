@@ -19,7 +19,7 @@ public class AdoptionServiceTests : ServiceTestBase
         string applicant = "Alice", string? email = "alice@test.com", DateTime? deletedAt = null)
         => SeedAsync(db =>
         {
-            var adoption = Adoption.Submit(dogId, applicant, email, null, AdoptionType.Adoption, null, status);
+            var adoption = Adoption.Submit(dogId, applicant, email, null, AdoptionType.Adoption, null, status: status);
             adoption.DeletedAt = deletedAt;
             db.Adoptions.Add(adoption);
             return adoption;
@@ -339,7 +339,7 @@ public class AdoptionServiceTests : ServiceTestBase
     private Task<Adoption> SeedAdoptionOfType(int dogId, AdoptionType type, AdoptionStatus status)
         => SeedAsync(db =>
         {
-            var adoption = Adoption.Submit(dogId, "Ana", null, null, type, null, status);
+            var adoption = Adoption.Submit(dogId, "Ana", null, null, type, null, status: status);
             db.Adoptions.Add(adoption);
             return adoption;
         });

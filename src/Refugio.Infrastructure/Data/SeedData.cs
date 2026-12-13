@@ -36,8 +36,8 @@ public static class SeedData
         db.Adoptions.AddRange(
             Adoption.Submit(dogs[4].Id, "Familia García", "garcia@email.com", null, AdoptionType.Adoption, null, createdAt: DateTime.UtcNow.AddHours(-2)),
             Adoption.Submit(dogs[1].Id, "Marta Jiménez", "marta@email.com", null, AdoptionType.Foster, null, createdAt: DateTime.UtcNow.AddDays(-1)),
-            Adoption.Submit(dogs[5].Id, "Robert & Sarah", "roberts@email.com", null, AdoptionType.Adoption, null, AdoptionStatus.Interview, DateTime.UtcNow.AddDays(-3)),
-            Adoption.Submit(dogs[3].Id, "Thompson Family", "thompson@email.com", null, AdoptionType.Adoption, null, AdoptionStatus.HomeCheck, DateTime.UtcNow.AddDays(-7)));
+            Adoption.Submit(dogs[5].Id, "Robert & Sarah", "roberts@email.com", null, AdoptionType.Adoption, null, status: AdoptionStatus.Interview, createdAt: DateTime.UtcNow.AddDays(-3)),
+            Adoption.Submit(dogs[3].Id, "Thompson Family", "thompson@email.com", null, AdoptionType.Adoption, null, status: AdoptionStatus.HomeCheck, createdAt: DateTime.UtcNow.AddDays(-7)));
 
         db.Tasks.AddRange(
             ShelterTask.Create("Morning Walk - Group A", DateTime.Today.AddHours(8.5), location: "Main Park"),
@@ -53,9 +53,9 @@ public static class SeedData
             Donation.Record("Maria Lopez", 75m, DonationCategory.Monthly, date: DateTime.UtcNow.AddDays(-4)));
 
         db.Expenses.AddRange(
-            Expense.Record("Veterinary supplies", 340m, ExpenseCategory.Medical, [(21m, 280.99m, 59.01m)], date: DateTime.UtcNow.AddDays(-3)),
-            Expense.Record("Dog food (bulk)", 210m, ExpenseCategory.Food, [(10m, 190.91m, 19.09m)], date: DateTime.UtcNow.AddDays(-5)),
-            Expense.Record("Kennel maintenance", 150m, ExpenseCategory.Facilities, [(21m, 123.97m, 26.03m)], date: DateTime.UtcNow.AddDays(-7)));
+            Expense.Record("Veterinary supplies", 340m, ExpenseCategory.Medical, [new TaxLineInput(21m, 280.99m, 59.01m)], date: DateTime.UtcNow.AddDays(-3)),
+            Expense.Record("Dog food (bulk)", 210m, ExpenseCategory.Food, [new TaxLineInput(10m, 190.91m, 19.09m)], date: DateTime.UtcNow.AddDays(-5)),
+            Expense.Record("Kennel maintenance", 150m, ExpenseCategory.Facilities, [new TaxLineInput(21m, 123.97m, 26.03m)], date: DateTime.UtcNow.AddDays(-7)));
 
         db.Volunteers.AddRange(
             Volunteer.Register("Elena Smith", "elena@havensanctuary.org", null, "Manager", null, canLogin: true, password: managerPassword, joinDate: DateTime.UtcNow.AddYears(-2)),

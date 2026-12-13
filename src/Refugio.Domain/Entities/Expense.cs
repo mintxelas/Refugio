@@ -8,6 +8,10 @@ namespace Refugio.Domain.Entities;
 /// </summary>
 public class Expense : SoftDeletableEntity, IAggregateRoot
 {
+    /// <summary>An invoice carries between one and five IVA lines (Spanish invoicing rule).</summary>
+    public const int MinTaxLines = 1;
+    public const int MaxTaxLines = 5;
+
     public string Description { get; private set; } = "";
     public decimal Amount { get; private set; }
     public DateTime Date { get; private set; } = DateTime.UtcNow;
@@ -21,7 +25,7 @@ public class Expense : SoftDeletableEntity, IAggregateRoot
 
     public static Expense Record(
         string description, decimal amount, ExpenseCategory category,
-        IEnumerable<(decimal IvaRate, decimal TaxBase, decimal IvaAmount)> taxLines,
+        IEnumerable<TaxLineInput> taxLines,
         string? notes = null, DateTime? date = null)
     {
         var expense = new Expense
@@ -37,7 +41,7 @@ public class Expense : SoftDeletableEntity, IAggregateRoot
     }
 
     public void Update(string description, decimal amount, ExpenseCategory category, string? notes,
-        IEnumerable<(decimal IvaRate, decimal TaxBase, decimal IvaAmount)> taxLines, DateTime? date = null)
+        IEnumerable<TaxLineInput> taxLines, DateTime? date = null)
     {
         if (date is not null) Date = date.Value;
         Description = description;
@@ -47,11 +51,12 @@ public class Expense : SoftDeletableEntity, IAggregateRoot
         SetTaxLines(taxLines);
     }
 
-    public void SetTaxLines(IEnumerable<(decimal IvaRate, decimal TaxBase, decimal IvaAmount)> lines)
+    /// <summary>Replaces the tax lines as a whole and re-checks the amount invariant.</summary>
+    private void SetTaxLines(IEnumerable<TaxLineInput> lines)
     {
         var list = lines.ToList();
-        if (list.Count < 1 || list.Count > 5)
-            throw new ArgumentException("An expense must have between 1 and 5 tax lines.");
+        if (list.Count is < MinTaxLines or > MaxTaxLines)
+            throw new ArgumentException($"An expense must have between {MinTaxLines} and {MaxTaxLines} tax lines.");
         var built = list.Select(l => ExpenseTaxLine.Create(l.IvaRate, l.TaxBase, l.IvaAmount)).ToList();
         var total = built.Sum(l => l.TaxBase.Value + l.IvaAmount.Value);
         if (total != Amount)
@@ -60,5 +65,8 @@ public class Expense : SoftDeletableEntity, IAggregateRoot
         foreach (var line in built) TaxLines.Add(line);
     }
 }
+
+/// <summary>One tax line as supplied by a caller: the three values an <see cref="ExpenseTaxLine"/> is built from.</summary>
+public sealed record TaxLineInput(decimal IvaRate, decimal TaxBase, decimal IvaAmount);
 
 public enum ExpenseCategory { Medical, Food, Facilities, Supplies, Transport, Other }

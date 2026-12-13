@@ -9,18 +9,30 @@ public static class DtoMapping
     public static DogDto ToDto(this Dog dog) => new(
         dog.Id, dog.Name, dog.Breed, dog.AgeMonths, dog.Gender, dog.Status,
         dog.PhotoUrl, dog.Traits, dog.Notes, dog.ArrivalDate, dog.WeightKg, dog.DeletedAt,
-        dog.MedicalRecords.Select(r => r.ToDto(includeDog: false)).ToList(),
-        dog.Medications.Select(m => m.ToDto(includeDog: false)).ToList());
+        dog.MedicalRecords.Select(r => r.ToDtoWithoutDog()).ToList(),
+        dog.Medications.Select(m => m.ToDtoWithoutDog()).ToList());
 
-    public static MedicalRecordDto ToDto(this MedicalRecord record, bool includeDog = true) => new(
+    /// <summary>Includes the parent dog — used by the deleted-records lists, where the dog may itself be deleted.</summary>
+    public static MedicalRecordDto ToDto(this MedicalRecord record) => new(
         record.Id, record.DogId, record.VisitDate, record.VetName, record.Diagnosis,
         record.Treatment, record.Notes, record.NextVisitDate, record.DeletedAt,
-        includeDog && record.Dog is not null ? record.Dog.ToDto() : null);
+        record.Dog is not null ? record.Dog.ToDto() : null);
 
-    public static MedicationDto ToDto(this Medication medication, bool includeDog = true) => new(
+    /// <summary>Omits the parent dog — the default for reads that already know the dog.</summary>
+    public static MedicalRecordDto ToDtoWithoutDog(this MedicalRecord record) => new(
+        record.Id, record.DogId, record.VisitDate, record.VetName, record.Diagnosis,
+        record.Treatment, record.Notes, record.NextVisitDate, record.DeletedAt, null);
+
+    /// <summary>Includes the parent dog — used by the deleted-records lists, where the dog may itself be deleted.</summary>
+    public static MedicationDto ToDto(this Medication medication) => new(
         medication.Id, medication.DogId, medication.Name, medication.Dosage, medication.Frequency,
         medication.StartDate, medication.EndDate, medication.IsActive, medication.DeletedAt,
-        includeDog && medication.Dog is not null ? medication.Dog.ToDto() : null);
+        medication.Dog is not null ? medication.Dog.ToDto() : null);
+
+    /// <summary>Omits the parent dog — the default for reads that already know the dog.</summary>
+    public static MedicationDto ToDtoWithoutDog(this Medication medication) => new(
+        medication.Id, medication.DogId, medication.Name, medication.Dosage, medication.Frequency,
+        medication.StartDate, medication.EndDate, medication.IsActive, medication.DeletedAt, null);
 
     public static DogPhotoDto ToDto(this DogPhoto photo)
         => new(photo.Id, photo.DogId, photo.Url, photo.IsDefault, photo.UploadedAt);

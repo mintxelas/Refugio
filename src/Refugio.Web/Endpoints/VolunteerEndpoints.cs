@@ -32,34 +32,26 @@ public static class VolunteerEndpoints
             .RequireAuthorization("Manager");
 
         api.MapGet("/volunteers/deleted/{id:int}", async (int id, IActorRegistry actors, CancellationToken ct) =>
-        {
-            var volunteer = await actors.Get<VolunteerActor>().AskFor<VolunteerDto>(new GetDeletedVolunteer(id), ct);
-            return volunteer is null ? Results.NotFound() : Results.Ok(volunteer);
-        }).RequireAuthorization("Manager");
+            ApiResults.OkOrNotFound(await actors.Get<VolunteerActor>().AskFor<VolunteerDto>(new GetDeletedVolunteer(id), ct)))
+            .RequireAuthorization("Manager");
 
         api.MapGet("/volunteers/{id:int}", async (int id, IActorRegistry actors, CancellationToken ct) =>
-        {
-            var volunteer = await actors.Get<VolunteerActor>().AskFor<VolunteerDto>(new GetVolunteer(id), ct);
-            return volunteer is null ? Results.NotFound() : Results.Ok(volunteer);
-        }).RequireAuthorization("Manager");
+            ApiResults.OkOrNotFound(await actors.Get<VolunteerActor>().AskFor<VolunteerDto>(new GetVolunteer(id), ct)))
+            .RequireAuthorization("Manager");
 
         api.MapPut("/volunteers/{id:int}", async (int id, UpdateVolunteerRequest request, IActorRegistry actors, CancellationToken ct) =>
-        {
-            var volunteer = await actors.Get<VolunteerActor>().AskFor<VolunteerDto>(request with { Id = id }, ct);
-            return volunteer is null ? Results.NotFound() : Results.Ok(volunteer);
-        }).RequireAuthorization("Manager");
+            ApiResults.OkOrNotFound(await actors.Get<VolunteerActor>().AskFor<VolunteerDto>(UpdateVolunteer.From(id, request), ct)))
+            .RequireAuthorization("Manager");
 
         api.MapPost("/volunteers", async (CreateVolunteerRequest request, IActorRegistry actors, CancellationToken ct) =>
         {
-            var volunteer = await actors.Get<VolunteerActor>().AskRequired<VolunteerDto>(request, ct);
+            var volunteer = await actors.Get<VolunteerActor>().AskRequired<VolunteerDto>(RegisterVolunteer.From(request), ct);
             return Results.Created($"/api/volunteers/{volunteer.Id}", volunteer);
         }).RequireAuthorization("Manager");
 
         api.MapPut("/volunteers/{id:int}/status", async (int id, UpdateVolunteerStatusRequest request, IActorRegistry actors, CancellationToken ct) =>
-        {
-            var volunteer = await actors.Get<VolunteerActor>().AskFor<VolunteerDto>(new ChangeVolunteerStatus(id, request.Status), ct);
-            return volunteer is null ? Results.NotFound() : Results.Ok(volunteer);
-        }).RequireAuthorization("Manager");
+            ApiResults.OkOrNotFound(await actors.Get<VolunteerActor>().AskFor<VolunteerDto>(new ChangeVolunteerStatus(id, request.Status), ct)))
+            .RequireAuthorization("Manager");
 
         api.MapDelete("/volunteers/{id:int}", async (int id, IActorRegistry actors, CancellationToken ct) =>
             await actors.AskNoContentAsync<VolunteerActor>(new DeleteVolunteer(id), ct)).RequireAuthorization("Manager");

@@ -98,7 +98,7 @@ public class Dog : SoftDeletableEntity, IAggregateRoot
     }
 
     /// <summary>A finalized foster application fosters the dog; any other finalized one adopts it.</summary>
-    public void PlaceFor(AdoptionType type) => Status = type == AdoptionType.Foster ? DogStatus.Foster : DogStatus.Adopted;
+    public void Place(AdoptionType type) => Status = type == AdoptionType.Foster ? DogStatus.Foster : DogStatus.Adopted;
 }
 
 public enum DogStatus

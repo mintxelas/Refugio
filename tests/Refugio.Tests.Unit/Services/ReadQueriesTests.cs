@@ -126,7 +126,7 @@ public class FinanceQueriesTests : ServiceTestBase
         {
             db.Donations.Add(Donation.Record("A", 300m, DonationCategory.OneTime, date: new DateTime(2024, 3, 1)));
             db.Donations.Add(Donation.Record("B", 700m, DonationCategory.Monthly, date: new DateTime(2024, 6, 1)));
-            db.Expenses.Add(Expense.Record("Food", 200m, ExpenseCategory.Supplies, [(0m, 200m, 0m)], date: new DateTime(2024, 3, 15)));
+            db.Expenses.Add(Expense.Record("Food", 200m, ExpenseCategory.Supplies, [new TaxLineInput(0m, 200m, 0m)], date: new DateTime(2024, 3, 15)));
             return db;
         });
         var result = await Query(q => q.GetSummaryAsync(2024));
@@ -152,7 +152,7 @@ public class FinanceQueriesTests : ServiceTestBase
         await SeedAsync(db =>
         {
             db.Donations.Add(Donation.Record("X", 100m, DonationCategory.OneTime, date: new DateTime(2025, 5, 1)));
-            db.Expenses.Add(Expense.Record("Y", 50m, ExpenseCategory.Other, [(0m, 50m, 0m)], date: new DateTime(2025, 5, 10)));
+            db.Expenses.Add(Expense.Record("Y", 50m, ExpenseCategory.Other, [new TaxLineInput(0m, 50m, 0m)], date: new DateTime(2025, 5, 10)));
             return db;
         });
         var result = await Query(q => q.GetSummaryAsync(2025));
@@ -257,14 +257,14 @@ public class FinalizedAtQueriesTests : ServiceTestBase
         var dog = await SeedAsync(db => { var d = Dog.CheckIn("Old", "Lab", 12, "M", 10m, arrivalDate: finalizedAt.AddDays(-10)); db.Dogs.Add(d); return d; });
         var adoption = await SeedAsync(db =>
         {
-            var a = Adoption.Submit(dog.Id, "Past", null, null, AdoptionType.Adoption, null, AdoptionStatus.Finalized, finalizedAt);
+            var a = Adoption.Submit(dog.Id, "Past", null, null, AdoptionType.Adoption, null, status: AdoptionStatus.Finalized, createdAt: finalizedAt);
             db.Adoptions.Add(a);
             return a;
         });
         await SeedAsync(db =>
         {
             var a = db.Adoptions.Find(adoption.Id)!;
-            a.UpdateDetails("Past", null, null, AdoptionType.Adoption, AdoptionStatus.Finalized, "late note");
+            a.UpdateDetails("Past", null, null, AdoptionType.Adoption, AdoptionStatus.Finalized, "late note", null);
             return a;
         });
 
@@ -287,8 +287,8 @@ public class FosterReportTests : ServiceTestBase
         var dog = await SeedAsync(db => { var d = Dog.CheckIn("Rex", "Lab", 12, "M", 10m, arrivalDate: DateTime.UtcNow.AddDays(-30)); db.Dogs.Add(d); return d; });
         await SeedAsync(db =>
         {
-            db.Adoptions.Add(Adoption.Submit(dog.Id, "Keeper", null, null, AdoptionType.Adoption, null, AdoptionStatus.Finalized));
-            db.Adoptions.Add(Adoption.Submit(dog.Id, "Carer", null, null, AdoptionType.Foster, null, AdoptionStatus.Finalized));
+            db.Adoptions.Add(Adoption.Submit(dog.Id, "Keeper", null, null, AdoptionType.Adoption, null, status: AdoptionStatus.Finalized));
+            db.Adoptions.Add(Adoption.Submit(dog.Id, "Carer", null, null, AdoptionType.Foster, null, status: AdoptionStatus.Finalized));
             return db;
         });
 

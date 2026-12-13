@@ -1,6 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
 using Refugio.Actors.Messages;
-using Refugio.Application.Contracts;
 using Refugio.Application.Services;
 
 namespace Refugio.Actors;
@@ -16,8 +15,8 @@ public sealed class VolunteerActor : ShelterActorBase<IVolunteerService>
         Query<GetDeletedVolunteers>(async (s, _) => await s.GetDeletedAsync());
         Query<GetDeletedVolunteer>(async (s, m) => await s.GetDeletedByIdAsync(m.Id));
         Query<Login>(async (s, m) => await s.LoginAsync(m.Email, m.Password));
-        Command<CreateVolunteerRequest>(async (s, m) => await s.RegisterAsync(m));
-        Command<UpdateVolunteerRequest>(async (s, m) => await s.UpdateAsync(m));
+        Command<RegisterVolunteer>(async (s, m) => await s.RegisterAsync(m.ToRequest()));
+        Command<UpdateVolunteer>(async (s, m) => await s.UpdateAsync(m.ToRequest()));
         Command<ChangeVolunteerStatus>(async (s, m) => await s.ChangeStatusAsync(m.Id, m.Status));
         Command<ChangePassword>(async (s, m) => await s.ChangePasswordAsync(m.Id, m.CurrentPassword, m.NewPassword));
         Command<DeleteVolunteer>(async (s, m) => await s.DeleteAsync(m.Id));

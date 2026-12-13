@@ -10,6 +10,7 @@ public class ShelterEvent : Entity, IAggregateRoot
     public DateTime EndDateTime { get; private set; }
     public string? Location { get; private set; }
     public string? Description { get; private set; }
+    /// <summary>Free-text category: the SPA lets managers type any value ("Walk", "Adopción"…), so this is not an enum.</summary>
     public string EventType { get; private set; } = "General";
     public int? AssignedVolunteers { get; private set; }
 

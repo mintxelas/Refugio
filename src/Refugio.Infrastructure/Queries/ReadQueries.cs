@@ -87,11 +87,10 @@ public class AdoptionQueries(ShelterDbContext db) : IAdoptionQueries
             .Select(g => new { Month = g.Key, Count = g.Count() })
             .ToListAsync();
 
+        var appliedByMonth = applied.ToDictionary(x => x.Month, x => x.Count);
+        var finalizedByMonth = finalized.ToDictionary(x => x.Month, x => x.Count);
         var monthly = Enumerable.Range(1, 12)
-            .Select(m => new MonthlyConversionData(
-                m,
-                applied.FirstOrDefault(x => x.Month == m)?.Count ?? 0,
-                finalized.FirstOrDefault(x => x.Month == m)?.Count ?? 0))
+            .Select(m => new MonthlyConversionData(m, appliedByMonth.GetValueOrDefault(m), finalizedByMonth.GetValueOrDefault(m)))
             .ToList();
 
         return new AdoptionConversionStats(monthly, applied.Sum(x => x.Count), finalized.Sum(x => x.Count));

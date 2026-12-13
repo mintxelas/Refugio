@@ -11,8 +11,12 @@ public abstract class ShelterServiceBase(IUnitOfWork unitOfWork)
 {
     protected IUnitOfWork UnitOfWork => unitOfWork;
 
-    /// <summary>Deletes the loaded entity for good: it has no deleted state to restore from.</summary>
-    protected async Task<bool> DeleteAsync<T>(Func<Task<T?>> load, Action<T> remove) where T : Entity
+    /// <summary>
+    /// Deletes the loaded entity for good: it has no deleted state to restore from.
+    /// Named HardDelete to contrast with <see cref="SoftDeleteAsync"/>, which the
+    /// services expose as their plain "Delete".
+    /// </summary>
+    protected async Task<bool> HardDeleteAsync<T>(Func<Task<T?>> load, Action<T> remove) where T : Entity
     {
         var entity = await load();
         if (entity is null) return false;
@@ -47,9 +51,9 @@ public abstract class ShelterServiceBase(IUnitOfWork unitOfWork)
     }
 
     /// <summary>A guard for <c>ensure</c>: refuses with a <see cref="DomainRuleViolation"/> unless the condition holds.</summary>
-    protected static async Task EnsureAsync(Task<bool> holds, string refusal)
+    protected static async Task EnsureAsync(Func<Task<bool>> holds, string refusal)
     {
-        if (!await holds) throw new DomainRuleViolation(refusal);
+        if (!await holds()) throw new DomainRuleViolation(refusal);
     }
 
     protected async Task<bool> PurgeAsync<T>(Func<Task<T?>> loadDeleted, Action<T> removePermanently) where T : SoftDeletableEntity

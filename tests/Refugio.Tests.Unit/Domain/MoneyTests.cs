@@ -23,16 +23,16 @@ public class MoneyTests
     [InlineData(21, 100, 21)]
     [InlineData(0, 100, 0)]
     public void Percent_RoundsHalfUpToTheCent(decimal rate, decimal amount, decimal expected) =>
-        Assert.Equal(expected, new Money(amount).Percent(rate).Value);
+        Assert.Equal(expected, new Money(amount).Percent(Percentage.Of(rate)).Value);
 
     [Fact]
     public void Percent_RejectsANegativeRate() =>
-        Assert.Throws<ArgumentException>(() => new Money(100m).Percent(-1m));
+        Assert.Throws<ArgumentException>(() => new Money(100m).Percent(Percentage.Of(-1m)));
 
     [Fact]
-    public void ImplicitConversion_ToAndFromDecimal_RoundTrips()
+    public void Of_CreatesFromDecimal_AndConvertsBackImplicitly()
     {
-        Money money = 42.5m;
+        Money money = Money.Of(42.5m);
         decimal value = money;
         Assert.Equal(42.5m, value);
     }

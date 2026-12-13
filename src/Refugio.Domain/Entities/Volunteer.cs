@@ -69,8 +69,18 @@ public class Volunteer : SoftDeletableEntity, IAggregateRoot
     /// <summary>A manager who can act: Manager role, Active status and allowed to log in.</summary>
     public bool IsActiveManager() => ActiveManagerSpecification.IsSatisfiedBy(this);
 
+    /// <summary>
+    /// Changes the status. The manager-quorum rule (the shelter keeps at least one active
+    /// manager) is cross-aggregate — it needs to count other volunteers — so the caller
+    /// enforces it; VolunteerService does via EnsureManagerQuorumAsync.
+    /// </summary>
     public void ChangeStatus(VolunteerStatus status) => Status = status;
 
+    /// <summary>
+    /// Changes the role. Same quorum responsibility as <see cref="ChangeStatus"/>; the only
+    /// production caller is DatabaseInitializer's startup role normalization, which can never
+    /// demote the last active manager (only "Shelter Manager" maps away from Manager).
+    /// </summary>
     public void ChangeRole(string role)
     {
         ValidateRole(role);

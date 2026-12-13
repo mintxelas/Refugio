@@ -68,30 +68,26 @@ public class ExpenseTaxLineTests
         Assert.Equal(19.09m, line.IvaAmount.Value);
     }
 
-    // ── Expense.SetTaxLines ───────────────────────────────────────────────
+    // ── The tax-line count rule, enforced by Expense.Record/Update ────────
+    // (SetTaxLines is private: the count and total invariants are only reachable
+    //  through the aggregate's factory and edit methods.)
 
     [Fact]
-    public void SetTaxLines_ZeroLines_Throws()
-    {
-        var expense = Expense.Record("X", 121m, ExpenseCategory.Other, [(21m, 100m, 21m)]);
-        Assert.Throws<ArgumentException>(() => expense.SetTaxLines([]));
-    }
+    public void Record_ZeroLines_Throws()
+        => Assert.Throws<ArgumentException>(() => Expense.Record("X", 121m, ExpenseCategory.Other, []));
 
     [Fact]
-    public void SetTaxLines_SixLines_Throws()
-    {
-        var expense = Expense.Record("X", 121m, ExpenseCategory.Other, [(21m, 100m, 21m)]);
-        var sixLines = Enumerable.Repeat((21m, 100m, 21m), 6);
-        Assert.Throws<ArgumentException>(() => expense.SetTaxLines(sixLines));
-    }
+    public void Record_SixLines_Throws()
+        => Assert.Throws<ArgumentException>(() => Expense.Record("X", 121m, ExpenseCategory.Other,
+            Enumerable.Repeat(new TaxLineInput(21m, 100m, 21m), 6)));
 
     [Theory]
     [InlineData(1)]
     [InlineData(3)]
     [InlineData(5)]
-    public void SetTaxLines_ValidCount_Succeeds(int count)
+    public void Record_ValidCount_Succeeds(int count)
     {
-        var lines = Enumerable.Repeat((21m, 100m, 21m), count);
+        var lines = Enumerable.Repeat(new TaxLineInput(21m, 100m, 21m), count);
         var expense = Expense.Record("X", 121m * count, ExpenseCategory.Other, lines);
         Assert.Equal(count, expense.TaxLines.Count);
     }
@@ -101,27 +97,21 @@ public class ExpenseTaxLineTests
     [Fact]
     public void Record_AmountNotMatchingTheTaxLines_Throws()
         => Assert.Throws<ArgumentException>(() =>
-            Expense.Record("X", 100m, ExpenseCategory.Other, [(21m, 100m, 21m)]));
+            Expense.Record("X", 100m, ExpenseCategory.Other, [new TaxLineInput(21m, 100m, 21m)]));
 
     [Fact]
     public void Record_AmountIsTheSumOverAllTaxLines()
     {
-        var expense = Expense.Record("X", 143m, ExpenseCategory.Other, [(21m, 100m, 21m), (10m, 20m, 2m)]);
+        var expense = Expense.Record("X", 143m, ExpenseCategory.Other,
+            [new TaxLineInput(21m, 100m, 21m), new TaxLineInput(10m, 20m, 2m)]);
         Assert.Equal(143m, expense.Amount);
     }
 
     [Fact]
     public void Update_AmountNotMatchingTheTaxLines_Throws()
     {
-        var expense = Expense.Record("X", 121m, ExpenseCategory.Other, [(21m, 100m, 21m)]);
+        var expense = Expense.Record("X", 121m, ExpenseCategory.Other, [new TaxLineInput(21m, 100m, 21m)]);
         Assert.Throws<ArgumentException>(() =>
-            expense.Update("X", 121m, ExpenseCategory.Other, null, [(21m, 200m, 42m)]));
-    }
-
-    [Fact]
-    public void SetTaxLines_ChangingTheTotal_Throws()
-    {
-        var expense = Expense.Record("X", 121m, ExpenseCategory.Other, [(21m, 100m, 21m)]);
-        Assert.Throws<ArgumentException>(() => expense.SetTaxLines([(21m, 200m, 42m)]));
+            expense.Update("X", 121m, ExpenseCategory.Other, null, [new TaxLineInput(21m, 200m, 42m)]));
     }
 }

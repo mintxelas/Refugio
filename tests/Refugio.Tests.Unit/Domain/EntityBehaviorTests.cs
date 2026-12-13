@@ -47,9 +47,31 @@ public class AdoptionBehaviorTests
     public void UpdateDetails_DoesNotRaiseEvent()
     {
         var adoption = NewAdoption();
-        adoption.UpdateDetails("Bob", "b@t.com", null, AdoptionType.Foster, AdoptionStatus.Approved, "edited");
+        adoption.UpdateDetails("Bob", "b@t.com", null, AdoptionType.Foster, AdoptionStatus.Approved, "edited", null);
         Assert.Equal(AdoptionStatus.Approved, adoption.Status);
         Assert.Empty(adoption.DequeueDomainEvents());
+    }
+
+    // The fee fields travel together as one parameter group.
+    [Fact]
+    public void Submit_WithFees_AppliesAllSixFields()
+    {
+        var fees = new AdoptionFees(
+            PreAdoptionDate: new DateTime(2026, 1, 10),
+            AdoptionDate: new DateTime(2026, 2, 15),
+            PreAdoptionFeeCharged: true,
+            AdoptionFeeCharged: true,
+            PreAdoptionFeePaymentMethod: FeePaymentMethod.Bizum,
+            AdoptionFeePaymentMethod: FeePaymentMethod.Transfer);
+
+        var adoption = Adoption.Submit(1, "X", null, null, AdoptionType.Adoption, null, fees);
+
+        Assert.Equal(new DateTime(2026, 1, 10), adoption.PreAdoptionDate);
+        Assert.Equal(new DateTime(2026, 2, 15), adoption.AdoptionDate);
+        Assert.True(adoption.PreAdoptionFeeCharged);
+        Assert.True(adoption.AdoptionFeeCharged);
+        Assert.Equal(FeePaymentMethod.Bizum, adoption.PreAdoptionFeePaymentMethod);
+        Assert.Equal(FeePaymentMethod.Transfer, adoption.AdoptionFeePaymentMethod);
     }
 
     [Fact]
@@ -70,7 +92,7 @@ public class AdoptionBehaviorTests
     [InlineData(AdoptionStatus.Rejected, AdoptionStatus.Rejected)]
     public void NextStatus_FollowsPipeline(AdoptionStatus current, AdoptionStatus expected)
     {
-        var adoption = Adoption.Submit(1, "X", null, null, AdoptionType.Adoption, null, current);
+        var adoption = Adoption.Submit(1, "X", null, null, AdoptionType.Adoption, null, status: current);
         Assert.Equal(expected, adoption.NextStatus());
     }
 
@@ -79,7 +101,7 @@ public class AdoptionBehaviorTests
     [InlineData(AdoptionStatus.Rejected, AdoptionStatus.Interview)]
     public void ChangeStatus_ThrowsWhenLeavingATerminalStatus(AdoptionStatus terminal, AdoptionStatus attempted)
     {
-        var adoption = Adoption.Submit(1, "X", null, null, AdoptionType.Adoption, null, terminal);
+        var adoption = Adoption.Submit(1, "X", null, null, AdoptionType.Adoption, null, status: terminal);
         Assert.Throws<DomainRuleViolation>(() => adoption.ChangeStatus(attempted));
     }
 
@@ -89,7 +111,7 @@ public class AdoptionBehaviorTests
     [InlineData(AdoptionStatus.Rejected)]
     public void ChangeStatus_ToTheSameStatus_IsANoOp(AdoptionStatus status)
     {
-        var adoption = Adoption.Submit(1, "X", null, null, AdoptionType.Adoption, null, status);
+        var adoption = Adoption.Submit(1, "X", null, null, AdoptionType.Adoption, null, status: status);
 
         adoption.ChangeStatus(status);
 
@@ -103,17 +125,17 @@ public class AdoptionBehaviorTests
     [InlineData(AdoptionStatus.Rejected, AdoptionStatus.Interview)]
     public void UpdateDetails_ThrowsWhenLeavingATerminalStatus(AdoptionStatus terminal, AdoptionStatus attempted)
     {
-        var adoption = Adoption.Submit(1, "X", null, null, AdoptionType.Adoption, null, terminal);
+        var adoption = Adoption.Submit(1, "X", null, null, AdoptionType.Adoption, null, status: terminal);
         Assert.Throws<DomainRuleViolation>(() =>
-            adoption.UpdateDetails("X", null, null, AdoptionType.Adoption, attempted, null));
+            adoption.UpdateDetails("X", null, null, AdoptionType.Adoption, attempted, null, null));
         Assert.Equal(terminal, adoption.Status);
     }
 
     [Fact]
     public void UpdateDetails_OnTerminalAdoption_KeepingStatus_EditsSilently()
     {
-        var adoption = Adoption.Submit(1, "X", null, null, AdoptionType.Adoption, null, AdoptionStatus.Finalized);
-        adoption.UpdateDetails("X", null, null, AdoptionType.Adoption, AdoptionStatus.Finalized, "late note");
+        var adoption = Adoption.Submit(1, "X", null, null, AdoptionType.Adoption, null, status: AdoptionStatus.Finalized);
+        adoption.UpdateDetails("X", null, null, AdoptionType.Adoption, AdoptionStatus.Finalized, "late note", null);
         Assert.Equal("late note", adoption.Notes);
         Assert.Empty(adoption.DequeueDomainEvents());
     }
@@ -127,7 +149,7 @@ public class AdoptionBehaviorTests
         var finalizedAt = adoption.FinalizedAt;
         Assert.NotNull(finalizedAt);
 
-        adoption.UpdateDetails("Alice", null, null, AdoptionType.Adoption, AdoptionStatus.Finalized, "late note");
+        adoption.UpdateDetails("Alice", null, null, AdoptionType.Adoption, AdoptionStatus.Finalized, "late note", null);
 
         Assert.Equal(finalizedAt, adoption.FinalizedAt);
     }
@@ -136,7 +158,7 @@ public class AdoptionBehaviorTests
     public void UpdateDetails_IntoFinalized_SetsFinalizedAt()
     {
         var adoption = NewAdoption();
-        adoption.UpdateDetails("Alice", null, null, AdoptionType.Adoption, AdoptionStatus.Finalized, null);
+        adoption.UpdateDetails("Alice", null, null, AdoptionType.Adoption, AdoptionStatus.Finalized, null, null);
         Assert.NotNull(adoption.FinalizedAt);
     }
 
@@ -144,7 +166,7 @@ public class AdoptionBehaviorTests
     public void Submit_AsFinalized_SetsFinalizedAtToCreatedAt()
     {
         var createdAt = new DateTime(2025, 3, 1, 0, 0, 0, DateTimeKind.Utc);
-        var adoption = Adoption.Submit(1, "X", null, null, AdoptionType.Adoption, null, AdoptionStatus.Finalized, createdAt);
+        var adoption = Adoption.Submit(1, "X", null, null, AdoptionType.Adoption, null, status: AdoptionStatus.Finalized, createdAt: createdAt);
         Assert.Equal(createdAt, adoption.FinalizedAt);
     }
 
@@ -351,7 +373,7 @@ public class MiscBehaviorTests
     [Fact]
     public void Expense_Record_RejectsNegativeAmount() =>
         Assert.Throws<ArgumentException>(() =>
-            Expense.Record("Food", -10m, ExpenseCategory.Food, [(21m, -10m, -2.1m)]));
+            Expense.Record("Food", -10m, ExpenseCategory.Food, [new TaxLineInput(21m, -10m, -2.1m)]));
 
     [Fact]
     public void Goal_Create_RejectsNegativeTargetOrCurrentAmount()

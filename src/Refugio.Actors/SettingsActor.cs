@@ -1,6 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
 using Refugio.Actors.Messages;
-using Refugio.Application.Contracts;
 using Refugio.Application.Services;
 
 namespace Refugio.Actors;
@@ -15,7 +14,7 @@ public sealed class SettingsActor : ShelterActorBase<ISettingsService>
     public SettingsActor(IServiceScopeFactory scopeFactory) : base(scopeFactory)
     {
         Command<GetOrCreateSettings>(async (s, _) => await s.GetOrCreateAsync());
-        Command<UpdateSettingsRequest>(async (s, m) => await s.UpdateAsync(m));
+        Command<UpdateSettings>(async (s, m) => await s.UpdateAsync(m.ToRequest()));
         Command<SetLogo>(async (s, m) => await s.SetLogoAsync(m.LogoUrl));
     }
 }

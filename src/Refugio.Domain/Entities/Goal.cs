@@ -13,7 +13,7 @@ public class Goal : SoftDeletableEntity, IAggregateRoot
     public DateTime CreatedAt { get; private set; } = DateTime.UtcNow;
 
     /// <summary>Whole percent of the target raised so far, capped at 100.</summary>
-    public int ProgressPercent => new Money(CurrentAmount).PercentOf(TargetAmount);
+    public int ProgressPercent => new Money(CurrentAmount).PercentOf(Money.Of(TargetAmount));
 
     private Goal() { }
 

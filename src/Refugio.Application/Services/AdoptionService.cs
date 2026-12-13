@@ -46,10 +46,7 @@ public class AdoptionService(IAdoptionRepository adoptions, IDogRepository dogs,
             throw new ArgumentException($"Dog {request.DogId} does not exist or was deleted.");
         var adoption = Adoption.Submit(
             request.DogId, request.ApplicantName, request.ApplicantEmail, request.ApplicantPhone,
-            request.Type, request.Notes,
-            preAdoptionDate: request.PreAdoptionDate, adoptionDate: request.AdoptionDate,
-            preAdoptionFeeCharged: request.PreAdoptionFeeCharged, adoptionFeeCharged: request.AdoptionFeeCharged,
-            preAdoptionFeePaymentMethod: request.PreAdoptionFeePaymentMethod, adoptionFeePaymentMethod: request.AdoptionFeePaymentMethod);
+            request.Type, request.Notes, ToFees(request));
         adoptions.Add(adoption);
         await UnitOfWork.SaveChangesAsync();
         return adoption.ToDto();
@@ -59,15 +56,9 @@ public class AdoptionService(IAdoptionRepository adoptions, IDogRepository dogs,
     {
         var adoption = await adoptions.GetAsync(request.Id);
         if (adoption is null) return null;
-        var wasFinalized = adoption.Status == AdoptionStatus.Finalized;
-        adoption.UpdateDetails(
+        await ApplyAsync(adoption, a => a.UpdateDetails(
             request.ApplicantName, request.ApplicantEmail, request.ApplicantPhone,
-            request.Type, request.Status, request.Notes,
-            request.PreAdoptionDate, request.AdoptionDate,
-            request.PreAdoptionFeeCharged, request.AdoptionFeeCharged,
-            request.PreAdoptionFeePaymentMethod, request.AdoptionFeePaymentMethod);
-        await PlaceDogIfFinalizedAsync(adoption, wasFinalized);
-        await UnitOfWork.SaveChangesAsync();
+            request.Type, request.Status, request.Notes, ToFees(request)));
         return adoption.ToDto();
     }
 
@@ -75,10 +66,7 @@ public class AdoptionService(IAdoptionRepository adoptions, IDogRepository dogs,
     {
         var adoption = await adoptions.GetAsync(request.Id);
         if (adoption is null) return null;
-        var wasFinalized = adoption.Status == AdoptionStatus.Finalized;
-        adoption.ChangeStatus(request.NewStatus, request.Notes);
-        await PlaceDogIfFinalizedAsync(adoption, wasFinalized);
-        await UnitOfWork.SaveChangesAsync();
+        await ApplyAsync(adoption, a => a.ChangeStatus(request.NewStatus, request.Notes));
         return adoption.ToDto();
     }
 
@@ -86,25 +74,38 @@ public class AdoptionService(IAdoptionRepository adoptions, IDogRepository dogs,
     {
         var adoption = await adoptions.GetAsync(id);
         if (adoption is null) return null;
-        var wasFinalized = adoption.Status == AdoptionStatus.Finalized;
-        adoption.ChangeStatus(adoption.NextStatus());
-        await PlaceDogIfFinalizedAsync(adoption, wasFinalized);
-        await UnitOfWork.SaveChangesAsync();
+        await ApplyAsync(adoption, a => a.ChangeStatus(a.NextStatus()));
         return adoption.ToDto();
     }
 
-    /// <summary>Cross-aggregate rule: the moment an adoption is finalized, its dog is placed (same save).</summary>
-    private async Task PlaceDogIfFinalizedAsync(Adoption adoption, bool wasFinalized)
+    /// <summary>
+    /// Applies a change to a loaded adoption, enforces the cross-aggregate rule — the moment an
+    /// adoption becomes Finalized its dog is placed, in the same save — and commits.
+    /// </summary>
+    private async Task ApplyAsync(Adoption adoption, Action<Adoption> change)
     {
-        if (wasFinalized || adoption.Status != AdoptionStatus.Finalized) return;
-        (await dogs.GetAsync(adoption.DogId))?.PlaceFor(adoption.Type);
+        var wasFinalized = adoption.Status == AdoptionStatus.Finalized;
+        change(adoption);
+        if (!wasFinalized && adoption.Status == AdoptionStatus.Finalized)
+            (await dogs.GetAsync(adoption.DogId))?.Place(adoption.Type);
+        await UnitOfWork.SaveChangesAsync();
     }
+
+    private static AdoptionFees ToFees(CreateAdoptionRequest request) => new(
+        request.PreAdoptionDate, request.AdoptionDate,
+        request.PreAdoptionFeeCharged, request.AdoptionFeeCharged,
+        request.PreAdoptionFeePaymentMethod, request.AdoptionFeePaymentMethod);
+
+    private static AdoptionFees ToFees(UpdateAdoptionRequest request) => new(
+        request.PreAdoptionDate, request.AdoptionDate,
+        request.PreAdoptionFeeCharged, request.AdoptionFeeCharged,
+        request.PreAdoptionFeePaymentMethod, request.AdoptionFeePaymentMethod);
 
     public Task<bool> DeleteAsync(int id) => SoftDeleteAsync(() => adoptions.GetAsync(id), adoptions.Remove);
     /// <summary>Same parent-dog liveness rule as medical records and medications.</summary>
     public Task<bool> RestoreAsync(int id)
         => RestoreAsync(() => adoptions.GetDeletedByIdAsync(id),
-            a => EnsureAsync(dogs.IsLiveAsync(a.DogId), $"Adoption {a.Id} cannot be restored while its dog is deleted."));
+            a => EnsureAsync(() => dogs.IsLiveAsync(a.DogId), $"Adoption {a.Id} cannot be restored while its dog is deleted."));
     public Task<bool> PurgeAsync(int id) => PurgeAsync(() => adoptions.GetDeletedByIdAsync(id), adoptions.RemovePermanently);
 
     public async Task<List<AdoptionDto>> GetDeletedAsync()
