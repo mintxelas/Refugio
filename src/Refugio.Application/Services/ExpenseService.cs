@@ -1,3 +1,4 @@
+using Refugio.Application.Commands;
 using Refugio.Application.Contracts;
 using Refugio.Application.Mapping;
 using Refugio.Domain.Common;
@@ -13,8 +14,8 @@ public interface IExpenseService
     Task<Page<ExpenseDto>> GetExpensesPagedAsync(int page, int pageSize = 25);
     Task<ExpenseDto?> GetExpenseAsync(int id);
     Task<bool> ExpenseIsLiveAsync(int id);
-    Task<ExpenseDto> RecordExpenseAsync(CreateExpenseRequest request);
-    Task<ExpenseDto?> UpdateExpenseAsync(UpdateExpenseRequest request);
+    Task<ExpenseDto> RecordExpenseAsync(RecordExpense command);
+    Task<ExpenseDto?> UpdateExpenseAsync(UpdateExpense command);
     Task<bool> DeleteExpenseAsync(int id);
     Task<bool> RestoreExpenseAsync(int id);
     Task<bool> PurgeExpenseAsync(int id);
@@ -39,26 +40,25 @@ public class ExpenseService(IExpenseRepository expenses, IUnitOfWork unitOfWork)
     public async Task<ExpenseDto?> GetExpenseAsync(int id)
         => (await expenses.GetAsync(id))?.ToDto();
 
-    public async Task<ExpenseDto> RecordExpenseAsync(CreateExpenseRequest request)
+    public async Task<ExpenseDto> RecordExpenseAsync(RecordExpense command)
     {
-        var expense = Expense.Record(request.Description, request.Amount, request.Category, ToTaxLines(request.TaxLines), request.Notes, request.Date);
+        var expense = Expense.Record(command.Description, command.Amount, command.Category, ToTaxLines(command.TaxLines), command.Notes, command.Date);
         expenses.Add(expense);
         await UnitOfWork.SaveChangesAsync();
         return expense.ToDto();
     }
 
-    public async Task<ExpenseDto?> UpdateExpenseAsync(UpdateExpenseRequest request)
+    public async Task<ExpenseDto?> UpdateExpenseAsync(UpdateExpense command)
     {
-        var expense = await expenses.GetAsync(request.Id);
+        var expense = await expenses.GetAsync(command.Id);
         if (expense is null) return null;
-        expense.Update(request.Description, request.Amount, request.Category, request.Notes, ToTaxLines(request.TaxLines), request.Date);
+        expense.Update(command.Description, command.Amount, command.Category, command.Notes, ToTaxLines(command.TaxLines), command.Date);
         await UnitOfWork.SaveChangesAsync();
         return expense.ToDto();
     }
 
-    private static IEnumerable<TaxLineInput> ToTaxLines(List<TaxLineRequest>? lines) =>
-        lines?.Select(l => new TaxLineInput(l.IvaRate, l.TaxBase, l.IvaAmount))
-        ?? throw new ArgumentException("Tax lines are required.");
+    private static IEnumerable<TaxLineInput> ToTaxLines(IReadOnlyList<TaxLineInput>? lines) =>
+        lines ?? throw new InvalidInputException("Tax lines are required.");
 
     public Task<bool> DeleteExpenseAsync(int id) => SoftDeleteAsync(() => expenses.GetAsync(id), expenses.Remove);
     public Task<bool> RestoreExpenseAsync(int id) => RestoreAsync(() => expenses.GetDeletedByIdAsync(id));

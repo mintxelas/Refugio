@@ -1,3 +1,4 @@
+using Refugio.Application.Commands;
 using Refugio.Application.Contracts;
 using Refugio.Application.Services;
 using Refugio.Domain.Entities;
@@ -57,7 +58,7 @@ public class GoalServiceTests : ServiceTestBase
     {
         var deadline = new DateTime(2026, 12, 31);
         var result = await Svc(s => s.CreateGoalAsync(
-            new CreateGoalRequest("Emergency Fund", "Reserve for surgeries", 20000m, 5000m, deadline)));
+            new CreateGoal("Emergency Fund", "Reserve for surgeries", 20000m, 5000m, deadline)));
         Assert.Equal("Emergency Fund", result.Title);
         Assert.Equal(20000m, result.TargetAmount);
         Assert.Equal(5000m, result.CurrentAmount);
@@ -70,7 +71,7 @@ public class GoalServiceTests : ServiceTestBase
     {
         var seeded = await SeedGoal("Old Title", 1000m, deadline: DateTime.UtcNow.AddMonths(1));
         var result = await Svc(s => s.UpdateGoalAsync(
-            new UpdateGoalRequest(seeded.Id, "New Title", "New desc", 9999m, 500m, null)));
+            new UpdateGoal(seeded.Id, "New Title", "New desc", 9999m, 500m, null)));
         Assert.NotNull(result);
         Assert.Equal("New Title", result.Title);
         Assert.Equal(9999m, result.TargetAmount);
@@ -80,7 +81,7 @@ public class GoalServiceTests : ServiceTestBase
     [Fact]
     public async Task UpdateGoal_ReturnsNull_WhenNotFound()
     {
-        Assert.Null(await Svc(s => s.UpdateGoalAsync(new UpdateGoalRequest(99999, "X", null, 1m, 0m, null))));
+        Assert.Null(await Svc(s => s.UpdateGoalAsync(new UpdateGoal(99999, "X", null, 1m, 0m, null))));
     }
 
     [Fact]

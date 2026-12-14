@@ -1,3 +1,4 @@
+using Refugio.Application.Commands;
 using Refugio.Application.Contracts;
 using Refugio.Application.Mapping;
 using Refugio.Domain.Common;
@@ -9,7 +10,7 @@ namespace Refugio.Application.Services;
 public interface ITaskService
 {
     Task<List<ShelterTaskDto>> GetTasksAsync(bool includeCompleted = false);
-    Task<ShelterTaskDto> CreateAsync(CreateTaskRequest request);
+    Task<ShelterTaskDto> CreateAsync(CreateTask command);
     Task<bool> CompleteAsync(int id);
     Task<bool> DeleteAsync(int id);
 }
@@ -20,11 +21,11 @@ public class TaskService(IShelterTaskRepository tasks, IUnitOfWork unitOfWork)
     public async Task<List<ShelterTaskDto>> GetTasksAsync(bool includeCompleted = false)
         => (await tasks.GetAllAsync(includeCompleted)).Select(t => t.ToDto()).ToList();
 
-    public async Task<ShelterTaskDto> CreateAsync(CreateTaskRequest request)
+    public async Task<ShelterTaskDto> CreateAsync(CreateTask command)
     {
         var task = ShelterTask.Create(
-            request.Title, request.DueDateTime, request.Notes,
-            request.Location, request.AssignedVolunteerId);
+            command.Title, command.DueDateTime, command.Notes,
+            command.Location, command.AssignedVolunteerId);
         tasks.Add(task);
         await UnitOfWork.SaveChangesAsync();
         return task.ToDto();

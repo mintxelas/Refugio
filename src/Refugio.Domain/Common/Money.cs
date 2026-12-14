@@ -14,7 +14,7 @@ public readonly record struct Money
     public Money(decimal value)
     {
         if (value < 0)
-            throw new ArgumentException("Amount cannot be negative.", nameof(value));
+            throw new InvalidInputException("Amount cannot be negative.", nameof(value));
         Value = value;
     }
 

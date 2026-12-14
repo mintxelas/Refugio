@@ -1,3 +1,4 @@
+using Refugio.Application.Commands;
 using Refugio.Application.Contracts;
 using Refugio.Application.Mapping;
 using Refugio.Domain.Common;
@@ -10,8 +11,8 @@ public interface IShelterEventService
 {
     Task<List<ShelterEventDto>> GetShelterEventsAsync(DateTime? from = null, DateTime? to = null);
     Task<ShelterEventDto?> GetShelterEventAsync(int id);
-    Task<ShelterEventDto> ScheduleAsync(CreateShelterEventRequest request);
-    Task<ShelterEventDto?> UpdateAsync(UpdateShelterEventRequest request);
+    Task<ShelterEventDto> ScheduleAsync(ScheduleShelterEvent command);
+    Task<ShelterEventDto?> UpdateAsync(UpdateShelterEvent command);
     Task<bool> DeleteAsync(int id);
 }
 
@@ -24,23 +25,23 @@ public class ShelterEventService(IShelterEventRepository events, IUnitOfWork uni
     public async Task<ShelterEventDto?> GetShelterEventAsync(int id)
         => (await events.GetAsync(id))?.ToDto();
 
-    public async Task<ShelterEventDto> ScheduleAsync(CreateShelterEventRequest request)
+    public async Task<ShelterEventDto> ScheduleAsync(ScheduleShelterEvent command)
     {
         var shelterEvent = ShelterEvent.Schedule(
-            request.Title, request.StartDateTime, request.EndDateTime,
-            request.Location, request.Description, request.EventType, request.AssignedVolunteers);
+            command.Title, command.StartDateTime, command.EndDateTime,
+            command.Location, command.Description, command.EventType, command.AssignedVolunteers);
         events.Add(shelterEvent);
         await UnitOfWork.SaveChangesAsync();
         return shelterEvent.ToDto();
     }
 
-    public async Task<ShelterEventDto?> UpdateAsync(UpdateShelterEventRequest request)
+    public async Task<ShelterEventDto?> UpdateAsync(UpdateShelterEvent command)
     {
-        var shelterEvent = await events.GetAsync(request.Id);
+        var shelterEvent = await events.GetAsync(command.Id);
         if (shelterEvent is null) return null;
         shelterEvent.Update(
-            request.Title, request.StartDateTime, request.EndDateTime,
-            request.Location, request.Description, request.EventType, request.AssignedVolunteers);
+            command.Title, command.StartDateTime, command.EndDateTime,
+            command.Location, command.Description, command.EventType, command.AssignedVolunteers);
         await UnitOfWork.SaveChangesAsync();
         return shelterEvent.ToDto();
     }

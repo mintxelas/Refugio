@@ -21,18 +21,11 @@ public abstract class EfRepository<T>(ShelterDbContext db) : IRepository<T> wher
     public void Remove(T entity) => Set.Remove(entity);
 }
 
-/// <summary>
-/// EF base of a recoverable aggregate: RemovePermanently() arms the skip flag so the next
-/// save hard-deletes.
-/// </summary>
+/// <summary>EF base of a recoverable aggregate: RemovePermanently() hard-deletes that one entity on the next save.</summary>
 public abstract class EfSoftDeleteRepository<T>(ShelterDbContext db) : EfRepository<T>(db), ISoftDeleteRepository<T>
     where T : SoftDeletableEntity, IAggregateRoot
 {
-    public void RemovePermanently(T entity)
-    {
-        Db.SkipSoftDeleteInterceptor = true;
-        Set.Remove(entity);
-    }
+    public void RemovePermanently(T entity) => Db.HardDelete(entity);
 
     public virtual Task<List<T>> GetDeletedAsync()
         => DeletedQuery().OrderByDescending(e => e.DeletedAt).ToListAsync();

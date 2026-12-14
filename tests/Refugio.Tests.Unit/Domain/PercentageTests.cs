@@ -9,7 +9,7 @@ public class PercentageTests
     [InlineData(-0.01)]
     [InlineData(100.01)]
     public void Ctor_RejectsRatesOutsideZeroToHundred(decimal rate) =>
-        Assert.Throws<ArgumentException>(() => new Percentage(rate));
+        Assert.Throws<InvalidInputException>(() => new Percentage(rate));
 
     [Theory]
     [InlineData(0)]

@@ -4,6 +4,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Refugio.Actors;
 using Refugio.Actors.Messages;
+using Refugio.Application.Commands;
 using Refugio.Application.Contracts;
 using Refugio.Infrastructure.Data;
 using Refugio.Web.Helpers;

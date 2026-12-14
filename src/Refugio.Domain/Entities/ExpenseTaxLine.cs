@@ -16,11 +16,11 @@ public sealed record ExpenseTaxLine
 
     public static ExpenseTaxLine Create(decimal ivaRate, decimal taxBase, decimal ivaAmount)
     {
-        if (taxBase <= 0) throw new ArgumentException($"Tax base must be greater than zero, got {taxBase}.");
+        if (taxBase <= 0) throw new InvalidInputException($"Tax base must be greater than zero, got {taxBase}.");
         var rate = new Percentage(ivaRate);
         var expected = new Money(taxBase).Percent(rate);
         if (expected.Value != ivaAmount)
-            throw new ArgumentException($"IvaAmount {ivaAmount} does not match IvaRate {ivaRate}% × TaxBase {taxBase} = {expected.Value}.");
+            throw new InvalidInputException($"IvaAmount {ivaAmount} does not match IvaRate {ivaRate}% × TaxBase {taxBase} = {expected.Value}.");
         return new ExpenseTaxLine { IvaRate = rate, TaxBase = new Money(taxBase), IvaAmount = expected };
     }
 }

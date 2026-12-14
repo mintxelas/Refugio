@@ -1,3 +1,4 @@
+using Refugio.Application.Commands;
 using Refugio.Application.Contracts;
 using Refugio.Application.Services;
 using Refugio.Domain.Entities;
@@ -46,7 +47,7 @@ public class DonationServiceTests : ServiceTestBase
     public async Task RecordDonation_CreatesAndReturns()
     {
         var result = await Svc(s => s.RecordDonationAsync(
-            new CreateDonationRequest("Corp", 500m, DonationCategory.Corporate, "annual donation")));
+            new RecordDonation("Corp", 500m, DonationCategory.Corporate, "annual donation")));
         Assert.Equal("Corp", result.DonorName);
         Assert.Equal(500m, result.Amount);
         Assert.Equal(DonationCategory.Corporate, result.Category);
@@ -58,7 +59,7 @@ public class DonationServiceTests : ServiceTestBase
     {
         var seeded = await SeedDonation("Old", 10m);
         var result = await Svc(s => s.UpdateDonationAsync(
-            new UpdateDonationRequest(seeded.Id, "New", 999m, DonationCategory.InKind, "updated")));
+            new UpdateDonation(seeded.Id, "New", 999m, DonationCategory.InKind, "updated")));
         Assert.NotNull(result);
         Assert.Equal("New", result.DonorName);
         Assert.Equal(999m, result.Amount);
@@ -68,7 +69,7 @@ public class DonationServiceTests : ServiceTestBase
     public async Task UpdateDonation_ReturnsNull_WhenNotFound()
     {
         Assert.Null(await Svc(s => s.UpdateDonationAsync(
-            new UpdateDonationRequest(99999, "X", 1m, DonationCategory.OneTime, null))));
+            new UpdateDonation(99999, "X", 1m, DonationCategory.OneTime, null))));
     }
 
     [Fact]
@@ -126,7 +127,7 @@ public class DonationServiceTests : ServiceTestBase
     [Fact]
     public async Task RecordDonation_KeepsTheGivenDate()
     {
-        var donation = await Svc(s => s.RecordDonationAsync(new CreateDonationRequest("Dated", 10m, DonationCategory.OneTime, null, Date: Past)));
+        var donation = await Svc(s => s.RecordDonationAsync(new RecordDonation("Dated", 10m, DonationCategory.OneTime, null, Date: Past)));
         Assert.Equal(Past, donation.Date);
     }
 
@@ -134,7 +135,7 @@ public class DonationServiceTests : ServiceTestBase
     public async Task UpdateDonation_ChangesTheDate_WhenGiven()
     {
         var seeded = await SeedDonation(date: Past);
-        var updated = await Svc(s => s.UpdateDonationAsync(new UpdateDonationRequest(seeded.Id, "A", 10m, DonationCategory.OneTime, null, Date: Later)));
+        var updated = await Svc(s => s.UpdateDonationAsync(new UpdateDonation(seeded.Id, "A", 10m, DonationCategory.OneTime, null, Date: Later)));
         Assert.Equal(Later, updated!.Date);
     }
 
@@ -142,7 +143,7 @@ public class DonationServiceTests : ServiceTestBase
     public async Task UpdateDonation_KeepsTheOldDate_WhenNoneGiven()
     {
         var seeded = await SeedDonation(date: Past);
-        var updated = await Svc(s => s.UpdateDonationAsync(new UpdateDonationRequest(seeded.Id, "A", 10m, DonationCategory.OneTime, null)));
+        var updated = await Svc(s => s.UpdateDonationAsync(new UpdateDonation(seeded.Id, "A", 10m, DonationCategory.OneTime, null)));
         Assert.Equal(Past, updated!.Date);
     }
 }

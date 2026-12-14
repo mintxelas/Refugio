@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Refugio.Actors.Messages;
+using Refugio.Application.Commands;
 using Refugio.Application.Services;
 
 namespace Refugio.Actors;
@@ -15,8 +16,8 @@ public sealed class ExpenseActor : ShelterActorBase<IExpenseService>
         Query<ExpenseIsLive>(async (s, m) => await s.ExpenseIsLiveAsync(m.Id));
         Query<GetDeletedExpenses>(async (s, _) => await s.GetDeletedExpensesAsync());
         Query<GetDeletedExpense>(async (s, m) => await s.GetDeletedExpenseAsync(m.Id));
-        Command<RecordExpense>(async (s, m) => await s.RecordExpenseAsync(m.ToRequest()));
-        Command<UpdateExpense>(async (s, m) => await s.UpdateExpenseAsync(m.ToRequest()));
+        Command<RecordExpense>(async (s, m) => await s.RecordExpenseAsync(m));
+        Command<UpdateExpense>(async (s, m) => await s.UpdateExpenseAsync(m));
         Command<DeleteExpense>(async (s, m) => await s.DeleteExpenseAsync(m.Id));
         Command<RestoreExpense>(async (s, m) => await s.RestoreExpenseAsync(m.Id));
         Command<PurgeExpense>(async (s, m) => await s.PurgeExpenseAsync(m.Id));

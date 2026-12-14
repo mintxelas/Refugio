@@ -56,11 +56,11 @@ public class Expense : SoftDeletableEntity, IAggregateRoot
     {
         var list = lines.ToList();
         if (list.Count is < MinTaxLines or > MaxTaxLines)
-            throw new ArgumentException($"An expense must have between {MinTaxLines} and {MaxTaxLines} tax lines.");
+            throw new InvalidInputException($"An expense must have between {MinTaxLines} and {MaxTaxLines} tax lines.");
         var built = list.Select(l => ExpenseTaxLine.Create(l.IvaRate, l.TaxBase, l.IvaAmount)).ToList();
         var total = built.Sum(l => l.TaxBase.Value + l.IvaAmount.Value);
         if (total != Amount)
-            throw new ArgumentException($"The amount {Amount} must equal the sum of TaxBase + IvaAmount over the tax lines = {total}.");
+            throw new InvalidInputException($"The amount {Amount} must equal the sum of TaxBase + IvaAmount over the tax lines = {total}.");
         TaxLines.Clear();
         foreach (var line in built) TaxLines.Add(line);
     }

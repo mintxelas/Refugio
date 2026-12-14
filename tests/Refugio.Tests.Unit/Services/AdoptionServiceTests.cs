@@ -1,3 +1,4 @@
+using Refugio.Application.Commands;
 using Microsoft.Extensions.DependencyInjection;
 using Refugio.Application.Abstractions;
 using Refugio.Application.Contracts;
@@ -87,7 +88,7 @@ public class AdoptionServiceTests : ServiceTestBase
     {
         var dog = await SeedDog();
         var result = await Svc(s => s.SubmitAsync(
-            new CreateAdoptionRequest(dog.Id, "Bob", "bob@test.com", "555-1234", AdoptionType.Adoption, "great home")));
+            new SubmitAdoption(dog.Id, "Bob", "bob@test.com", "555-1234", AdoptionType.Adoption, "great home")));
         Assert.Equal("Bob", result.ApplicantName);
         Assert.Equal(dog.Id, result.DogId);
         Assert.Equal(AdoptionStatus.Applied, result.Status);
@@ -99,7 +100,7 @@ public class AdoptionServiceTests : ServiceTestBase
     {
         var dog = await SeedDog();
         var result = await Svc(s => s.SubmitAsync(
-            new CreateAdoptionRequest(dog.Id, "Carol", null, null, AdoptionType.Foster, null)));
+            new SubmitAdoption(dog.Id, "Carol", null, null, AdoptionType.Foster, null)));
         Assert.Equal(AdoptionType.Foster, result.Type);
     }
 
@@ -109,10 +110,10 @@ public class AdoptionServiceTests : ServiceTestBase
         var dog = await SeedDog();
         var preDate = new DateTime(2026, 1, 10, 0, 0, 0, DateTimeKind.Utc);
         var adoptDate = new DateTime(2026, 2, 15, 0, 0, 0, DateTimeKind.Utc);
-        var result = await Svc(s => s.SubmitAsync(new CreateAdoptionRequest(
+        var result = await Svc(s => s.SubmitAsync(new SubmitAdoption(
             dog.Id, "Dana", null, null, AdoptionType.Adoption, null,
-            PreAdoptionDate: preDate, AdoptionDate: adoptDate,
-            PreAdoptionFeeCharged: true, AdoptionFeeCharged: true)));
+            new AdoptionFees(PreAdoptionDate: preDate, AdoptionDate: adoptDate,
+                PreAdoptionFeeCharged: true, AdoptionFeeCharged: true))));
         Assert.Equal(preDate, result.PreAdoptionDate);
         Assert.Equal(adoptDate, result.AdoptionDate);
         Assert.True(result.PreAdoptionFeeCharged);
@@ -124,7 +125,7 @@ public class AdoptionServiceTests : ServiceTestBase
     {
         var dog = await SeedDog();
         var result = await Svc(s => s.SubmitAsync(
-            new CreateAdoptionRequest(dog.Id, "Eve", null, null, AdoptionType.Adoption, null)));
+            new SubmitAdoption(dog.Id, "Eve", null, null, AdoptionType.Adoption, null)));
         Assert.Null(result.PreAdoptionDate);
         Assert.Null(result.AdoptionDate);
         Assert.False(result.PreAdoptionFeeCharged);
@@ -138,10 +139,10 @@ public class AdoptionServiceTests : ServiceTestBase
         var adoption = await SeedAdoption(dog.Id);
         var preDate = new DateTime(2026, 3, 1, 0, 0, 0, DateTimeKind.Utc);
         var adoptDate = new DateTime(2026, 4, 1, 0, 0, 0, DateTimeKind.Utc);
-        var result = await Svc(s => s.UpdateAsync(new UpdateAdoptionRequest(
+        var result = await Svc(s => s.UpdateAsync(new UpdateAdoption(
             adoption.Id, "Alice", "alice@test.com", null, AdoptionType.Adoption, AdoptionStatus.Applied, null,
-            PreAdoptionDate: preDate, AdoptionDate: adoptDate,
-            PreAdoptionFeeCharged: false, AdoptionFeeCharged: true)));
+            new AdoptionFees(PreAdoptionDate: preDate, AdoptionDate: adoptDate,
+                PreAdoptionFeeCharged: false, AdoptionFeeCharged: true))));
         Assert.NotNull(result);
         Assert.Equal(preDate, result.PreAdoptionDate);
         Assert.Equal(adoptDate, result.AdoptionDate);
@@ -153,10 +154,10 @@ public class AdoptionServiceTests : ServiceTestBase
     public async Task Submit_WithPaymentMethods_PersistsBothFields()
     {
         var dog = await SeedDog();
-        var result = await Svc(s => s.SubmitAsync(new CreateAdoptionRequest(
+        var result = await Svc(s => s.SubmitAsync(new SubmitAdoption(
             dog.Id, "Fiona", null, null, AdoptionType.Adoption, null,
-            PreAdoptionFeePaymentMethod: FeePaymentMethod.Bizum,
-            AdoptionFeePaymentMethod: FeePaymentMethod.Transfer)));
+            new AdoptionFees(PreAdoptionFeePaymentMethod: FeePaymentMethod.Bizum,
+                AdoptionFeePaymentMethod: FeePaymentMethod.Transfer))));
         Assert.Equal(FeePaymentMethod.Bizum, result.PreAdoptionFeePaymentMethod);
         Assert.Equal(FeePaymentMethod.Transfer, result.AdoptionFeePaymentMethod);
     }
@@ -166,7 +167,7 @@ public class AdoptionServiceTests : ServiceTestBase
     {
         var dog = await SeedDog();
         var result = await Svc(s => s.SubmitAsync(
-            new CreateAdoptionRequest(dog.Id, "George", null, null, AdoptionType.Adoption, null)));
+            new SubmitAdoption(dog.Id, "George", null, null, AdoptionType.Adoption, null)));
         Assert.Null(result.PreAdoptionFeePaymentMethod);
         Assert.Null(result.AdoptionFeePaymentMethod);
     }
@@ -176,10 +177,10 @@ public class AdoptionServiceTests : ServiceTestBase
     {
         var dog = await SeedDog();
         var adoption = await SeedAdoption(dog.Id);
-        var result = await Svc(s => s.UpdateAsync(new UpdateAdoptionRequest(
+        var result = await Svc(s => s.UpdateAsync(new UpdateAdoption(
             adoption.Id, "Alice", "alice@test.com", null, AdoptionType.Adoption, AdoptionStatus.Applied, null,
-            PreAdoptionFeePaymentMethod: FeePaymentMethod.Cash,
-            AdoptionFeePaymentMethod: FeePaymentMethod.Bizum)));
+            new AdoptionFees(PreAdoptionFeePaymentMethod: FeePaymentMethod.Cash,
+                AdoptionFeePaymentMethod: FeePaymentMethod.Bizum))));
         Assert.NotNull(result);
         Assert.Equal(FeePaymentMethod.Cash, result.PreAdoptionFeePaymentMethod);
         Assert.Equal(FeePaymentMethod.Bizum, result.AdoptionFeePaymentMethod);
@@ -190,12 +191,12 @@ public class AdoptionServiceTests : ServiceTestBase
     {
         var dog = await SeedDog();
         var adoption = await SeedAdoption(dog.Id);
-        await Svc(s => s.UpdateAsync(new UpdateAdoptionRequest(
+        await Svc(s => s.UpdateAsync(new UpdateAdoption(
             adoption.Id, "Alice", null, null, AdoptionType.Adoption, AdoptionStatus.Applied, null,
-            PreAdoptionFeePaymentMethod: FeePaymentMethod.Cash)));
-        var cleared = await Svc(s => s.UpdateAsync(new UpdateAdoptionRequest(
+            new AdoptionFees(PreAdoptionFeePaymentMethod: FeePaymentMethod.Cash))));
+        var cleared = await Svc(s => s.UpdateAsync(new UpdateAdoption(
             adoption.Id, "Alice", null, null, AdoptionType.Adoption, AdoptionStatus.Applied, null,
-            PreAdoptionFeePaymentMethod: null)));
+            new AdoptionFees(PreAdoptionFeePaymentMethod: null))));
         Assert.NotNull(cleared);
         Assert.Null(cleared.PreAdoptionFeePaymentMethod);
     }
@@ -206,12 +207,12 @@ public class AdoptionServiceTests : ServiceTestBase
         var dog = await SeedDog();
         var adoption = await SeedAdoption(dog.Id);
         var preDate = new DateTime(2026, 3, 1, 0, 0, 0, DateTimeKind.Utc);
-        await Svc(s => s.UpdateAsync(new UpdateAdoptionRequest(
+        await Svc(s => s.UpdateAsync(new UpdateAdoption(
             adoption.Id, "Alice", null, null, AdoptionType.Adoption, AdoptionStatus.Applied, null,
-            PreAdoptionDate: preDate)));
-        var cleared = await Svc(s => s.UpdateAsync(new UpdateAdoptionRequest(
+            new AdoptionFees(PreAdoptionDate: preDate))));
+        var cleared = await Svc(s => s.UpdateAsync(new UpdateAdoption(
             adoption.Id, "Alice", null, null, AdoptionType.Adoption, AdoptionStatus.Applied, null,
-            PreAdoptionDate: null)));
+            new AdoptionFees(PreAdoptionDate: null))));
         Assert.NotNull(cleared);
         Assert.Null(cleared.PreAdoptionDate);
     }
@@ -222,7 +223,7 @@ public class AdoptionServiceTests : ServiceTestBase
         var dog = await SeedDog();
         var adoption = await SeedAdoption(dog.Id, AdoptionStatus.Applied);
         var result = await Svc(s => s.ChangeStatusAsync(
-            new UpdateAdoptionStatusRequest(adoption.Id, AdoptionStatus.Approved, null)));
+            new ChangeAdoptionStatus(adoption.Id, AdoptionStatus.Approved, null)));
         Assert.NotNull(result);
         Assert.Equal(AdoptionStatus.Approved, result.Status);
         Assert.NotNull(result.UpdatedAt);
@@ -234,7 +235,7 @@ public class AdoptionServiceTests : ServiceTestBase
         var dog = await SeedDog();
         var adoption = await SeedAdoption(dog.Id);
         var result = await Svc(s => s.ChangeStatusAsync(
-            new UpdateAdoptionStatusRequest(adoption.Id, AdoptionStatus.Interview, "home check scheduled")));
+            new ChangeAdoptionStatus(adoption.Id, AdoptionStatus.Interview, "home check scheduled")));
         Assert.NotNull(result);
         Assert.Equal("home check scheduled", result.Notes);
     }
@@ -243,7 +244,7 @@ public class AdoptionServiceTests : ServiceTestBase
     public async Task ChangeStatus_ReturnsNull_WhenNotFound()
     {
         var result = await Svc(s => s.ChangeStatusAsync(
-            new UpdateAdoptionStatusRequest(99999, AdoptionStatus.Approved, null)));
+            new ChangeAdoptionStatus(99999, AdoptionStatus.Approved, null)));
         Assert.Null(result);
     }
 
@@ -252,7 +253,7 @@ public class AdoptionServiceTests : ServiceTestBase
     {
         var dog = await SeedDog();
         var adoption = await SeedAdoption(dog.Id);
-        var result = await Svc(s => s.UpdateAsync(new UpdateAdoptionRequest(
+        var result = await Svc(s => s.UpdateAsync(new UpdateAdoption(
             adoption.Id, "Renamed", "new@test.com", "555-0000", AdoptionType.Foster, AdoptionStatus.HomeCheck, "edited")));
         Assert.NotNull(result);
         Assert.Equal("Renamed", result.ApplicantName);
@@ -364,7 +365,7 @@ public class AdoptionServiceTests : ServiceTestBase
         var dog = await SeedDog();
         var adoption = await SeedAdoptionOfType(dog.Id, AdoptionType.Foster, AdoptionStatus.Approved);
 
-        await Svc(s => s.ChangeStatusAsync(new UpdateAdoptionStatusRequest(adoption.Id, AdoptionStatus.Finalized, null)));
+        await Svc(s => s.ChangeStatusAsync(new ChangeAdoptionStatus(adoption.Id, AdoptionStatus.Finalized, null)));
 
         Assert.Equal(DogStatus.Foster, await DogStatusAsync(dog.Id));
     }
@@ -375,7 +376,7 @@ public class AdoptionServiceTests : ServiceTestBase
         var dog = await SeedDog();
         var adoption = await SeedAdoptionOfType(dog.Id, AdoptionType.Adoption, AdoptionStatus.Approved);
 
-        await Svc(s => s.UpdateAsync(new UpdateAdoptionRequest(
+        await Svc(s => s.UpdateAsync(new UpdateAdoption(
             adoption.Id, "Ana", null, null, AdoptionType.Adoption, AdoptionStatus.Finalized, null)));
 
         Assert.Equal(DogStatus.Adopted, await DogStatusAsync(dog.Id));
@@ -411,8 +412,8 @@ public class AdoptionServiceTests : ServiceTestBase
     [Fact]
     public async Task Submit_Throws_WhenDogMissing()
     {
-        await Assert.ThrowsAsync<ArgumentException>(() => Svc(s => s.SubmitAsync(
-            new CreateAdoptionRequest(999999, "X", null, null, AdoptionType.Adoption, null))));
+        await Assert.ThrowsAsync<InvalidInputException>(() => Svc(s => s.SubmitAsync(
+            new SubmitAdoption(999999, "X", null, null, AdoptionType.Adoption, null))));
     }
 
     [Fact]
@@ -426,8 +427,8 @@ public class AdoptionServiceTests : ServiceTestBase
             return d;
         });
 
-        await Assert.ThrowsAsync<ArgumentException>(() => Svc(s => s.SubmitAsync(
-            new CreateAdoptionRequest(dog.Id, "X", null, null, AdoptionType.Adoption, null))));
+        await Assert.ThrowsAsync<InvalidInputException>(() => Svc(s => s.SubmitAsync(
+            new SubmitAdoption(dog.Id, "X", null, null, AdoptionType.Adoption, null))));
     }
 }
 
@@ -471,7 +472,7 @@ public class AdoptionStatusEmailTests : ServiceTestBase
     {
         var adoption = await SeedAdoptionWithEmail("applicant@test.com");
 
-        await Svc(s => s.ChangeStatusAsync(new UpdateAdoptionStatusRequest(adoption.Id, AdoptionStatus.Interview, null)));
+        await Svc(s => s.ChangeStatusAsync(new ChangeAdoptionStatus(adoption.Id, AdoptionStatus.Interview, null)));
 
         Assert.Single(_emailSender.Sent);
         var (to, subject, body) = _emailSender.Sent[0];
@@ -485,18 +486,30 @@ public class AdoptionStatusEmailTests : ServiceTestBase
     {
         var adoption = await SeedAdoptionWithEmail(null);
 
-        await Svc(s => s.ChangeStatusAsync(new UpdateAdoptionStatusRequest(adoption.Id, AdoptionStatus.Interview, null)));
+        await Svc(s => s.ChangeStatusAsync(new ChangeAdoptionStatus(adoption.Id, AdoptionStatus.Interview, null)));
 
         Assert.Empty(_emailSender.Sent);
     }
 
     [Fact]
-    public async Task Update_DoesNotSendEmail_EvenWhenStatusChanges()
+    public async Task Update_SendsEmail_WhenStatusChanges()
     {
         var adoption = await SeedAdoptionWithEmail("applicant@test.com");
 
-        await Svc(s => s.UpdateAsync(new UpdateAdoptionRequest(
+        await Svc(s => s.UpdateAsync(new UpdateAdoption(
             adoption.Id, "Tester", "applicant@test.com", null, AdoptionType.Adoption, AdoptionStatus.Approved, null)));
+
+        Assert.Single(_emailSender.Sent);
+        Assert.Contains("Approved", _emailSender.Sent[0].Body);
+    }
+
+    [Fact]
+    public async Task Update_DoesNotSendEmail_WhenStatusUnchanged()
+    {
+        var adoption = await SeedAdoptionWithEmail("applicant@test.com");
+
+        await Svc(s => s.UpdateAsync(new UpdateAdoption(
+            adoption.Id, "Tester", "applicant@test.com", null, AdoptionType.Adoption, adoption.Status, null)));
 
         Assert.Empty(_emailSender.Sent);
     }

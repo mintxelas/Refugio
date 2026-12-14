@@ -1,3 +1,4 @@
+using Refugio.Domain.Common;
 using Refugio.Domain.Entities;
 
 namespace Refugio.Tests.Domain;
@@ -33,7 +34,7 @@ public class ExpenseTaxLineTests
     [Fact]
     public void Create_WrongImporte_Throws()
     {
-        Assert.Throws<ArgumentException>(() => ExpenseTaxLine.Create(21m, 100m, 22m));
+        Assert.Throws<InvalidInputException>(() => ExpenseTaxLine.Create(21m, 100m, 22m));
     }
 
     // F16: the spec requires Base > 0, IVA >= 0 and IvaAmount >= 0.
@@ -41,15 +42,15 @@ public class ExpenseTaxLineTests
     [InlineData(21, 0, 0)]
     [InlineData(21, -100, -21)]
     public void Create_NonPositiveBase_Throws(decimal iva, decimal taxBase, decimal ivaAmount)
-        => Assert.Throws<ArgumentException>(() => ExpenseTaxLine.Create(iva, taxBase, ivaAmount));
+        => Assert.Throws<InvalidInputException>(() => ExpenseTaxLine.Create(iva, taxBase, ivaAmount));
 
     [Fact]
     public void Create_NegativeIva_Throws()
-        => Assert.Throws<ArgumentException>(() => ExpenseTaxLine.Create(-21m, 100m, -21m));
+        => Assert.Throws<InvalidInputException>(() => ExpenseTaxLine.Create(-21m, 100m, -21m));
 
     [Fact]
     public void Create_IvaAboveHundred_Throws()
-        => Assert.Throws<ArgumentException>(() => ExpenseTaxLine.Create(101m, 100m, 101m));
+        => Assert.Throws<InvalidInputException>(() => ExpenseTaxLine.Create(101m, 100m, 101m));
 
     // Half-up rounding (Spanish invoicing), the same rule as the SPA. Bankers rounding would
     // give 0.10 for 21% of 0.50; Create_WrongImporte_Throws then refuses that value.
@@ -74,11 +75,11 @@ public class ExpenseTaxLineTests
 
     [Fact]
     public void Record_ZeroLines_Throws()
-        => Assert.Throws<ArgumentException>(() => Expense.Record("X", 121m, ExpenseCategory.Other, []));
+        => Assert.Throws<InvalidInputException>(() => Expense.Record("X", 121m, ExpenseCategory.Other, []));
 
     [Fact]
     public void Record_SixLines_Throws()
-        => Assert.Throws<ArgumentException>(() => Expense.Record("X", 121m, ExpenseCategory.Other,
+        => Assert.Throws<InvalidInputException>(() => Expense.Record("X", 121m, ExpenseCategory.Other,
             Enumerable.Repeat(new TaxLineInput(21m, 100m, 21m), 6)));
 
     [Theory]
@@ -96,7 +97,7 @@ public class ExpenseTaxLineTests
 
     [Fact]
     public void Record_AmountNotMatchingTheTaxLines_Throws()
-        => Assert.Throws<ArgumentException>(() =>
+        => Assert.Throws<InvalidInputException>(() =>
             Expense.Record("X", 100m, ExpenseCategory.Other, [new TaxLineInput(21m, 100m, 21m)]));
 
     [Fact]
@@ -111,7 +112,7 @@ public class ExpenseTaxLineTests
     public void Update_AmountNotMatchingTheTaxLines_Throws()
     {
         var expense = Expense.Record("X", 121m, ExpenseCategory.Other, [new TaxLineInput(21m, 100m, 21m)]);
-        Assert.Throws<ArgumentException>(() =>
+        Assert.Throws<InvalidInputException>(() =>
             expense.Update("X", 121m, ExpenseCategory.Other, null, [new TaxLineInput(21m, 200m, 42m)]));
     }
 }

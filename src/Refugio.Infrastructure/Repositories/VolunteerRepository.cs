@@ -25,7 +25,7 @@ public class VolunteerRepository(ShelterDbContext db) : EfSoftDeleteRepository<V
     public Task<Volunteer?> FindLoginCandidateAsync(string email)
     {
         var normalized = Volunteer.NormalizeEmail(email);
-        return Db.Volunteers.FirstOrDefaultAsync(v => v.Email == normalized && v.CanLogin && v.Status == VolunteerStatus.Active);
+        return Db.Volunteers.Where(v => v.Email == normalized).FirstOrDefaultAsync(LoginEligibleSpecification.Expression);
     }
 
     public Task<bool> OtherActiveManagerExistsAsync(int exceptId)

@@ -1,3 +1,4 @@
+using Refugio.Domain.Common;
 using Refugio.Domain.Entities;
 
 namespace Refugio.Tests.Domain;
@@ -52,7 +53,7 @@ public class DogPhotoBehaviorTests
     {
         var stranger = NewDog().AddPhoto("/x.jpg");
 
-        Assert.Throws<ArgumentException>(() => NewDog().MakeDefault(stranger));
+        Assert.Throws<InvalidInputException>(() => NewDog().MakeDefault(stranger));
     }
 
     [Fact]

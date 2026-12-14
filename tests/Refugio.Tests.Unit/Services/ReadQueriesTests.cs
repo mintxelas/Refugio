@@ -4,6 +4,8 @@ using Refugio.Domain.Entities;
 using Refugio.Domain.Helpers;
 using Refugio.Tests.Helpers;
 
+using Refugio.Infrastructure.Security;
+
 namespace Refugio.Tests.Services;
 
 public class DashboardQueriesTests : ServiceTestBase
@@ -312,9 +314,9 @@ public class VolunteerQueriesTests : ServiceTestBase
     {
         await SeedAsync(db =>
         {
-            db.Volunteers.Add(Volunteer.Register("A", "a@t.com", null, Roles.Volunteer, null));
-            db.Volunteers.Add(Volunteer.Register("B", "b@t.com", null, Roles.Volunteer, null, status: VolunteerStatus.Inactive));
-            db.Volunteers.Add(Volunteer.Register("C", "c@t.com", null, Roles.Volunteer, null, status: VolunteerStatus.Pending));
+            db.Volunteers.Add(Volunteer.Register(new Pbkdf2PasswordHasher(), "A", "a@t.com", null, Roles.Volunteer, null));
+            db.Volunteers.Add(Volunteer.Register(new Pbkdf2PasswordHasher(), "B", "b@t.com", null, Roles.Volunteer, null, status: VolunteerStatus.Inactive));
+            db.Volunteers.Add(Volunteer.Register(new Pbkdf2PasswordHasher(), "C", "c@t.com", null, Roles.Volunteer, null, status: VolunteerStatus.Pending));
             return db;
         });
         var counts = await Query(q => q.GetCountsAsync());
@@ -328,10 +330,10 @@ public class VolunteerQueriesTests : ServiceTestBase
     {
         await SeedAsync(db =>
         {
-            db.Volunteers.Add(Volunteer.Register("M1", "m1@t.com", null, "Manager", null, canLogin: true, password: "x12345"));
-            db.Volunteers.Add(Volunteer.Register("M2", "m2@t.com", null, "Manager", null)); // no login
-            db.Volunteers.Add(Volunteer.Register("M3", "m3@t.com", null, "Manager", null, canLogin: true, password: "x12345", status: VolunteerStatus.Inactive));
-            db.Volunteers.Add(Volunteer.Register("V1", "v1@t.com", null, "Volunteer", null, canLogin: true, password: "x12345"));
+            db.Volunteers.Add(Volunteer.Register(new Pbkdf2PasswordHasher(), "M1", "m1@t.com", null, "Manager", null, canLogin: true, password: "x12345"));
+            db.Volunteers.Add(Volunteer.Register(new Pbkdf2PasswordHasher(), "M2", "m2@t.com", null, "Manager", null)); // no login
+            db.Volunteers.Add(Volunteer.Register(new Pbkdf2PasswordHasher(), "M3", "m3@t.com", null, "Manager", null, canLogin: true, password: "x12345", status: VolunteerStatus.Inactive));
+            db.Volunteers.Add(Volunteer.Register(new Pbkdf2PasswordHasher(), "V1", "v1@t.com", null, "Volunteer", null, canLogin: true, password: "x12345"));
             return db;
         });
         var emails = await Query(q => q.GetManagerEmailsAsync());

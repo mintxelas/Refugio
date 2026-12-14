@@ -5,7 +5,7 @@ namespace Refugio.Application.Services;
 
 /// <summary>
 /// Emails every manager a digest of vet visits scheduled in the next three days.
-/// Hosted by the web app's daily background service.
+/// Run once a day by ReminderActor's timer.
 /// </summary>
 public class VetAppointmentNotifier(
     IMedicalQueries medicalQueries,

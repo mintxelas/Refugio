@@ -2,6 +2,12 @@ using Akka.Actor;
 
 namespace Refugio.Actors;
 
+/// <summary>
+/// Ask helpers for the actor layer. Actors cannot reply null (Akka forbids Tell(null)), so
+/// actors answer "nothing found" with the <see cref="NullReply"/> sentinel; these helpers
+/// translate it back to the services' T? semantics: <see cref="AskFor{TReply}"/> unwraps to
+/// null, <see cref="AskRequired{TReply}"/> turns null into a fault.
+/// </summary>
 public static class ActorAsk
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);

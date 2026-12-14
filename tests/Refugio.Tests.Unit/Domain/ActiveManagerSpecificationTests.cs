@@ -1,5 +1,7 @@
 using Refugio.Domain.Entities;
 
+using Refugio.Infrastructure.Security;
+
 namespace Refugio.Tests.Domain;
 
 /// <summary>The active manager rule has one definition, shared by the entity and the repository query.</summary>
@@ -7,7 +9,7 @@ public class ActiveManagerSpecificationTests
 {
     private static Volunteer Make(string role, VolunteerStatus status, bool canLogin)
     {
-        var v = Volunteer.Register("Eve", "eve@t.com", null, role, null, canLogin: canLogin, password: canLogin ? "secret123" : null);
+        var v = Volunteer.Register(new Pbkdf2PasswordHasher(), "Eve", "eve@t.com", null, role, null, canLogin: canLogin, password: canLogin ? "secret123" : null);
         v.ChangeStatus(status);
         return v;
     }

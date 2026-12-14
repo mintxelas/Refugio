@@ -1,7 +1,10 @@
+using Refugio.Application.Commands;
 using Refugio.Application.Contracts;
 using Refugio.Application.Services;
 using Refugio.Domain.Entities;
 using Refugio.Tests.Helpers;
+
+using Refugio.Infrastructure.Security;
 
 namespace Refugio.Tests.Services;
 
@@ -47,7 +50,7 @@ public class TaskServiceTests : ServiceTestBase
     {
         var volunteer = await SeedAsync(db =>
         {
-            var v = Volunteer.Register("Alice", "alice@test.com", null, Refugio.Domain.Helpers.Roles.Volunteer, null);
+            var v = Volunteer.Register(new Pbkdf2PasswordHasher(), "Alice", "alice@test.com", null, Refugio.Domain.Helpers.Roles.Volunteer, null);
             db.Volunteers.Add(v);
             return v;
         });
@@ -68,13 +71,13 @@ public class TaskServiceTests : ServiceTestBase
     {
         var volunteer = await SeedAsync(db =>
         {
-            var v = Volunteer.Register("Alice", "alice@test.com", null, Refugio.Domain.Helpers.Roles.Volunteer, null);
+            var v = Volunteer.Register(new Pbkdf2PasswordHasher(), "Alice", "alice@test.com", null, Refugio.Domain.Helpers.Roles.Volunteer, null);
             db.Volunteers.Add(v);
             return v;
         });
         var due = DateTime.UtcNow.AddDays(1);
         var result = await Svc(s => s.CreateAsync(
-            new CreateTaskRequest("Walk dogs", due, "daily walk", volunteer.Id, "North Yard")));
+            new CreateTask("Walk dogs", due, "daily walk", volunteer.Id, "North Yard")));
         Assert.Equal("Walk dogs", result.Title);
         Assert.Equal(volunteer.Id, result.AssignedVolunteerId);
         Assert.Equal("North Yard", result.Location);
@@ -86,7 +89,7 @@ public class TaskServiceTests : ServiceTestBase
     public async Task Create_NullableFieldsAreNull_WhenNotProvided()
     {
         var result = await Svc(s => s.CreateAsync(
-            new CreateTaskRequest("Clean kennel", DateTime.UtcNow.AddDays(1), null, null, null)));
+            new CreateTask("Clean kennel", DateTime.UtcNow.AddDays(1), null, null, null)));
         Assert.Null(result.Notes);
         Assert.Null(result.AssignedVolunteerId);
         Assert.Null(result.Location);

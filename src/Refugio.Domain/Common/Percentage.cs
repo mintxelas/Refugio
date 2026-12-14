@@ -13,7 +13,7 @@ public readonly record struct Percentage
     public Percentage(decimal value)
     {
         if (value is < 0 or > 100)
-            throw new ArgumentException($"A percentage must be between 0 and 100, got {value}.", nameof(value));
+            throw new InvalidInputException($"A percentage must be between 0 and 100, got {value}.", nameof(value));
         Value = value;
     }
 

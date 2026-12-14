@@ -6,7 +6,7 @@ public class MoneyTests
 {
     [Fact]
     public void Ctor_RejectsNegativeValues() =>
-        Assert.Throws<ArgumentException>(() => new Money(-0.01m));
+        Assert.Throws<InvalidInputException>(() => new Money(-0.01m));
 
     [Theory]
     [InlineData(0)]
@@ -27,7 +27,7 @@ public class MoneyTests
 
     [Fact]
     public void Percent_RejectsANegativeRate() =>
-        Assert.Throws<ArgumentException>(() => new Money(100m).Percent(Percentage.Of(-1m)));
+        Assert.Throws<InvalidInputException>(() => new Money(100m).Percent(Percentage.Of(-1m)));
 
     [Fact]
     public void Of_CreatesFromDecimal_AndConvertsBackImplicitly()

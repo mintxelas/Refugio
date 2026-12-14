@@ -7,6 +7,7 @@ using Refugio.Infrastructure.Data;
 using Refugio.Infrastructure.Email;
 using Refugio.Infrastructure.Queries;
 using Refugio.Infrastructure.Repositories;
+using Refugio.Infrastructure.Security;
 
 namespace Refugio.Infrastructure;
 
@@ -22,6 +23,8 @@ public static class DependencyInjection
         services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
 
         services.AddScoped<IDogRepository, DogRepository>();
+        services.AddScoped<IMedicalRecordRepository, MedicalRecordRepository>();
+        services.AddScoped<IMedicationRepository, MedicationRepository>();
         services.AddScoped<IAdoptionRepository, AdoptionRepository>();
         services.AddScoped<IVolunteerRepository, VolunteerRepository>();
         services.AddScoped<IDonationRepository, DonationRepository>();
@@ -38,6 +41,7 @@ public static class DependencyInjection
         services.AddScoped<IMedicalQueries, MedicalQueries>();
 
         services.AddSingleton<IShelterEmailSender, NoOpEmailSender>();
+        services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
 
         return services;
     }

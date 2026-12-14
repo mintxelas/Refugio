@@ -56,6 +56,10 @@ public abstract class ShelterServiceBase(IUnitOfWork unitOfWork)
         if (!await holds()) throw new DomainRuleViolation(refusal);
     }
 
+    /// <summary>
+    /// Permanently removes the loaded (soft-deleted) entity: no trash, no restore. The loader
+    /// must come from a GetDeleted* repository method, like in <see cref="RestoreAsync{T}"/>.
+    /// </summary>
     protected async Task<bool> PurgeAsync<T>(Func<Task<T?>> loadDeleted, Action<T> removePermanently) where T : SoftDeletableEntity
     {
         var entity = await loadDeleted();

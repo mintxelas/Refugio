@@ -2,8 +2,11 @@ using Refugio.Domain.Common;
 
 namespace Refugio.Domain.Entities;
 
-/// <summary>Dependent of a Dog: one vet visit.</summary>
-public class MedicalRecord : SoftDeletableEntity, IHasDogId
+/// <summary>
+/// Aggregate root for one vet visit. It has its own lifecycle (edit, delete, restore, purge)
+/// and refers to its dog by id; it may only be added or restored while that dog is live.
+/// </summary>
+public class MedicalRecord : SoftDeletableEntity, IAggregateRoot
 {
     public int DogId { get; private set; }
     public Dog Dog { get; private set; } = null!;

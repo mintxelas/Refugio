@@ -3,8 +3,9 @@ using Refugio.Domain.Common;
 namespace Refugio.Domain.Entities;
 
 /// <summary>
-/// Aggregate root for the dog and its medical history, medications and photo gallery.
-/// All state changes go through behavior methods; EF rehydrates via the private ctor.
+/// Aggregate root for the dog and its photo gallery. All state changes go through behavior
+/// methods; EF rehydrates via the private ctor. MedicalRecords, Medications and Adoptions are
+/// separate aggregates: these collections are read-only navigations for the dog detail view.
 /// </summary>
 public class Dog : SoftDeletableEntity, IAggregateRoot
 {
@@ -47,7 +48,7 @@ public class Dog : SoftDeletableEntity, IAggregateRoot
     private static DateTime RequireArrivalDate(DateTime? arrivalDate)
         => arrivalDate is { } date && date != default
             ? date
-            : throw new ArgumentException("ArrivalDate is required.");
+            : throw new InvalidInputException("ArrivalDate is required.");
 
     public void UpdateDetails(
         string name, string breed, int ageMonths, string gender, DogStatus status,
@@ -79,7 +80,7 @@ public class Dog : SoftDeletableEntity, IAggregateRoot
     /// <summary>Makes <paramref name="photo"/> the one Default photo of this dog.</summary>
     public void MakeDefault(DogPhoto photo)
     {
-        if (!Photos.Contains(photo)) throw new ArgumentException("The photo does not belong to this dog.", nameof(photo));
+        if (!Photos.Contains(photo)) throw new InvalidInputException("The photo does not belong to this dog.", nameof(photo));
         foreach (var each in Photos) each.SetDefault(each == photo);
         PhotoUrl = photo.Url;
     }

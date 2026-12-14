@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Refugio.Actors.Messages;
+using Refugio.Application.Commands;
 using Refugio.Application.Services;
 
 namespace Refugio.Actors;
@@ -11,8 +12,8 @@ public sealed class ShelterEventActor : ShelterActorBase<IShelterEventService>
     {
         Query<GetShelterEvents>(async (s, m) => await s.GetShelterEventsAsync(m.From, m.To));
         Query<GetShelterEvent>(async (s, m) => await s.GetShelterEventAsync(m.Id));
-        Command<ScheduleShelterEvent>(async (s, m) => await s.ScheduleAsync(m.ToRequest()));
-        Command<UpdateShelterEvent>(async (s, m) => await s.UpdateAsync(m.ToRequest()));
+        Command<ScheduleShelterEvent>(async (s, m) => await s.ScheduleAsync(m));
+        Command<UpdateShelterEvent>(async (s, m) => await s.UpdateAsync(m));
         Command<DeleteShelterEvent>(async (s, m) => await s.DeleteAsync(m.Id));
     }
 }

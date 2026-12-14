@@ -1,3 +1,4 @@
+using Refugio.Application.Commands;
 using Refugio.Application.Contracts;
 using Refugio.Application.Mapping;
 using Refugio.Domain.Common;
@@ -11,8 +12,8 @@ public interface IGoalService
 {
     Task<List<GoalDto>> GetGoalsAsync();
     Task<GoalDto?> GetGoalAsync(int id);
-    Task<GoalDto> CreateGoalAsync(CreateGoalRequest request);
-    Task<GoalDto?> UpdateGoalAsync(UpdateGoalRequest request);
+    Task<GoalDto> CreateGoalAsync(CreateGoal command);
+    Task<GoalDto?> UpdateGoalAsync(UpdateGoal command);
     Task<bool> DeleteGoalAsync(int id);
     Task<bool> RestoreGoalAsync(int id);
     Task<bool> PurgeGoalAsync(int id);
@@ -29,21 +30,21 @@ public class GoalService(IGoalRepository goals, IUnitOfWork unitOfWork)
     public async Task<GoalDto?> GetGoalAsync(int id)
         => (await goals.GetAsync(id))?.ToDto();
 
-    public async Task<GoalDto> CreateGoalAsync(CreateGoalRequest request)
+    public async Task<GoalDto> CreateGoalAsync(CreateGoal command)
     {
-        var goal = Goal.Create(request.Title, request.Description, request.TargetAmount,
-            request.CurrentAmount, request.Deadline);
+        var goal = Goal.Create(command.Title, command.Description, command.TargetAmount,
+            command.CurrentAmount, command.Deadline);
         goals.Add(goal);
         await UnitOfWork.SaveChangesAsync();
         return goal.ToDto();
     }
 
-    public async Task<GoalDto?> UpdateGoalAsync(UpdateGoalRequest request)
+    public async Task<GoalDto?> UpdateGoalAsync(UpdateGoal command)
     {
-        var goal = await goals.GetAsync(request.Id);
+        var goal = await goals.GetAsync(command.Id);
         if (goal is null) return null;
-        goal.Update(request.Title, request.Description, request.TargetAmount,
-            request.CurrentAmount, request.Deadline);
+        goal.Update(command.Title, command.Description, command.TargetAmount,
+            command.CurrentAmount, command.Deadline);
         await UnitOfWork.SaveChangesAsync();
         return goal.ToDto();
     }

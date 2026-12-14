@@ -31,10 +31,6 @@ public class DogRepository(ShelterDbContext db) : EfSoftDeleteRepository<Dog>(db
 
     public Task<bool> IsLiveAsync(int dogId) => Db.Dogs.AnyAsync(d => d.Id == dogId);
 
-    public async Task<bool> HasLiveMedicalDependentsAsync(int dogId)
-        => await Db.MedicalRecords.AnyAsync(r => r.DogId == dogId)
-           || await Db.Medications.AnyAsync(m => m.DogId == dogId);
-
     public async Task<List<string>> GetPhotoUrlsAsync(int dogId)
     {
         var dogPhotos = await Db.DogPhotos.IgnoreQueryFilters().Where(p => p.DogId == dogId).Select(p => p.Url).ToListAsync();
@@ -63,77 +59,5 @@ public class DogRepository(ShelterDbContext db) : EfSoftDeleteRepository<Dog>(db
     public Task<Dog?> GetWithPhotoAsync(int photoId)
         => Db.Dogs.Include(d => d.Photos).FirstOrDefaultAsync(d => d.Photos.Any(p => p.Id == photoId));
 
-    public void RemovePhotoPermanently(DogPhoto photo)
-    {
-        Db.SkipSoftDeleteInterceptor = true;
-        Db.DogPhotos.Remove(photo);
-    }
-
-    // --- Medical records ---
-
-    public Task<List<MedicalRecord>> GetMedicalRecordsAsync(int dogId)
-        => Db.MedicalRecords
-            .Where(r => r.DogId == dogId)
-            .OrderByDescending(r => r.VisitDate)
-            .ToListAsync();
-
-    public Task<MedicalRecord?> GetMedicalRecordAsync(int id)
-        => Db.MedicalRecords.FirstOrDefaultAsync(r => r.Id == id);
-
-    public void AddMedicalRecord(MedicalRecord record) => Db.MedicalRecords.Add(record);
-
-    public void RemoveMedicalRecord(MedicalRecord record) => Db.MedicalRecords.Remove(record);
-
-    public void RemoveMedicalRecordPermanently(MedicalRecord record)
-    {
-        Db.SkipSoftDeleteInterceptor = true;
-        Db.MedicalRecords.Remove(record);
-    }
-
-    public Task<List<MedicalRecord>> GetDeletedMedicalRecordsAsync()
-        => Db.MedicalRecords.IgnoreQueryFilters()
-            .Include(r => r.Dog)
-            .Where(r => r.DeletedAt != null)
-            .OrderByDescending(r => r.DeletedAt)
-            .ToListAsync();
-
-    public Task<MedicalRecord?> GetDeletedMedicalRecordByIdAsync(int id)
-        => Db.MedicalRecords.IgnoreQueryFilters()
-            .Include(r => r.Dog)
-            .Where(r => r.Id == id && r.DeletedAt != null)
-            .FirstOrDefaultAsync();
-
-    // --- Medications ---
-
-    public Task<List<Medication>> GetMedicationsAsync(int dogId)
-        => Db.Medications
-            .Where(m => m.DogId == dogId)
-            .OrderByDescending(m => m.StartDate)
-            .ToListAsync();
-
-    public Task<Medication?> GetMedicationAsync(int id)
-        => Db.Medications.FirstOrDefaultAsync(m => m.Id == id);
-
-    public void AddMedication(Medication medication) => Db.Medications.Add(medication);
-
-    public void RemoveMedication(Medication medication) => Db.Medications.Remove(medication);
-
-    public void RemoveMedicationPermanently(Medication medication)
-    {
-        Db.SkipSoftDeleteInterceptor = true;
-        Db.Medications.Remove(medication);
-    }
-
-    public Task<List<Medication>> GetDeletedMedicationsAsync()
-        => Db.Medications.IgnoreQueryFilters()
-            .Include(m => m.Dog)
-            .Where(m => m.DeletedAt != null)
-            .OrderByDescending(m => m.DeletedAt)
-            .ToListAsync();
-
-    public Task<Medication?> GetDeletedMedicationByIdAsync(int id)
-        => Db.Medications.IgnoreQueryFilters()
-            .Include(m => m.Dog)
-            .Where(m => m.Id == id && m.DeletedAt != null)
-            .FirstOrDefaultAsync();
+    public void RemovePhotoPermanently(DogPhoto photo) => Db.HardDelete(photo);
 }

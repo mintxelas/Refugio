@@ -1,3 +1,4 @@
+using Refugio.Application.Commands;
 using Microsoft.Extensions.DependencyInjection;
 using Refugio.Application.Contracts;
 using Refugio.Application.Services;
@@ -24,7 +25,7 @@ public class SettingsServiceTests : ServiceTestBase
     {
         await Svc(s => s.GetOrCreateAsync());
 
-        var updated = await Svc(s => s.UpdateAsync(new UpdateSettingsRequest("New Name", "New Phrase")));
+        var updated = await Svc(s => s.UpdateAsync(new UpdateSettings("New Name", "New Phrase")));
         Assert.Equal("New Name", updated.Name);
         Assert.Equal("New Phrase", updated.Phrase);
 
@@ -37,7 +38,7 @@ public class SettingsServiceTests : ServiceTestBase
     public async Task Update_AllowsNullPhrase()
     {
         await Svc(s => s.GetOrCreateAsync());
-        var updated = await Svc(s => s.UpdateAsync(new UpdateSettingsRequest("Some Shelter", null)));
+        var updated = await Svc(s => s.UpdateAsync(new UpdateSettings("Some Shelter", null)));
         Assert.Equal("Some Shelter", updated.Name);
         Assert.Null(updated.Phrase);
     }
@@ -56,7 +57,7 @@ public class SettingsServiceTests : ServiceTestBase
     {
         await Svc(s => s.GetOrCreateAsync());
         await Svc(s => s.GetOrCreateAsync());
-        await Svc(s => s.UpdateAsync(new UpdateSettingsRequest("A", "B")));
+        await Svc(s => s.UpdateAsync(new UpdateSettings("A", "B")));
         await Svc(s => s.GetOrCreateAsync());
 
         using var scope = ScopeFactory.CreateScope();

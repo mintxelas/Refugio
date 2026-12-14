@@ -405,9 +405,6 @@ namespace Refugio.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
-                    b.Property<DateTime?>("DeletedAt")
-                        .HasColumnType("TEXT");
-
                     b.Property<string>("LogoUrl")
                         .HasColumnType("TEXT");
 

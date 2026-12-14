@@ -1,4 +1,5 @@
 using Refugio.Domain.Entities;
+using Refugio.Infrastructure.Security;
 
 namespace Refugio.Infrastructure.Data;
 
@@ -57,11 +58,12 @@ public static class SeedData
             Expense.Record("Dog food (bulk)", 210m, ExpenseCategory.Food, [new TaxLineInput(10m, 190.91m, 19.09m)], date: DateTime.UtcNow.AddDays(-5)),
             Expense.Record("Kennel maintenance", 150m, ExpenseCategory.Facilities, [new TaxLineInput(21m, 123.97m, 26.03m)], date: DateTime.UtcNow.AddDays(-7)));
 
+        var hasher = new Pbkdf2PasswordHasher();
         db.Volunteers.AddRange(
-            Volunteer.Register("Elena Smith", "elena@havensanctuary.org", null, "Manager", null, canLogin: true, password: managerPassword, joinDate: DateTime.UtcNow.AddYears(-2)),
-            Volunteer.Register("Carlos Ruiz", "carlos@email.com", "555-0101", "Volunteer", null, joinDate: DateTime.UtcNow.AddMonths(-8)),
-            Volunteer.Register("Ana Pérez", "ana@email.com", "555-0102", "Volunteer", null, joinDate: DateTime.UtcNow.AddMonths(-14)),
-            Volunteer.Register("Luis García", "luis@email.com", "555-0103", "Volunteer", null, status: VolunteerStatus.Inactive, joinDate: DateTime.UtcNow.AddMonths(-20)));
+            Volunteer.Register(hasher, "Elena Smith", "elena@havensanctuary.org", null, "Manager", null, canLogin: true, password: managerPassword, joinDate: DateTime.UtcNow.AddYears(-2)),
+            Volunteer.Register(hasher, "Carlos Ruiz", "carlos@email.com", "555-0101", "Volunteer", null, joinDate: DateTime.UtcNow.AddMonths(-8)),
+            Volunteer.Register(hasher, "Ana Pérez", "ana@email.com", "555-0102", "Volunteer", null, joinDate: DateTime.UtcNow.AddMonths(-14)),
+            Volunteer.Register(hasher, "Luis García", "luis@email.com", "555-0103", "Volunteer", null, status: VolunteerStatus.Inactive, joinDate: DateTime.UtcNow.AddMonths(-20)));
 
         db.Events.AddRange(
             ShelterEvent.Schedule("Morning Walk Group A", DateTime.Today.AddHours(8.5), DateTime.Today.AddHours(9.5), "Main Park", eventType: "Walk", assignedVolunteers: 4),

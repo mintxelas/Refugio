@@ -20,9 +20,21 @@ public class ShelterDbContext(DbContextOptions<ShelterDbContext> options) : DbCo
     public DbSet<Goal> Goals => Set<Goal>();
     public DbSet<ShelterSettings> Settings => Set<ShelterSettings>();
 
-    // Set to true before calling Remove() + SaveChanges() to perform a real hard delete,
-    // bypassing the SoftDeleteInterceptor. Reset automatically after SaveChanges.
-    public bool SkipSoftDeleteInterceptor { get; set; }
+    private readonly HashSet<object> _hardDeletes = new(ReferenceEqualityComparer.Instance);
+
+    /// <summary>
+    /// Removes <paramref name="entity"/> for real on the next save. Only this entity (and what it
+    /// cascades to) skips the SoftDeleteInterceptor; other removals in the same save stay soft.
+    /// </summary>
+    public void HardDelete(object entity)
+    {
+        _hardDeletes.Add(entity);
+        Remove(entity);
+    }
+
+    internal bool IsMarkedForHardDelete(object entity) => _hardDeletes.Contains(entity);
+
+    internal void ClearHardDeletes() => _hardDeletes.Clear();
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         => optionsBuilder.AddInterceptors(new SoftDeleteInterceptor());

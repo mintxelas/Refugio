@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Refugio.Domain.Common;
 
@@ -28,22 +29,23 @@ public sealed class SoftDeleteInterceptor : SaveChangesInterceptor
 
     private static void Apply(DbContext? context)
     {
-        if (context is null) return;
-        if (context is ShelterDbContext sc && sc.SkipSoftDeleteInterceptor)
-        {
-            sc.SkipSoftDeleteInterceptor = false;
-            return;
-        }
+        if (context is not ShelterDbContext db) return;
         var softDeleted = new HashSet<object>();
-        foreach (var entry in context.ChangeTracker.Entries<ISoftDeletable>())
+        foreach (var entry in db.ChangeTracker.Entries<ISoftDeletable>())
         {
-            if (entry.State != EntityState.Deleted) continue;
+            if (entry.State != EntityState.Deleted || IsHardDelete(db, entry)) continue;
             entry.State = EntityState.Modified;
             entry.Entity.DeletedAt = DateTime.UtcNow;
             softDeleted.Add(entry.Entity);
         }
-        KeepPartsOfSoftDeletedOwners(context, softDeleted);
+        db.ClearHardDeletes();
+        KeepPartsOfSoftDeletedOwners(db, softDeleted);
     }
+
+    /// <summary>Asked for by HardDelete, or cascaded from an owner that was (a purged dog's records).</summary>
+    private static bool IsHardDelete(ShelterDbContext db, EntityEntry entry)
+        => db.IsMarkedForHardDelete(entry.Entity)
+           || entry.References.Any(r => r.CurrentValue is not null && db.IsMarkedForHardDelete(r.CurrentValue));
 
     /// <summary>
     /// Removing an owner cascades to its tracked parts. A part that is not soft-deletable

@@ -1,3 +1,4 @@
+using Refugio.Application.Commands;
 using Refugio.Application.Contracts;
 using Refugio.Application.Services;
 using Refugio.Domain.Common;
@@ -32,7 +33,7 @@ public class MedicalRecordServiceTests : DogAggregateTestBase
     {
         var dog = await SeedDog("Doggo");
         var record = await Svc(s => s.AddMedicalRecordAsync(
-            new CreateMedicalRecordRequest(dog.Id, "Dr. Jones", "Flu", "Meds", "notes", DateTime.UtcNow.AddDays(7))));
+            new AddMedicalRecord(dog.Id, "Dr. Jones", "Flu", "Meds", "notes", DateTime.UtcNow.AddDays(7))));
         Assert.NotNull(record);
         Assert.Equal(dog.Id, record.DogId);
         Assert.Equal("Dr. Jones", record.VetName);
@@ -44,7 +45,7 @@ public class MedicalRecordServiceTests : DogAggregateTestBase
     public async Task AddMedicalRecord_ReturnsNull_WhenDogMissing()
     {
         var record = await Svc(s => s.AddMedicalRecordAsync(
-            new CreateMedicalRecordRequest(99999, "Dr. Ghost", "X", "Y", null, null)));
+            new AddMedicalRecord(99999, "Dr. Ghost", "X", "Y", null, null)));
         Assert.Null(record);
     }
 
@@ -56,7 +57,7 @@ public class MedicalRecordServiceTests : DogAggregateTestBase
         var visit = new DateTime(2025, 2, 3, 0, 0, 0, DateTimeKind.Utc);
 
         var record = await Svc(s => s.AddMedicalRecordAsync(
-            new CreateMedicalRecordRequest(dog.Id, "Dr. Who", "Cough", "Rest", null, null, visit)));
+            new AddMedicalRecord(dog.Id, "Dr. Who", "Cough", "Rest", null, null, visit)));
 
         Assert.Equal(visit, record!.VisitDate);
     }
@@ -68,7 +69,7 @@ public class MedicalRecordServiceTests : DogAggregateTestBase
         var seeded = await SeedMedicalRecord(dog.Id, "Dr. Old");
         var visitDate = new DateTime(2026, 1, 15);
         var record = await Svc(s => s.UpdateMedicalRecordAsync(
-            new UpdateMedicalRecordRequest(seeded.Id, "Dr. New", "Updated", "Therapy", "note", visitDate, null)));
+            new UpdateMedicalRecord(seeded.Id, "Dr. New", "Updated", "Therapy", "note", visitDate, null)));
         Assert.NotNull(record);
         Assert.Equal("Dr. New", record.VetName);
         Assert.Equal("Updated", record.Diagnosis);
@@ -79,7 +80,7 @@ public class MedicalRecordServiceTests : DogAggregateTestBase
     public async Task UpdateMedicalRecord_ReturnsNull_WhenNotFound()
     {
         var record = await Svc(s => s.UpdateMedicalRecordAsync(
-            new UpdateMedicalRecordRequest(99999, "X", "Y", "Z", null, DateTime.UtcNow, null)));
+            new UpdateMedicalRecord(99999, "X", "Y", "Z", null, DateTime.UtcNow, null)));
         Assert.Null(record);
     }
 

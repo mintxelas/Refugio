@@ -1,3 +1,4 @@
+using Refugio.Application.Commands;
 using Refugio.Application.Contracts;
 using Refugio.Application.Services;
 using Refugio.Domain.Common;
@@ -25,7 +26,7 @@ public class MedicationServiceTests : DogAggregateTestBase
     {
         var dog = await SeedDog("Dog2");
         var med = await Svc(s => s.AddMedicationAsync(
-            new CreateMedicationRequest(dog.Id, "Aspirin", "1mg", "Daily", DateTime.UtcNow, null)));
+            new AddMedication(dog.Id, "Aspirin", "1mg", "Daily", DateTime.UtcNow, null)));
         Assert.NotNull(med);
         Assert.Equal("Aspirin", med.Name);
         Assert.Equal(dog.Id, med.DogId);
@@ -37,7 +38,7 @@ public class MedicationServiceTests : DogAggregateTestBase
     public async Task AddMedication_ReturnsNull_WhenDogMissing()
     {
         var med = await Svc(s => s.AddMedicationAsync(
-            new CreateMedicationRequest(99999, "Ghost", "1mg", "Daily", DateTime.UtcNow, null)));
+            new AddMedication(99999, "Ghost", "1mg", "Daily", DateTime.UtcNow, null)));
         Assert.Null(med);
     }
 
@@ -47,7 +48,7 @@ public class MedicationServiceTests : DogAggregateTestBase
         var dog = await SeedDog("MedUpd");
         var seeded = await SeedMedication(dog.Id, "Old");
         var med = await Svc(s => s.UpdateMedicationAsync(
-            new UpdateMedicationRequest(seeded.Id, "New", "2mg", "Weekly", DateTime.UtcNow, null, false)));
+            new UpdateMedication(seeded.Id, "New", "2mg", "Weekly", DateTime.UtcNow, null, false)));
         Assert.NotNull(med);
         Assert.Equal("New", med.Name);
         Assert.Equal("2mg", med.Dosage);

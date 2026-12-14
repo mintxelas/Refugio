@@ -1,3 +1,4 @@
+using Refugio.Application.Commands;
 using Microsoft.EntityFrameworkCore;
 using Refugio.Application.Contracts;
 using Refugio.Application.Services;
@@ -28,13 +29,13 @@ public class ExpenseServiceTests : ServiceTestBase
         Assert.Equal(2, (await Svc(s => s.GetExpensesAsync())).Count);
     }
 
-    private static List<TaxLineRequest> OneTaxLine() => [new TaxLineRequest(21m, 100m, 21m)];
+    private static List<TaxLineInput> OneTaxLine() => [new TaxLineInput(21m, 100m, 21m)];
 
     [Fact]
     public async Task RecordExpense_CreatesAndReturns()
     {
         var result = await Svc(s => s.RecordExpenseAsync(
-            new CreateExpenseRequest("Kennel Cleaning", 121m, ExpenseCategory.Facilities, "monthly clean", OneTaxLine())));
+            new RecordExpense("Kennel Cleaning", 121m, ExpenseCategory.Facilities, "monthly clean", OneTaxLine())));
         Assert.Equal("Kennel Cleaning", result.Description);
         Assert.Equal(121m, result.Amount);
         Assert.True(result.Id > 0);
@@ -43,13 +44,13 @@ public class ExpenseServiceTests : ServiceTestBase
     [Fact]
     public async Task RecordExpense_TaxLinesRoundTrip()
     {
-        var taxLines = new List<TaxLineRequest>
+        var taxLines = new List<TaxLineInput>
         {
             new(21m, 100m, 21m),
             new(10m, 200m, 20m),
         };
         var result = await Svc(s => s.RecordExpenseAsync(
-            new CreateExpenseRequest("Multi Tax", 341m, ExpenseCategory.Medical, null, taxLines)));
+            new RecordExpense("Multi Tax", 341m, ExpenseCategory.Medical, null, taxLines)));
         Assert.NotNull(result.TaxLines);
         Assert.Equal(2, result.TaxLines.Count);
         Assert.Contains(result.TaxLines, t => t.IvaRate == 21m && t.TaxBase == 100m && t.IvaAmount == 21m);
@@ -61,7 +62,7 @@ public class ExpenseServiceTests : ServiceTestBase
     {
         var seeded = await SeedExpense("Old", 10m, ExpenseCategory.Other);
         var result = await Svc(s => s.UpdateExpenseAsync(
-            new UpdateExpenseRequest(seeded.Id, "New Desc", 121m, ExpenseCategory.Medical, null, OneTaxLine())));
+            new UpdateExpense(seeded.Id, "New Desc", 121m, ExpenseCategory.Medical, null, OneTaxLine())));
         Assert.NotNull(result);
         Assert.Equal("New Desc", result.Description);
         Assert.Equal(121m, result.Amount);
@@ -72,10 +73,10 @@ public class ExpenseServiceTests : ServiceTestBase
     public async Task UpdateExpense_ReplacingTaxLines_LeavesNoExtraRows()
     {
         var seeded = await SeedExpense("Lines", 121m, ExpenseCategory.Other);
-        var twoLines = new List<TaxLineRequest> { new(21m, 100m, 21m), new(10m, 50m, 5m) };
+        var twoLines = new List<TaxLineInput> { new(21m, 100m, 21m), new(10m, 50m, 5m) };
 
         await Svc(s => s.UpdateExpenseAsync(
-            new UpdateExpenseRequest(seeded.Id, "Lines", 176m, ExpenseCategory.Other, null, twoLines)));
+            new UpdateExpense(seeded.Id, "Lines", 176m, ExpenseCategory.Other, null, twoLines)));
 
         var rows = await SeedAsync(db => db.Expenses.AsNoTracking().IgnoreQueryFilters()
             .Where(e => e.Id == seeded.Id).SelectMany(e => e.TaxLines).ToList());
@@ -99,7 +100,7 @@ public class ExpenseServiceTests : ServiceTestBase
     public async Task UpdateExpense_ReturnsNull_WhenNotFound()
     {
         Assert.Null(await Svc(s => s.UpdateExpenseAsync(
-            new UpdateExpenseRequest(99999, "X", 1m, ExpenseCategory.Other, null, OneTaxLine()))));
+            new UpdateExpense(99999, "X", 1m, ExpenseCategory.Other, null, OneTaxLine()))));
     }
 
     [Fact]
@@ -171,7 +172,7 @@ public class ExpenseServiceTests : ServiceTestBase
     [Fact]
     public async Task RecordExpense_KeepsTheGivenDate()
     {
-        var expense = await Svc(s => s.RecordExpenseAsync(new CreateExpenseRequest("Dated", 121m, ExpenseCategory.Medical, null, OneTaxLine(), Past)));
+        var expense = await Svc(s => s.RecordExpenseAsync(new RecordExpense("Dated", 121m, ExpenseCategory.Medical, null, OneTaxLine(), Past)));
         Assert.Equal(Past, expense.Date);
     }
 
@@ -179,7 +180,7 @@ public class ExpenseServiceTests : ServiceTestBase
     public async Task UpdateExpense_ChangesTheDate_WhenGiven()
     {
         var seeded = await SeedExpense(date: Past);
-        var updated = await Svc(s => s.UpdateExpenseAsync(new UpdateExpenseRequest(seeded.Id, "E", 121m, ExpenseCategory.Medical, null, OneTaxLine(), Later)));
+        var updated = await Svc(s => s.UpdateExpenseAsync(new UpdateExpense(seeded.Id, "E", 121m, ExpenseCategory.Medical, null, OneTaxLine(), Later)));
         Assert.Equal(Later, updated!.Date);
     }
 
@@ -187,7 +188,7 @@ public class ExpenseServiceTests : ServiceTestBase
     public async Task UpdateExpense_KeepsTheOldDate_WhenNoneGiven()
     {
         var seeded = await SeedExpense(date: Past);
-        var updated = await Svc(s => s.UpdateExpenseAsync(new UpdateExpenseRequest(seeded.Id, "E", 121m, ExpenseCategory.Medical, null, OneTaxLine())));
+        var updated = await Svc(s => s.UpdateExpenseAsync(new UpdateExpense(seeded.Id, "E", 121m, ExpenseCategory.Medical, null, OneTaxLine())));
         Assert.Equal(Past, updated!.Date);
     }
 

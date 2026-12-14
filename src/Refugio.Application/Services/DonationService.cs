@@ -1,3 +1,4 @@
+using Refugio.Application.Commands;
 using Refugio.Application.Contracts;
 using Refugio.Application.Mapping;
 using Refugio.Domain.Common;
@@ -12,8 +13,8 @@ public interface IDonationService
     Task<List<DonationDto>> GetDonationsAsync();
     Task<Page<DonationDto>> GetDonationsPagedAsync(int page, int pageSize = 25);
     Task<DonationDto?> GetDonationAsync(int id);
-    Task<DonationDto> RecordDonationAsync(CreateDonationRequest request);
-    Task<DonationDto?> UpdateDonationAsync(UpdateDonationRequest request);
+    Task<DonationDto> RecordDonationAsync(RecordDonation command);
+    Task<DonationDto?> UpdateDonationAsync(UpdateDonation command);
     Task<bool> DeleteDonationAsync(int id);
     Task<bool> RestoreDonationAsync(int id);
     Task<bool> PurgeDonationAsync(int id);
@@ -33,19 +34,19 @@ public class DonationService(IDonationRepository donations, IUnitOfWork unitOfWo
     public async Task<DonationDto?> GetDonationAsync(int id)
         => (await donations.GetAsync(id))?.ToDto();
 
-    public async Task<DonationDto> RecordDonationAsync(CreateDonationRequest request)
+    public async Task<DonationDto> RecordDonationAsync(RecordDonation command)
     {
-        var donation = Donation.Record(request.DonorName, request.Amount, request.Category, request.Notes, request.Date, request.TaxId);
+        var donation = Donation.Record(command.DonorName, command.Amount, command.Category, command.Notes, command.Date, command.TaxId);
         donations.Add(donation);
         await UnitOfWork.SaveChangesAsync();
         return donation.ToDto();
     }
 
-    public async Task<DonationDto?> UpdateDonationAsync(UpdateDonationRequest request)
+    public async Task<DonationDto?> UpdateDonationAsync(UpdateDonation command)
     {
-        var donation = await donations.GetAsync(request.Id);
+        var donation = await donations.GetAsync(command.Id);
         if (donation is null) return null;
-        donation.Update(request.DonorName, request.Amount, request.Category, request.Notes, request.Date, request.TaxId);
+        donation.Update(command.DonorName, command.Amount, command.Category, command.Notes, command.Date, command.TaxId);
         await UnitOfWork.SaveChangesAsync();
         return donation.ToDto();
     }

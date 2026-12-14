@@ -1,3 +1,4 @@
+using Refugio.Application.Commands;
 using Refugio.Application.Contracts;
 using Refugio.Application.Mapping;
 using Refugio.Domain.Common;
@@ -9,7 +10,7 @@ namespace Refugio.Application.Services;
 public interface ISettingsService
 {
     Task<ShelterSettingsDto> GetOrCreateAsync();
-    Task<ShelterSettingsDto> UpdateAsync(UpdateSettingsRequest request);
+    Task<ShelterSettingsDto> UpdateAsync(UpdateSettings command);
     Task<bool> SetLogoAsync(string logoUrl);
 }
 
@@ -18,10 +19,10 @@ public class SettingsService(ISettingsRepository settings, IUnitOfWork unitOfWor
     public async Task<ShelterSettingsDto> GetOrCreateAsync()
         => (await LoadOrCreateAsync()).ToDto();
 
-    public async Task<ShelterSettingsDto> UpdateAsync(UpdateSettingsRequest request)
+    public async Task<ShelterSettingsDto> UpdateAsync(UpdateSettings command)
     {
         var current = await LoadOrCreateAsync();
-        current.Update(request.Name, request.Phrase);
+        current.Update(command.Name, command.Phrase);
         await unitOfWork.SaveChangesAsync();
         return current.ToDto();
     }

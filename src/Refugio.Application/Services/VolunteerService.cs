@@ -1,8 +1,8 @@
+using Refugio.Application.Commands;
 using Refugio.Application.Contracts;
 using Refugio.Application.Mapping;
 using Refugio.Domain.Common;
 using Refugio.Domain.Entities;
-using Refugio.Domain.Helpers;
 using Refugio.Domain.Repositories;
 
 namespace Refugio.Application.Services;
@@ -12,8 +12,8 @@ public interface IVolunteerService
     Task<List<VolunteerDto>> GetVolunteersAsync(VolunteerStatus? status = null);
     Task<Page<VolunteerDto>> GetVolunteersPagedAsync(VolunteerStatus? status, int page, int pageSize = 25);
     Task<VolunteerDto?> GetVolunteerAsync(int id);
-    Task<VolunteerDto> RegisterAsync(CreateVolunteerRequest request);
-    Task<VolunteerDto?> UpdateAsync(UpdateVolunteerRequest request);
+    Task<VolunteerDto> RegisterAsync(RegisterVolunteer command);
+    Task<VolunteerDto?> UpdateAsync(UpdateVolunteer command);
     Task<VolunteerDto?> ChangeStatusAsync(int id, VolunteerStatus status);
     Task<VolunteerDto?> LoginAsync(string email, string password);
     Task<bool> ChangePasswordAsync(int id, string currentPassword, string newPassword);
@@ -24,7 +24,7 @@ public interface IVolunteerService
     Task<VolunteerDto?> GetDeletedByIdAsync(int id);
 }
 
-public class VolunteerService(IVolunteerRepository volunteers, IUnitOfWork unitOfWork)
+public class VolunteerService(IVolunteerRepository volunteers, IUnitOfWork unitOfWork, IPasswordHasher passwordHasher)
     : ShelterServiceBase(unitOfWork), IVolunteerService
 {
     public async Task<List<VolunteerDto>> GetVolunteersAsync(VolunteerStatus? status = null)
@@ -36,25 +36,25 @@ public class VolunteerService(IVolunteerRepository volunteers, IUnitOfWork unitO
     public async Task<VolunteerDto?> GetVolunteerAsync(int id)
         => (await volunteers.GetAsync(id))?.ToDto();
 
-    public async Task<VolunteerDto> RegisterAsync(CreateVolunteerRequest request)
+    public async Task<VolunteerDto> RegisterAsync(RegisterVolunteer command)
     {
         var volunteer = Volunteer.Register(
-            request.Name, request.Email, request.Phone, request.Role, request.Notes,
-            request.CanLogin, request.Password, request.PreferredLanguage);
+            passwordHasher, command.Name, command.Email, command.Phone, command.Role, command.Notes,
+            command.CanLogin, command.Password, command.PreferredLanguage);
         await EnsureEmailFreeAsync(volunteer);
         volunteers.Add(volunteer);
         await UnitOfWork.SaveChangesAsync();
         return volunteer.ToDto();
     }
 
-    public async Task<VolunteerDto?> UpdateAsync(UpdateVolunteerRequest request)
+    public async Task<VolunteerDto?> UpdateAsync(UpdateVolunteer command)
     {
-        var volunteer = await volunteers.GetAsync(request.Id);
+        var volunteer = await volunteers.GetAsync(command.Id);
         if (volunteer is null) return null;
         var wasActiveManager = volunteer.IsActiveManager();
         volunteer.Update(
-            request.Name, request.Email, request.Phone, request.Role, request.Notes,
-            request.Status, request.CanLogin, request.NewPassword, request.PreferredLanguage);
+            passwordHasher, command.Name, command.Email, command.Phone, command.Role, command.Notes,
+            command.Status, command.CanLogin, command.NewPassword, command.PreferredLanguage);
         await EnsureEmailFreeAsync(volunteer);
         await EnsureManagerQuorumAsync(volunteer, wasActiveManager);
         await UnitOfWork.SaveChangesAsync();
@@ -99,16 +99,16 @@ public class VolunteerService(IVolunteerRepository volunteers, IUnitOfWork unitO
         if (volunteer is null)
         {
             // constant-time dummy to prevent email enumeration via timing
-            PasswordHelper.Verify(password, PasswordHelper.DummyHash);
+            passwordHasher.Verify(password, passwordHasher.DummyHash);
             return null;
         }
-        return volunteer.VerifyPassword(password) ? volunteer.ToDto() : null;
+        return volunteer.VerifyPassword(password, passwordHasher) ? volunteer.ToDto() : null;
     }
 
     public async Task<bool> ChangePasswordAsync(int id, string currentPassword, string newPassword)
     {
         var volunteer = await volunteers.GetAsync(id);
-        if (volunteer is null || !volunteer.ChangePassword(currentPassword, newPassword)) return false;
+        if (volunteer is null || !volunteer.ChangePassword(currentPassword, newPassword, passwordHasher)) return false;
         await UnitOfWork.SaveChangesAsync();
         return true;
     }

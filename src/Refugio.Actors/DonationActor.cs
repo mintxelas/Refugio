@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Refugio.Actors.Messages;
+using Refugio.Application.Commands;
 using Refugio.Application.Services;
 
 namespace Refugio.Actors;
@@ -14,8 +15,8 @@ public sealed class DonationActor : ShelterActorBase<IDonationService>
         Query<GetDonation>(async (s, m) => await s.GetDonationAsync(m.Id));
         Query<GetDeletedDonations>(async (s, _) => await s.GetDeletedDonationsAsync());
         Query<GetDeletedDonation>(async (s, m) => await s.GetDeletedDonationAsync(m.Id));
-        Command<RecordDonation>(async (s, m) => await s.RecordDonationAsync(m.ToRequest()));
-        Command<UpdateDonation>(async (s, m) => await s.UpdateDonationAsync(m.ToRequest()));
+        Command<RecordDonation>(async (s, m) => await s.RecordDonationAsync(m));
+        Command<UpdateDonation>(async (s, m) => await s.UpdateDonationAsync(m));
         Command<DeleteDonation>(async (s, m) => await s.DeleteDonationAsync(m.Id));
         Command<RestoreDonation>(async (s, m) => await s.RestoreDonationAsync(m.Id));
         Command<PurgeDonation>(async (s, m) => await s.PurgeDonationAsync(m.Id));

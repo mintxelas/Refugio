@@ -32,7 +32,7 @@ public static class VolunteerSession
     {
         var principal = ctx.Principal!;
         var state = await LoadAsync(ctx.HttpContext, principal);
-        if (state is not null && state.CanLogin && state.Status == VolunteerStatus.Active
+        if (state is not null
             && RoleClaimFor(state.Role) == principal.FindFirstValue(ClaimTypes.Role)
             && Stamp(state.PasswordHash) == principal.FindFirstValue(StampClaim))
             return;
@@ -43,8 +43,9 @@ public static class VolunteerSession
 
     public static string RoleClaimFor(string role) => role == Roles.Manager ? Roles.Manager : Roles.Volunteer;
 
-    private record State(bool CanLogin, VolunteerStatus Status, string Role, string? PasswordHash);
+    private record State(string Role, string? PasswordHash);
 
+    /// <summary>The session-relevant state of the volunteer, or null when they may no longer hold a session.</summary>
     private static Task<State?> LoadAsync(HttpContext http, ClaimsPrincipal principal)
     {
         if (!int.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var id))
@@ -52,7 +53,8 @@ public static class VolunteerSession
         var db = http.RequestServices.GetRequiredService<ShelterDbContext>();
         return db.Volunteers.AsNoTracking()
             .Where(v => v.Id == id)
-            .Select(v => new State(v.CanLogin, v.Status, v.Role, v.PasswordHash))
+            .Where(LoginEligibleSpecification.Expression)
+            .Select(v => new State(v.Role, v.PasswordHash))
             .FirstOrDefaultAsync();
     }
 

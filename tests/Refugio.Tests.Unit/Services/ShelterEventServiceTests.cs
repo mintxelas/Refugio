@@ -1,3 +1,4 @@
+using Refugio.Application.Commands;
 using Refugio.Application.Contracts;
 using Refugio.Application.Services;
 using Refugio.Domain.Entities;
@@ -62,7 +63,7 @@ public class ShelterEventServiceTests : ServiceTestBase
     {
         var start = new DateTime(2025, 9, 15, 10, 0, 0, DateTimeKind.Utc);
         var result = await Svc(s => s.ScheduleAsync(
-            new CreateShelterEventRequest("Fundraiser", start, start.AddHours(3), "Park", "Annual fundraiser", "Community", 5)));
+            new ScheduleShelterEvent("Fundraiser", start, start.AddHours(3), "Park", "Annual fundraiser", "Community", 5)));
         Assert.Equal("Fundraiser", result.Title);
         Assert.Equal("Community", result.EventType);
         Assert.Equal(5, result.AssignedVolunteers);
@@ -75,7 +76,7 @@ public class ShelterEventServiceTests : ServiceTestBase
         var seeded = await SeedEvent();
         var newStart = new DateTime(2026, 1, 1, 9, 0, 0, DateTimeKind.Utc);
         var result = await Svc(s => s.UpdateAsync(
-            new UpdateShelterEventRequest(seeded.Id, "Updated Title", newStart, newStart.AddHours(2), "New Location", "Desc", "Fundraiser", 10)));
+            new UpdateShelterEvent(seeded.Id, "Updated Title", newStart, newStart.AddHours(2), "New Location", "Desc", "Fundraiser", 10)));
         Assert.NotNull(result);
         Assert.Equal("Updated Title", result.Title);
         Assert.Equal("Fundraiser", result.EventType);
@@ -87,7 +88,7 @@ public class ShelterEventServiceTests : ServiceTestBase
     {
         var start = DateTime.UtcNow;
         Assert.Null(await Svc(s => s.UpdateAsync(
-            new UpdateShelterEventRequest(99999, "X", start, start.AddHours(1), null, null, "General", null))));
+            new UpdateShelterEvent(99999, "X", start, start.AddHours(1), null, null, "General", null))));
     }
 
     [Fact]

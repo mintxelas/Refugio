@@ -8,7 +8,7 @@ Cookie-based authentication over the `Volunteer` aggregate's credentials, with t
 - **Claims on login:** `NameIdentifier` (volunteer id), `Name`, `Email`, `Role`.
 - **Roles:** `Roles.Manager`, `Roles.Volunteer` (constants — never inline strings; normalized at startup).
 - **Policy `"Manager"`:** required by all destructive endpoints (delete/restore/purge, settings update, deleted listings).
-- **Hashing:** PBKDF2-SHA256 (`PasswordHelper`); rules on the aggregate (see [Volunteers](feature-volunteers.md)).
+- **Hashing:** PBKDF2-SHA256 via `IPasswordHasher` (implemented by `Pbkdf2PasswordHasher` in Infrastructure); rules on the aggregate (see [Volunteers](feature-volunteers.md)).
 - **Pages:** the SPA shows `/login` until `GET /api/auth/me` succeeds. API calls without a session answer 401 (or 403 for the wrong role) with no redirect. Every `/api` endpoint except login requires a session, the dashboard included.
 - **Seed login:** `elena@havensanctuary.org` / `shelter123` (Manager).
 

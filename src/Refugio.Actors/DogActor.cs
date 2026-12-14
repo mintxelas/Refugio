@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Refugio.Actors.Messages;
+using Refugio.Application.Commands;
 using Refugio.Application.Services;
 
 namespace Refugio.Actors;
@@ -16,8 +17,8 @@ public sealed class DogActor : ShelterActorBase<IDogService>
         Query<DogIsLive>(async (s, m) => await s.DogIsLiveAsync(m.Id));
         Query<GetDeletedDogs>(async (s, _) => await s.GetDeletedDogsAsync());
         Query<GetDeletedDog>(async (s, m) => await s.GetDeletedDogAsync(m.Id));
-        Command<CheckInDog>(async (s, m) => await s.CheckInDogAsync(m.ToRequest()));
-        Command<UpdateDog>(async (s, m) => await s.UpdateDogAsync(m.ToRequest()));
+        Command<CheckInDog>(async (s, m) => await s.CheckInDogAsync(m));
+        Command<UpdateDog>(async (s, m) => await s.UpdateDogAsync(m));
         Command<DeleteDog>(async (s, m) => await s.DeleteDogAsync(m.Id));
         Command<RestoreDog>(async (s, m) => await s.RestoreDogAsync(m.Id));
         Command<PurgeDog>(async (s, m) => await s.PurgeDogAsync(m.Id));

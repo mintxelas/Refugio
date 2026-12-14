@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Refugio.Actors.Messages;
+using Refugio.Application.Commands;
 using Refugio.Application.Services;
 
 namespace Refugio.Actors;
@@ -13,8 +14,8 @@ public sealed class MedicalRecordActor : ShelterActorBase<IMedicalRecordService>
         Query<GetMedicalRecord>(async (s, m) => await s.GetMedicalRecordAsync(m.Id));
         Query<GetDeletedMedicalRecords>(async (s, _) => await s.GetDeletedMedicalRecordsAsync());
         Query<GetDeletedMedicalRecord>(async (s, m) => await s.GetDeletedMedicalRecordAsync(m.Id));
-        Command<AddMedicalRecord>(async (s, m) => await s.AddMedicalRecordAsync(m.ToRequest()));
-        Command<UpdateMedicalRecord>(async (s, m) => await s.UpdateMedicalRecordAsync(m.ToRequest()));
+        Command<AddMedicalRecord>(async (s, m) => await s.AddMedicalRecordAsync(m));
+        Command<UpdateMedicalRecord>(async (s, m) => await s.UpdateMedicalRecordAsync(m));
         Command<DeleteMedicalRecord>(async (s, m) => await s.DeleteMedicalRecordAsync(m.Id));
         Command<RestoreMedicalRecord>(async (s, m) => await s.RestoreMedicalRecordAsync(m.Id));
         Command<PurgeMedicalRecord>(async (s, m) => await s.PurgeMedicalRecordAsync(m.Id));

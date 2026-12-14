@@ -129,8 +129,8 @@ public class VolunteerQueries(ShelterDbContext db) : IVolunteerQueries
 
     public Task<List<string>> GetManagerEmailsAsync()
         => db.Volunteers
-            .Where(v => v.Role == Roles.Manager && v.Status == VolunteerStatus.Active && v.CanLogin && v.Email != null)
-            .Select(v => v.Email!)
+            .Where(ActiveManagerSpecification.Expression)
+            .Select(v => v.Email)
             .ToListAsync();
 }
 

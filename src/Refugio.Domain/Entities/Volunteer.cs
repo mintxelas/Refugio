@@ -6,6 +6,8 @@ namespace Refugio.Domain.Entities;
 /// <summary>
 /// Aggregate root for a shelter volunteer, including the optional login credentials.
 /// Credential rules live here: no login → no password hash and no preferred language.
+/// Hashing itself is delegated to an <see cref="IPasswordHasher"/> passed into each
+/// method that touches a password — the aggregate owns the rules, not the algorithm.
 /// </summary>
 public class Volunteer : SoftDeletableEntity, IAggregateRoot
 {
@@ -25,45 +27,54 @@ public class Volunteer : SoftDeletableEntity, IAggregateRoot
     private Volunteer() { }
 
     public static Volunteer Register(
+        IPasswordHasher passwordHasher,
         string name, string email, string? phone, string role, string? notes,
         bool canLogin = false, string? password = null, string? preferredLanguage = null,
         VolunteerStatus status = VolunteerStatus.Active, DateTime? joinDate = null)
     {
         ValidateRole(role);
-        var volunteer = new Volunteer
-        {
-            Name = name,
-            Email = NormalizeEmail(email),
-            Phone = phone,
-            Role = role,
-            Notes = notes,
-            Status = status,
-            JoinDate = joinDate ?? DateTime.UtcNow
-        };
-        volunteer.SetCredentials(canLogin, password, preferredLanguage);
+        var volunteer = new Volunteer();
+        volunteer.ApplyCredentials(canLogin, password, preferredLanguage, passwordHasher);
+        volunteer.Name = name;
+        volunteer.Email = NormalizeEmail(email);
+        volunteer.Phone = phone;
+        volunteer.Role = role;
+        volunteer.Notes = notes;
+        volunteer.Status = status;
+        volunteer.JoinDate = joinDate ?? DateTime.UtcNow;
         return volunteer;
     }
 
     public void Update(
+        IPasswordHasher passwordHasher,
         string name, string email, string? phone, string role, string? notes,
         VolunteerStatus status, bool canLogin, string? newPassword = null, string? preferredLanguage = null)
     {
         ValidateRole(role);
-        if (canLogin && !string.IsNullOrWhiteSpace(newPassword)) ValidatePassword(newPassword);
-        if (canLogin && string.IsNullOrWhiteSpace(newPassword) && PasswordHash is null)
-            throw new ArgumentException("A password is required to enable login.");
+        ApplyCredentials(canLogin, newPassword, preferredLanguage, passwordHasher);
         Name = name;
         Email = NormalizeEmail(email);
         Phone = phone;
         Role = role;
         Notes = notes;
         Status = status;
+    }
+
+    /// <summary>
+    /// The one credentials rule, for Register and Update: no login means no hash and no language;
+    /// login needs a password (a new valid one, or the one already stored). Validates before it
+    /// changes anything.
+    /// </summary>
+    private void ApplyCredentials(bool canLogin, string? newPassword, string? preferredLanguage, IPasswordHasher passwordHasher)
+    {
+        var hasNewPassword = !string.IsNullOrWhiteSpace(newPassword);
+        if (canLogin && hasNewPassword) ValidatePassword(newPassword!);
+        if (canLogin && !hasNewPassword && PasswordHash is null)
+            throw new InvalidInputException("A password is required to enable login.");
         CanLogin = canLogin;
         PreferredLanguage = canLogin ? preferredLanguage : null;
-        if (canLogin && !string.IsNullOrWhiteSpace(newPassword))
-            PasswordHash = PasswordHelper.Hash(newPassword);
-        else if (!canLogin)
-            PasswordHash = null;
+        if (!canLogin) PasswordHash = null;
+        else if (hasNewPassword) PasswordHash = passwordHasher.Hash(newPassword!);
     }
 
     /// <summary>A manager who can act: Manager role, Active status and allowed to log in.</summary>
@@ -87,23 +98,15 @@ public class Volunteer : SoftDeletableEntity, IAggregateRoot
         Role = role;
     }
 
-
-    public void EnableLogin(string password)
-    {
-        ValidatePassword(password);
-        CanLogin = true;
-        PasswordHash = PasswordHelper.Hash(password);
-    }
-
-    public bool VerifyPassword(string password)
-        => PasswordHash is not null && PasswordHelper.Verify(password, PasswordHash);
+    public bool VerifyPassword(string password, IPasswordHasher passwordHasher)
+        => PasswordHash is not null && passwordHasher.Verify(password, PasswordHash);
 
     /// <summary>Changes the password only when the current one verifies.</summary>
-    public bool ChangePassword(string currentPassword, string newPassword)
+    public bool ChangePassword(string currentPassword, string newPassword, IPasswordHasher passwordHasher)
     {
-        if (!VerifyPassword(currentPassword)) return false;
+        if (!VerifyPassword(currentPassword, passwordHasher)) return false;
         ValidatePassword(newPassword);
-        PasswordHash = PasswordHelper.Hash(newPassword);
+        PasswordHash = passwordHasher.Hash(newPassword);
         return true;
     }
 
@@ -113,23 +116,13 @@ public class Volunteer : SoftDeletableEntity, IAggregateRoot
     private static void ValidatePassword(string password)
     {
         if (password.Length < MinPasswordLength)
-            throw new ArgumentException($"Password must be at least {MinPasswordLength} characters.");
+            throw new InvalidInputException($"Password must be at least {MinPasswordLength} characters.");
     }
 
     private static void ValidateRole(string role)
     {
         if (role != Roles.Manager && role != Roles.Volunteer)
-            throw new ArgumentException($"Role must be '{Roles.Manager}' or '{Roles.Volunteer}'.");
-    }
-
-    private void SetCredentials(bool canLogin, string? password, string? preferredLanguage)
-    {
-        if (canLogin && !string.IsNullOrWhiteSpace(password)) ValidatePassword(password);
-        CanLogin = canLogin;
-        PreferredLanguage = canLogin ? preferredLanguage : null;
-        PasswordHash = canLogin && !string.IsNullOrWhiteSpace(password)
-            ? PasswordHelper.Hash(password)
-            : null;
+            throw new InvalidInputException($"Role must be '{Roles.Manager}' or '{Roles.Volunteer}'.");
     }
 }
 

@@ -3,6 +3,8 @@ using Refugio.Domain.Entities;
 using Refugio.Domain.Events;
 using Refugio.Domain.Helpers;
 
+using Refugio.Infrastructure.Security;
+
 namespace Refugio.Tests.Domain;
 
 public class AdoptionBehaviorTests
@@ -44,11 +46,22 @@ public class AdoptionBehaviorTests
     }
 
     [Fact]
-    public void UpdateDetails_DoesNotRaiseEvent()
+    public void UpdateDetails_RaisesEvent_WhenStatusChanges()
     {
         var adoption = NewAdoption();
         adoption.UpdateDetails("Bob", "b@t.com", null, AdoptionType.Foster, AdoptionStatus.Approved, "edited", null);
         Assert.Equal(AdoptionStatus.Approved, adoption.Status);
+        var statusChanged = Assert.IsType<AdoptionStatusChanged>(Assert.Single(adoption.DequeueDomainEvents()));
+        Assert.Equal("Bob", statusChanged.ApplicantName);
+        Assert.Equal("b@t.com", statusChanged.ApplicantEmail);
+        Assert.Equal(AdoptionStatus.Approved, statusChanged.NewStatus);
+    }
+
+    [Fact]
+    public void UpdateDetails_DoesNotRaiseEvent_WhenStatusUnchanged()
+    {
+        var adoption = NewAdoption();
+        adoption.UpdateDetails("Bob", "b@t.com", null, AdoptionType.Foster, adoption.Status, "edited", null);
         Assert.Empty(adoption.DequeueDomainEvents());
     }
 
@@ -189,19 +202,21 @@ public class AdoptionBehaviorTests
 
 public class VolunteerBehaviorTests
 {
+    private readonly Pbkdf2PasswordHasher hasher = new();
+
     [Fact]
     public void Register_WithLogin_HashesPassword()
     {
-        var volunteer = Volunteer.Register("Eve", "eve@t.com", null, Roles.Manager, null, canLogin: true, password: "secret123");
+        var volunteer = Volunteer.Register(hasher, "Eve", "eve@t.com", null, Roles.Manager, null, canLogin: true, password: "secret123");
         Assert.True(volunteer.CanLogin);
-        Assert.True(volunteer.VerifyPassword("secret123"));
-        Assert.False(volunteer.VerifyPassword("wrong"));
+        Assert.True(volunteer.VerifyPassword("secret123", hasher));
+        Assert.False(volunteer.VerifyPassword("wrong", hasher));
     }
 
     [Fact]
     public void Register_WithoutLogin_HasNoHashOrLanguage()
     {
-        var volunteer = Volunteer.Register("Dave", "dave@t.com", null, Roles.Volunteer, null,
+        var volunteer = Volunteer.Register(hasher, "Dave", "dave@t.com", null, Roles.Volunteer, null,
             canLogin: false, password: "ignored", preferredLanguage: "es-ES");
         Assert.False(volunteer.CanLogin);
         Assert.Null(volunteer.PasswordHash);
@@ -211,9 +226,9 @@ public class VolunteerBehaviorTests
     [Fact]
     public void Update_DisablingLogin_ClearsHashAndLanguage()
     {
-        var volunteer = Volunteer.Register("Eve", "eve@t.com", null, Roles.Manager, null,
+        var volunteer = Volunteer.Register(hasher, "Eve", "eve@t.com", null, Roles.Manager, null,
             canLogin: true, password: "secret123", preferredLanguage: "pt-BR");
-        volunteer.Update("Eve", "eve@t.com", null, Roles.Manager, null, VolunteerStatus.Active, canLogin: false);
+        volunteer.Update(hasher, "Eve", "eve@t.com", null, Roles.Manager, null, VolunteerStatus.Active, canLogin: false);
         Assert.Null(volunteer.PasswordHash);
         Assert.Null(volunteer.PreferredLanguage);
     }
@@ -221,84 +236,72 @@ public class VolunteerBehaviorTests
     [Fact]
     public void ChangePassword_FailsOnWrongCurrent_SucceedsOnRight()
     {
-        var volunteer = Volunteer.Register("Eve", "eve@t.com", null, Roles.Manager, null, canLogin: true, password: "oldpass");
-        Assert.False(volunteer.ChangePassword("wrong", "newpass"));
-        Assert.True(volunteer.VerifyPassword("oldpass"));
-        Assert.True(volunteer.ChangePassword("oldpass", "newpass"));
-        Assert.True(volunteer.VerifyPassword("newpass"));
+        var volunteer = Volunteer.Register(hasher, "Eve", "eve@t.com", null, Roles.Manager, null, canLogin: true, password: "oldpass");
+        Assert.False(volunteer.ChangePassword("wrong", "newpass", hasher));
+        Assert.True(volunteer.VerifyPassword("oldpass", hasher));
+        Assert.True(volunteer.ChangePassword("oldpass", "newpass", hasher));
+        Assert.True(volunteer.VerifyPassword("newpass", hasher));
     }
 
     [Fact]
     public void ChangePassword_WithShortNewPassword_ThrowsAndKeepsOld()
     {
-        var volunteer = Volunteer.Register("Eve", "eve@t.com", null, Roles.Manager, null, canLogin: true, password: "oldpass");
-        Assert.Throws<ArgumentException>(() => volunteer.ChangePassword("oldpass", "12345"));
-        Assert.True(volunteer.VerifyPassword("oldpass"));
+        var volunteer = Volunteer.Register(hasher, "Eve", "eve@t.com", null, Roles.Manager, null, canLogin: true, password: "oldpass");
+        Assert.Throws<InvalidInputException>(() => volunteer.ChangePassword("oldpass", "12345", hasher));
+        Assert.True(volunteer.VerifyPassword("oldpass", hasher));
     }
 
+    // Register and Update share one credentials rule: no login without a password.
     [Fact]
-    public void EnableLogin_WithShortPassword_ThrowsAndStaysDisabled()
-    {
-        var volunteer = Volunteer.Register("Eve", "eve@t.com", null, Roles.Manager, null);
-        Assert.Throws<ArgumentException>(() => volunteer.EnableLogin("12345"));
-        Assert.False(volunteer.CanLogin);
-        Assert.Null(volunteer.PasswordHash);
-    }
+    public void Register_EnablingLogin_WithoutPassword_Throws()
+        => Assert.Throws<InvalidInputException>(() =>
+            Volunteer.Register(hasher, "Eve", "eve@t.com", null, Roles.Manager, null, canLogin: true));
 
     [Fact]
     public void ChangeRole_WithUnknownRole_Throws()
     {
-        var volunteer = Volunteer.Register("Eve", "eve@t.com", null, Roles.Volunteer, null);
-        Assert.Throws<ArgumentException>(() => volunteer.ChangeRole("Boss"));
+        var volunteer = Volunteer.Register(hasher, "Eve", "eve@t.com", null, Roles.Volunteer, null);
+        Assert.Throws<InvalidInputException>(() => volunteer.ChangeRole("Boss"));
         Assert.Equal(Roles.Volunteer, volunteer.Role);
     }
 
     [Fact]
     public void Update_EnablingLogin_WithoutAnyPassword_Throws()
     {
-        var volunteer = Volunteer.Register("Eve", "eve@t.com", null, Roles.Volunteer, null);
-        Assert.Throws<ArgumentException>(() =>
-            volunteer.Update("Eve", "eve@t.com", null, Roles.Volunteer, null, VolunteerStatus.Active, canLogin: true));
+        var volunteer = Volunteer.Register(hasher, "Eve", "eve@t.com", null, Roles.Volunteer, null);
+        Assert.Throws<InvalidInputException>(() =>
+            volunteer.Update(hasher, "Eve", "eve@t.com", null, Roles.Volunteer, null, VolunteerStatus.Active, canLogin: true));
         Assert.False(volunteer.CanLogin);
     }
 
     [Fact]
     public void Update_KeepingLogin_WithoutNewPassword_KeepsTheHash()
     {
-        var volunteer = Volunteer.Register("Eve", "eve@t.com", null, Roles.Volunteer, null, canLogin: true, password: "secret123");
-        volunteer.Update("Eve", "eve@t.com", null, Roles.Volunteer, null, VolunteerStatus.Active, canLogin: true);
-        Assert.True(volunteer.VerifyPassword("secret123"));
+        var volunteer = Volunteer.Register(hasher, "Eve", "eve@t.com", null, Roles.Volunteer, null, canLogin: true, password: "secret123");
+        volunteer.Update(hasher, "Eve", "eve@t.com", null, Roles.Volunteer, null, VolunteerStatus.Active, canLogin: true);
+        Assert.True(volunteer.VerifyPassword("secret123", hasher));
     }
 
     [Fact]
     public void Register_WithShortPassword_Throws()
-        => Assert.Throws<ArgumentException>(() =>
-            Volunteer.Register("Eve", "eve@t.com", null, Roles.Manager, null, canLogin: true, password: "x"));
+        => Assert.Throws<InvalidInputException>(() =>
+            Volunteer.Register(hasher, "Eve", "eve@t.com", null, Roles.Manager, null, canLogin: true, password: "x"));
 
     [Fact]
     public void Update_WithShortNewPassword_Throws()
     {
-        var volunteer = Volunteer.Register("Eve", "eve@t.com", null, Roles.Manager, null, canLogin: true, password: "secret123");
-        Assert.Throws<ArgumentException>(() =>
-            volunteer.Update("Eve", "eve@t.com", null, Roles.Manager, null, VolunteerStatus.Active, canLogin: true, newPassword: "12345"));
+        var volunteer = Volunteer.Register(hasher, "Eve", "eve@t.com", null, Roles.Manager, null, canLogin: true, password: "secret123");
+        Assert.Throws<InvalidInputException>(() =>
+            volunteer.Update(hasher, "Eve", "eve@t.com", null, Roles.Manager, null, VolunteerStatus.Active, canLogin: true, newPassword: "12345"));
     }
 
     [Fact]
     public void Register_And_Update_StoreEmailLowerCase()
     {
-        var volunteer = Volunteer.Register("Eve", " Eve@T.com ", null, Roles.Manager, null);
+        var volunteer = Volunteer.Register(hasher, "Eve", " Eve@T.com ", null, Roles.Manager, null);
         Assert.Equal("eve@t.com", volunteer.Email);
-        volunteer.Update("Eve", "EVE@Other.org", null, Roles.Manager, null, VolunteerStatus.Active, canLogin: false);
+        volunteer.Update(hasher, "Eve", "EVE@Other.org", null, Roles.Manager, null, VolunteerStatus.Active, canLogin: false);
         Assert.Equal("eve@other.org", volunteer.Email);
-    }
-
-    [Fact]
-    public void EnableLogin_SetsCanLoginAndHash()
-    {
-        var volunteer = Volunteer.Register("Elena", "elena@t.com", null, Roles.Manager, null);
-        volunteer.EnableLogin("shelter123");
-        Assert.True(volunteer.CanLogin);
-        Assert.True(volunteer.VerifyPassword("shelter123"));
     }
 }
 
@@ -344,42 +347,42 @@ public class MiscBehaviorTests
     [Fact]
     public void Dog_CheckIn_WithoutArrivalDate_Throws()
     {
-        Assert.Throws<ArgumentException>(() => Dog.CheckIn("Rex", "Lab", 12, "M", 10m));
-        Assert.Throws<ArgumentException>(() => Dog.CheckIn("Rex", "Lab", 12, "M", 10m, arrivalDate: default(DateTime)));
+        Assert.Throws<InvalidInputException>(() => Dog.CheckIn("Rex", "Lab", 12, "M", 10m));
+        Assert.Throws<InvalidInputException>(() => Dog.CheckIn("Rex", "Lab", 12, "M", 10m, arrivalDate: default(DateTime)));
     }
 
     [Fact]
     public void Dog_UpdateDetails_WithoutArrivalDate_Throws()
     {
         var dog = Dog.CheckIn("Rex", "Lab", 12, "M", 10m, arrivalDate: new DateTime(2025, 4, 15));
-        Assert.Throws<ArgumentException>(() =>
+        Assert.Throws<InvalidInputException>(() =>
             dog.UpdateDetails("Rex", "Lab", 12, "M", DogStatus.Available, 10m, null, null, default(DateTime?)));
-        Assert.Throws<ArgumentException>(() =>
+        Assert.Throws<InvalidInputException>(() =>
             dog.UpdateDetails("Rex", "Lab", 12, "M", DogStatus.Available, 10m, null, null, default(DateTime)));
         Assert.Equal(new DateTime(2025, 4, 15), dog.ArrivalDate);
     }
 
     [Fact]
     public void Donation_Record_RejectsNegativeAmount() =>
-        Assert.Throws<ArgumentException>(() => Donation.Record("Alice", -10m, DonationCategory.OneTime));
+        Assert.Throws<InvalidInputException>(() => Donation.Record("Alice", -10m, DonationCategory.OneTime));
 
     [Fact]
     public void Donation_Update_RejectsNegativeAmount()
     {
         var donation = Donation.Record("Alice", 10m, DonationCategory.OneTime);
-        Assert.Throws<ArgumentException>(() => donation.Update("Alice", -10m, DonationCategory.OneTime, null, null, null));
+        Assert.Throws<InvalidInputException>(() => donation.Update("Alice", -10m, DonationCategory.OneTime, null, null, null));
     }
 
     [Fact]
     public void Expense_Record_RejectsNegativeAmount() =>
-        Assert.Throws<ArgumentException>(() =>
+        Assert.Throws<InvalidInputException>(() =>
             Expense.Record("Food", -10m, ExpenseCategory.Food, [new TaxLineInput(21m, -10m, -2.1m)]));
 
     [Fact]
     public void Goal_Create_RejectsNegativeTargetOrCurrentAmount()
     {
-        Assert.Throws<ArgumentException>(() => Goal.Create("Roof", null, -100m, 0m));
-        Assert.Throws<ArgumentException>(() => Goal.Create("Roof", null, 100m, -1m));
+        Assert.Throws<InvalidInputException>(() => Goal.Create("Roof", null, -100m, 0m));
+        Assert.Throws<InvalidInputException>(() => Goal.Create("Roof", null, 100m, -1m));
     }
 }
 
@@ -391,17 +394,17 @@ public class DateOrderBehaviorTests
     [Fact]
     public void ShelterEvent_EndBeforeStart_Throws()
     {
-        Assert.Throws<ArgumentException>(() => ShelterEvent.Schedule("E", Start, Start.AddHours(-1)));
+        Assert.Throws<InvalidInputException>(() => ShelterEvent.Schedule("E", Start, Start.AddHours(-1)));
         var ev = ShelterEvent.Schedule("E", Start, Start.AddHours(1));
-        Assert.Throws<ArgumentException>(() => ev.Update("E", Start, Start.AddDays(-2), null, null, "General", null));
+        Assert.Throws<InvalidInputException>(() => ev.Update("E", Start, Start.AddDays(-2), null, null, "General", null));
     }
 
     [Fact]
     public void Medication_EndBeforeStart_Throws()
     {
-        Assert.Throws<ArgumentException>(() => Medication.Create(1, "M", "1", "daily", Start, Start.AddDays(-1)));
+        Assert.Throws<InvalidInputException>(() => Medication.Create(1, "M", "1", "daily", Start, Start.AddDays(-1)));
         var med = Medication.Create(1, "M", "1", "daily", Start, null);
-        Assert.Throws<ArgumentException>(() => med.Update("M", "1", "daily", Start, Start.AddDays(-1), true));
+        Assert.Throws<InvalidInputException>(() => med.Update("M", "1", "daily", Start, Start.AddDays(-1), true));
     }
 
     [Fact]
@@ -411,9 +414,9 @@ public class DateOrderBehaviorTests
     [Fact]
     public void Goal_DeadlineBeforeCreation_Throws()
     {
-        Assert.Throws<ArgumentException>(() => Goal.Create("G", null, 100m, 0m, deadline: Start.AddDays(-1), createdAt: Start));
+        Assert.Throws<InvalidInputException>(() => Goal.Create("G", null, 100m, 0m, deadline: Start.AddDays(-1), createdAt: Start));
         var goal = Goal.Create("G", null, 100m, 0m, deadline: Start.AddDays(30), createdAt: Start);
-        Assert.Throws<ArgumentException>(() => goal.Update("G", null, 100m, 0m, Start.AddDays(-1)));
+        Assert.Throws<InvalidInputException>(() => goal.Update("G", null, 100m, 0m, Start.AddDays(-1)));
     }
 
     [Fact]

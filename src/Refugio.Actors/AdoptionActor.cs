@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Refugio.Actors.Messages;
+using Refugio.Application.Commands;
 using Refugio.Application.Services;
 
 namespace Refugio.Actors;
@@ -17,9 +18,9 @@ public sealed class AdoptionActor : ShelterActorBase<IAdoptionService>
         Query<GetAdoption>(async (s, m) => await s.GetAdoptionAsync(m.Id));
         Query<GetDeletedAdoptions>(async (s, _) => await s.GetDeletedAsync());
         Query<GetDeletedAdoption>(async (s, m) => await s.GetDeletedByIdAsync(m.Id));
-        Command<SubmitAdoption>(async (s, m) => await s.SubmitAsync(m.ToRequest()));
-        Command<UpdateAdoption>(async (s, m) => await s.UpdateAsync(m.ToRequest()));
-        Command<ChangeAdoptionStatus>(async (s, m) => await s.ChangeStatusAsync(m.ToRequest()));
+        Command<SubmitAdoption>(async (s, m) => await s.SubmitAsync(m));
+        Command<UpdateAdoption>(async (s, m) => await s.UpdateAsync(m));
+        Command<ChangeAdoptionStatus>(async (s, m) => await s.ChangeStatusAsync(m));
         Command<AdvanceAdoption>(async (s, m) => await s.AdvanceAsync(m.Id));
         Command<DeleteAdoption>(async (s, m) => await s.DeleteAsync(m.Id));
         Command<RestoreAdoption>(async (s, m) => await s.RestoreAsync(m.Id));

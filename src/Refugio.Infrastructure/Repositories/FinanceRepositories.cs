@@ -17,9 +17,6 @@ public class DonationRepository(ShelterDbContext db) : EfSoftDeleteRepository<Do
 
 public class ExpenseRepository(ShelterDbContext db) : EfSoftDeleteRepository<Expense>(db), IExpenseRepository
 {
-    public override Task<Expense?> GetAsync(int id)
-        => Db.Expenses.FirstOrDefaultAsync(e => e.Id == id && e.DeletedAt == null);
-
     public Task<List<Expense>> GetAllAsync()
         => Db.Expenses.OrderByDescending(e => e.Date).ToListAsync();
 
@@ -40,11 +37,7 @@ public class ExpenseRepository(ShelterDbContext db) : EfSoftDeleteRepository<Exp
 
     public void AddPhoto(ExpensePhoto photo) => Db.ExpensePhotos.Add(photo);
 
-    public void RemovePhotoPermanently(ExpensePhoto photo)
-    {
-        Db.SkipSoftDeleteInterceptor = true;
-        Db.ExpensePhotos.Remove(photo);
-    }
+    public void RemovePhotoPermanently(ExpensePhoto photo) => Db.HardDelete(photo);
 }
 
 public class GoalRepository(ShelterDbContext db) : EfSoftDeleteRepository<Goal>(db), IGoalRepository

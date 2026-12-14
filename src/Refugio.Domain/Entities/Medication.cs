@@ -2,8 +2,11 @@ using Refugio.Domain.Common;
 
 namespace Refugio.Domain.Entities;
 
-/// <summary>Dependent of a Dog: an ongoing or past medication course.</summary>
-public class Medication : SoftDeletableEntity, IHasDogId
+/// <summary>
+/// Aggregate root for an ongoing or past medication course. Same lifecycle and dog rule
+/// as <see cref="MedicalRecord"/>.
+/// </summary>
+public class Medication : SoftDeletableEntity, IAggregateRoot
 {
     public int DogId { get; private set; }
     public Dog Dog { get; private set; } = null!;

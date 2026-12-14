@@ -1,3 +1,4 @@
+using Refugio.Application.Commands;
 using Refugio.Domain.Common;
 using Refugio.Application.Contracts;
 using Refugio.Application.Services;
@@ -108,7 +109,7 @@ public class DogServiceTests : DogAggregateTestBase
     [Fact]
     public async Task CheckInDog_CreatesAndReturns()
     {
-        var dog = await Svc(s => s.CheckInDogAsync(new CreateDogRequest("Bella", "Beagle", 18, "Female", 10.5m, null, null, null, DateTime.UtcNow)));
+        var dog = await Svc(s => s.CheckInDogAsync(new CheckInDog("Bella", "Beagle", 18, "Female", 10.5m, null, null, null, DateTime.UtcNow)));
         Assert.Equal("Bella", dog.Name);
         Assert.Equal("Beagle", dog.Breed);
         Assert.True(dog.Id > 0);
@@ -119,7 +120,7 @@ public class DogServiceTests : DogAggregateTestBase
     public async Task CheckInDog_PersistsAllFields()
     {
         var dog = await Svc(s => s.CheckInDogAsync(
-            new CreateDogRequest("Rocky", "Bulldog", 24, "Male", 20m, "http://photo.jpg", "friendly,calm", "needs exercise", DateTime.UtcNow)));
+            new CheckInDog("Rocky", "Bulldog", 24, "Male", 20m, "http://photo.jpg", "friendly,calm", "needs exercise", DateTime.UtcNow)));
         Assert.Equal("Rocky", dog.Name);
         Assert.Equal("Bulldog", dog.Breed);
         Assert.Equal(24, dog.AgeMonths);
@@ -135,7 +136,7 @@ public class DogServiceTests : DogAggregateTestBase
     {
         var arrival = new DateTime(2025, 3, 15, 0, 0, 0, DateTimeKind.Utc);
         var dog = await Svc(s => s.CheckInDogAsync(
-            new CreateDogRequest("Dater", "Lab", 6, "Male", 8m, null, null, null, arrival)));
+            new CheckInDog("Dater", "Lab", 6, "Male", 8m, null, null, null, arrival)));
         Assert.Equal(arrival, dog.ArrivalDate);
     }
 
@@ -145,7 +146,7 @@ public class DogServiceTests : DogAggregateTestBase
         var seeded = await SeedDog("DateEdit");
         var newArrival = new DateTime(2024, 6, 1, 0, 0, 0, DateTimeKind.Utc);
         var dog = await Svc(s => s.UpdateDogAsync(
-            new UpdateDogRequest(seeded.Id, seeded.Name, seeded.Breed, seeded.AgeMonths,
+            new UpdateDog(seeded.Id, seeded.Name, seeded.Breed, seeded.AgeMonths,
                 seeded.Gender, seeded.Status, seeded.WeightKg, null, null, newArrival)));
         Assert.NotNull(dog);
         Assert.Equal(newArrival, dog.ArrivalDate);
@@ -156,7 +157,7 @@ public class DogServiceTests : DogAggregateTestBase
     {
         var seeded = await SeedDog("Old");
         var dog = await Svc(s => s.UpdateDogAsync(
-            new UpdateDogRequest(seeded.Id, "New", "Husky", 24, "M", DogStatus.Adopted, 30m, null, null, DateTime.UtcNow)));
+            new UpdateDog(seeded.Id, "New", "Husky", 24, "M", DogStatus.Adopted, 30m, null, null, DateTime.UtcNow)));
         Assert.NotNull(dog);
         Assert.Equal("New", dog.Name);
         Assert.Equal(DogStatus.Adopted, dog.Status);
@@ -167,7 +168,7 @@ public class DogServiceTests : DogAggregateTestBase
     public async Task UpdateDog_ReturnsNull_WhenNotFound()
     {
         var dog = await Svc(s => s.UpdateDogAsync(
-            new UpdateDogRequest(99999, "X", "Y", 1, "M", DogStatus.Available, 1m, null, null, DateTime.UtcNow)));
+            new UpdateDog(99999, "X", "Y", 1, "M", DogStatus.Available, 1m, null, null, DateTime.UtcNow)));
         Assert.Null(dog);
     }
 
@@ -323,6 +324,13 @@ public class DogServiceTests : DogAggregateTestBase
     }
 
     [Fact]
+    public async Task SetDefaultDogPhoto_ReturnsFalse_WhenPhotoNotFound()
+    {
+        // Missing photos return false/null like every other service method — never throw.
+        Assert.False(await Svc(s => s.SetDefaultDogPhotoAsync(99999)));
+    }
+
+    [Fact]
     public async Task RemoveDogPhoto_PromotesAnotherPhoto_WhenDefaultDeleted()
     {
         var dog = await SeedDog("Gallery4");
@@ -411,7 +419,7 @@ public class DogServiceTests : DogAggregateTestBase
     {
         var dog = await SeedDog("Pictured", photoUrl: "/photos/main.jpg");
 
-        await Svc(s => s.UpdateDogAsync(new UpdateDogRequest(
+        await Svc(s => s.UpdateDogAsync(new UpdateDog(
             dog.Id, "Renamed", "Lab", 12, "M", DogStatus.Available, 10m, null, null, DateTime.UtcNow)));
 
         Assert.Equal("/photos/main.jpg", (await ReadDirectAsync<Dog>(dog.Id))!.PhotoUrl);

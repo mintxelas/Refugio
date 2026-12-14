@@ -6,6 +6,6 @@ public static class DateOrder
     public static void Ensure(DateTime start, DateTime? end, string what)
     {
         if (end < start)
-            throw new ArgumentException($"{what}: the end ({end:yyyy-MM-dd HH:mm}) is before the start ({start:yyyy-MM-dd HH:mm}).");
+            throw new InvalidInputException($"{what}: the end ({end:yyyy-MM-dd HH:mm}) is before the start ({start:yyyy-MM-dd HH:mm}).");
     }
 }

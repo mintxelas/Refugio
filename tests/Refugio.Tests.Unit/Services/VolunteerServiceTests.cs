@@ -1,3 +1,4 @@
+using Refugio.Application.Commands;
 using Microsoft.Extensions.DependencyInjection;
 using Refugio.Application.Contracts;
 using Refugio.Application.Services;
@@ -6,6 +7,8 @@ using Refugio.Domain.Entities;
 using Refugio.Domain.Helpers;
 using Refugio.Domain.Repositories;
 using Refugio.Tests.Helpers;
+
+using Refugio.Infrastructure.Security;
 
 namespace Refugio.Tests.Services;
 
@@ -18,7 +21,7 @@ public class VolunteerServiceTests : ServiceTestBase
         string role = Roles.Volunteer)
         => SeedAsync(db =>
         {
-            var volunteer = Volunteer.Register(name, $"{name.ToLower()}@test.com", null, role, null,
+            var volunteer = Volunteer.Register(new Pbkdf2PasswordHasher(), name, $"{name.ToLower()}@test.com", null, role, null,
                 canLogin, password, preferredLanguage, status);
             volunteer.DeletedAt = deletedAt;
             db.Volunteers.Add(volunteer);
@@ -62,7 +65,7 @@ public class VolunteerServiceTests : ServiceTestBase
     public async Task Register_NoLogin_DoesNotHashPassword()
     {
         var result = await Svc(s => s.RegisterAsync(
-            new CreateVolunteerRequest("Dave", "dave@test.com", "555-0001", Roles.Volunteer, null, CanLogin: false)));
+            new RegisterVolunteer("Dave", "dave@test.com", "555-0001", Roles.Volunteer, null, CanLogin: false)));
         Assert.Equal("Dave", result.Name);
         Assert.False(result.CanLogin);
         Assert.True(result.Id > 0);
@@ -74,20 +77,19 @@ public class VolunteerServiceTests : ServiceTestBase
     public async Task Register_WithLogin_HashesPassword()
     {
         var result = await Svc(s => s.RegisterAsync(
-            new CreateVolunteerRequest("Eve", "eve@test.com", null, Roles.Manager, null, CanLogin: true, Password: "secret123")));
+            new RegisterVolunteer("Eve", "eve@test.com", null, Roles.Manager, null, CanLogin: true, Password: "secret123")));
         Assert.True(result.CanLogin);
         var stored = await ReadDirectAsync<Volunteer>(result.Id);
         Assert.NotNull(stored!.PasswordHash);
-        Assert.True(PasswordHelper.Verify("secret123", stored.PasswordHash!));
+        Assert.True(new Pbkdf2PasswordHasher().Verify("secret123", stored.PasswordHash!));
     }
 
     [Fact]
-    public async Task Register_WithLogin_EmptyPassword_NoHash()
+    public async Task Register_WithLogin_EmptyPassword_Throws()
     {
-        var result = await Svc(s => s.RegisterAsync(
-            new CreateVolunteerRequest("Frank", "frank@test.com", null, Roles.Volunteer, null, CanLogin: true, Password: "")));
-        var stored = await ReadDirectAsync<Volunteer>(result.Id);
-        Assert.Null(stored!.PasswordHash);
+        // The credentials rule: login needs a password. Empty password + CanLogin is rejected.
+        await Assert.ThrowsAsync<InvalidInputException>(() => Svc(s => s.RegisterAsync(
+            new RegisterVolunteer("Frank", "frank@test.com", null, Roles.Volunteer, null, CanLogin: true, Password: ""))));
     }
 
     [Fact]
@@ -102,7 +104,7 @@ public class VolunteerServiceTests : ServiceTestBase
     {
         var seeded = await SeedVolunteer("Old");
         var result = await Svc(s => s.UpdateAsync(
-            new UpdateVolunteerRequest(seeded.Id, "New", "new@test.com", "555-9999", Roles.Volunteer, "note", true, VolunteerStatus.Active, "newpass")));
+            new UpdateVolunteer(seeded.Id, "New", "new@test.com", "555-9999", Roles.Volunteer, "note", true, VolunteerStatus.Active, "newpass")));
         Assert.NotNull(result);
         Assert.Equal("New", result.Name);
         Assert.Equal("new@test.com", result.Email);
@@ -115,7 +117,7 @@ public class VolunteerServiceTests : ServiceTestBase
     public async Task Update_ReturnsNull_WhenNotFound()
     {
         Assert.Null(await Svc(s => s.UpdateAsync(
-            new UpdateVolunteerRequest(99999, "X", "x@x.com", null, "Y", null, false, VolunteerStatus.Active))));
+            new UpdateVolunteer(99999, "X", "x@x.com", null, "Y", null, false, VolunteerStatus.Active))));
     }
 
     [Fact]
@@ -123,7 +125,7 @@ public class VolunteerServiceTests : ServiceTestBase
     {
         var seeded = await SeedVolunteer("WithLogin", canLogin: true, password: "oldpw1");
         var result = await Svc(s => s.UpdateAsync(
-            new UpdateVolunteerRequest(seeded.Id, "WithLogin", seeded.Email, null, Roles.Volunteer, null, false, VolunteerStatus.Active)));
+            new UpdateVolunteer(seeded.Id, "WithLogin", seeded.Email, null, Roles.Volunteer, null, false, VolunteerStatus.Active)));
         Assert.NotNull(result);
         Assert.False(result.CanLogin);
         var stored = await ReadDirectAsync<Volunteer>(seeded.Id);
@@ -136,7 +138,7 @@ public class VolunteerServiceTests : ServiceTestBase
         var seeded = await SeedVolunteer("Keeper", canLogin: true, password: "keep123");
         var oldHash = seeded.PasswordHash;
         await Svc(s => s.UpdateAsync(
-            new UpdateVolunteerRequest(seeded.Id, "Keeper", seeded.Email, null, Roles.Volunteer, null, true, VolunteerStatus.Active, NewPassword: null)));
+            new UpdateVolunteer(seeded.Id, "Keeper", seeded.Email, null, Roles.Volunteer, null, true, VolunteerStatus.Active, NewPassword: null)));
         var stored = await ReadDirectAsync<Volunteer>(seeded.Id);
         Assert.Equal(oldHash, stored!.PasswordHash);
     }
@@ -146,7 +148,7 @@ public class VolunteerServiceTests : ServiceTestBase
     {
         var seeded = await SeedVolunteer("Lang", canLogin: true, password: "pw1234");
         var result = await Svc(s => s.UpdateAsync(
-            new UpdateVolunteerRequest(seeded.Id, "Lang", seeded.Email, null, Roles.Volunteer, null, true, VolunteerStatus.Active, NewPassword: null, PreferredLanguage: "es-ES")));
+            new UpdateVolunteer(seeded.Id, "Lang", seeded.Email, null, Roles.Volunteer, null, true, VolunteerStatus.Active, NewPassword: null, PreferredLanguage: "es-ES")));
         Assert.NotNull(result);
         Assert.Equal("es-ES", result.PreferredLanguage);
     }
@@ -156,7 +158,7 @@ public class VolunteerServiceTests : ServiceTestBase
     {
         var seeded = await SeedVolunteer("HadLang", canLogin: true, password: "pw1234", preferredLanguage: "pt-BR");
         var result = await Svc(s => s.UpdateAsync(
-            new UpdateVolunteerRequest(seeded.Id, "HadLang", seeded.Email, null, Roles.Volunteer, null, false, VolunteerStatus.Active, PreferredLanguage: "pt-BR")));
+            new UpdateVolunteer(seeded.Id, "HadLang", seeded.Email, null, Roles.Volunteer, null, false, VolunteerStatus.Active, PreferredLanguage: "pt-BR")));
         Assert.NotNull(result);
         Assert.False(result.CanLogin);
         Assert.Null(result.PreferredLanguage);
@@ -272,7 +274,7 @@ public class VolunteerServiceTests : ServiceTestBase
 
     private Task<VolunteerDto?> Edit(Volunteer v, string? email = null, string? role = null,
         VolunteerStatus? status = null, bool? canLogin = null)
-        => Svc(s => s.UpdateAsync(new UpdateVolunteerRequest(
+        => Svc(s => s.UpdateAsync(new UpdateVolunteer(
             v.Id, v.Name, email ?? v.Email, v.Phone, role ?? v.Role, v.Notes,
             canLogin ?? v.CanLogin, status ?? v.Status)));
 
@@ -281,7 +283,7 @@ public class VolunteerServiceTests : ServiceTestBase
     {
         await SeedVolunteer("Dup");
         await Assert.ThrowsAsync<DomainRuleViolation>(() => Svc(s => s.RegisterAsync(
-            new CreateVolunteerRequest("Twin", "DUP@Test.com", null, Roles.Volunteer, null))));
+            new RegisterVolunteer("Twin", "DUP@Test.com", null, Roles.Volunteer, null))));
     }
 
     [Fact]
@@ -289,7 +291,7 @@ public class VolunteerServiceTests : ServiceTestBase
     {
         await SeedVolunteer("Gone", deletedAt: DateTime.UtcNow);
         await Assert.ThrowsAsync<DomainRuleViolation>(() => Svc(s => s.RegisterAsync(
-            new CreateVolunteerRequest("Twin", "gone@test.com", null, Roles.Volunteer, null))));
+            new RegisterVolunteer("Twin", "gone@test.com", null, Roles.Volunteer, null))));
     }
 
     [Fact]

@@ -1,3 +1,4 @@
+using Refugio.Application.Commands;
 using Refugio.Application.Contracts;
 using Refugio.Application.Mapping;
 using Refugio.Domain.Common;
@@ -11,9 +12,9 @@ public interface IAdoptionService
     Task<List<AdoptionDto>> GetAdoptionsAsync(AdoptionStatus? status = null);
     Task<Page<AdoptionDto>> GetAdoptionsPagedAsync(AdoptionStatus? status, int page, int pageSize = 25);
     Task<AdoptionDto?> GetAdoptionAsync(int id);
-    Task<AdoptionDto> SubmitAsync(CreateAdoptionRequest request);
-    Task<AdoptionDto?> UpdateAsync(UpdateAdoptionRequest request);
-    Task<AdoptionDto?> ChangeStatusAsync(UpdateAdoptionStatusRequest request);
+    Task<AdoptionDto> SubmitAsync(SubmitAdoption command);
+    Task<AdoptionDto?> UpdateAsync(UpdateAdoption command);
+    Task<AdoptionDto?> ChangeStatusAsync(ChangeAdoptionStatus command);
     Task<AdoptionDto?> AdvanceAsync(int id);
     Task<bool> DeleteAsync(int id);
     Task<bool> RestoreAsync(int id);
@@ -40,33 +41,33 @@ public class AdoptionService(IAdoptionRepository adoptions, IDogRepository dogs,
     public async Task<AdoptionDto?> GetAdoptionAsync(int id)
         => (await adoptions.GetWithDogAsync(id))?.ToDto();
 
-    public async Task<AdoptionDto> SubmitAsync(CreateAdoptionRequest request)
+    public async Task<AdoptionDto> SubmitAsync(SubmitAdoption command)
     {
-        if (!await dogs.IsLiveAsync(request.DogId))
-            throw new ArgumentException($"Dog {request.DogId} does not exist or was deleted.");
+        if (!await dogs.IsLiveAsync(command.DogId))
+            throw new InvalidInputException($"Dog {command.DogId} does not exist or was deleted.");
         var adoption = Adoption.Submit(
-            request.DogId, request.ApplicantName, request.ApplicantEmail, request.ApplicantPhone,
-            request.Type, request.Notes, ToFees(request));
+            command.DogId, command.ApplicantName, command.ApplicantEmail, command.ApplicantPhone,
+            command.Type, command.Notes, command.Fees);
         adoptions.Add(adoption);
         await UnitOfWork.SaveChangesAsync();
         return adoption.ToDto();
     }
 
-    public async Task<AdoptionDto?> UpdateAsync(UpdateAdoptionRequest request)
+    public async Task<AdoptionDto?> UpdateAsync(UpdateAdoption command)
     {
-        var adoption = await adoptions.GetAsync(request.Id);
+        var adoption = await adoptions.GetAsync(command.Id);
         if (adoption is null) return null;
         await ApplyAsync(adoption, a => a.UpdateDetails(
-            request.ApplicantName, request.ApplicantEmail, request.ApplicantPhone,
-            request.Type, request.Status, request.Notes, ToFees(request)));
+            command.ApplicantName, command.ApplicantEmail, command.ApplicantPhone,
+            command.Type, command.Status, command.Notes, command.Fees));
         return adoption.ToDto();
     }
 
-    public async Task<AdoptionDto?> ChangeStatusAsync(UpdateAdoptionStatusRequest request)
+    public async Task<AdoptionDto?> ChangeStatusAsync(ChangeAdoptionStatus command)
     {
-        var adoption = await adoptions.GetAsync(request.Id);
+        var adoption = await adoptions.GetAsync(command.Id);
         if (adoption is null) return null;
-        await ApplyAsync(adoption, a => a.ChangeStatus(request.NewStatus, request.Notes));
+        await ApplyAsync(adoption, a => a.ChangeStatus(command.NewStatus, command.Notes));
         return adoption.ToDto();
     }
 
@@ -90,16 +91,6 @@ public class AdoptionService(IAdoptionRepository adoptions, IDogRepository dogs,
             (await dogs.GetAsync(adoption.DogId))?.Place(adoption.Type);
         await UnitOfWork.SaveChangesAsync();
     }
-
-    private static AdoptionFees ToFees(CreateAdoptionRequest request) => new(
-        request.PreAdoptionDate, request.AdoptionDate,
-        request.PreAdoptionFeeCharged, request.AdoptionFeeCharged,
-        request.PreAdoptionFeePaymentMethod, request.AdoptionFeePaymentMethod);
-
-    private static AdoptionFees ToFees(UpdateAdoptionRequest request) => new(
-        request.PreAdoptionDate, request.AdoptionDate,
-        request.PreAdoptionFeeCharged, request.AdoptionFeeCharged,
-        request.PreAdoptionFeePaymentMethod, request.AdoptionFeePaymentMethod);
 
     public Task<bool> DeleteAsync(int id) => SoftDeleteAsync(() => adoptions.GetAsync(id), adoptions.Remove);
     /// <summary>Same parent-dog liveness rule as medical records and medications.</summary>

@@ -21,14 +21,11 @@ public static class DatabaseInitializer
         NormalizeRoles(db);
     }
 
-    private static void NormalizeRoles(ShelterDbContext db)
-    {
-        var changed = false;
-        foreach (var v in db.Volunteers.ToList())
-        {
-            var normalized = v.Role is Roles.Manager or "Shelter Manager" ? Roles.Manager : Roles.Volunteer;
-            if (v.Role != normalized) { v.ChangeRole(normalized); changed = true; }
-        }
-        if (changed) db.SaveChanges();
-    }
+    /// <summary>
+    /// One set-based statement instead of loading every volunteer: the legacy "Shelter Manager"
+    /// maps to Manager, anything else maps to Volunteer. Only non-standard rows are touched.
+    /// </summary>
+    private static void NormalizeRoles(ShelterDbContext db) => db.Database.ExecuteSqlRaw(
+        $"UPDATE Volunteers SET Role = CASE WHEN Role = 'Shelter Manager' THEN '{Roles.Manager}' ELSE '{Roles.Volunteer}' END " +
+        $"WHERE Role NOT IN ('{Roles.Manager}', '{Roles.Volunteer}');");
 }

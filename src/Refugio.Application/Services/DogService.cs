@@ -1,3 +1,4 @@
+using Refugio.Application.Commands;
 using Refugio.Application.Contracts;
 using Refugio.Application.Mapping;
 using Refugio.Domain.Common;
@@ -16,8 +17,8 @@ public interface IDogService
     Task<Page<DogDto>> GetDogsPagedAsync(string? search, DogStatus? status, int page, int pageSize = 20);
     Task<DogDto?> GetDogAsync(int id);
     Task<bool> DogIsLiveAsync(int id);
-    Task<DogDto> CheckInDogAsync(CreateDogRequest request);
-    Task<DogDto?> UpdateDogAsync(UpdateDogRequest request);
+    Task<DogDto> CheckInDogAsync(CheckInDog command);
+    Task<DogDto?> UpdateDogAsync(UpdateDog command);
     Task<bool> DeleteDogAsync(int id);
     Task<bool> RestoreDogAsync(int id);
     /// <summary>Purges a deleted dog and its Dependents and Parts; returns the photo URLs whose files must go, or null.</summary>
@@ -32,7 +33,10 @@ public interface IDogService
 }
 
 /// <summary>Use cases for the Dog aggregate (dogs and photo gallery).</summary>
-public class DogService(IDogRepository dogs, IAdoptionRepository adoptions, IUnitOfWork unitOfWork) : ShelterServiceBase(unitOfWork), IDogService
+public class DogService(
+    IDogRepository dogs, IAdoptionRepository adoptions,
+    IMedicalRecordRepository medicalRecords, IMedicationRepository medications,
+    IUnitOfWork unitOfWork) : ShelterServiceBase(unitOfWork), IDogService
 {
     public async Task<List<DogDto>> GetDogsAsync(string? search = null, DogStatus? status = null)
         => (await dogs.SearchAsync(search, status)).Select(d => d.ToDto()).ToList();
@@ -45,23 +49,23 @@ public class DogService(IDogRepository dogs, IAdoptionRepository adoptions, IUni
 
     public Task<bool> DogIsLiveAsync(int id) => dogs.IsLiveAsync(id);
 
-    public async Task<DogDto> CheckInDogAsync(CreateDogRequest request)
+    public async Task<DogDto> CheckInDogAsync(CheckInDog command)
     {
         var dog = Dog.CheckIn(
-            request.Name, request.Breed, request.AgeMonths, request.Gender, request.WeightKg,
-            request.PhotoUrl, request.Traits, request.Notes, arrivalDate: request.ArrivalDate);
+            command.Name, command.Breed, command.AgeMonths, command.Gender, command.WeightKg,
+            command.PhotoUrl, command.Traits, command.Notes, arrivalDate: command.ArrivalDate);
         dogs.Add(dog);
         await UnitOfWork.SaveChangesAsync();
         return dog.ToDto();
     }
 
-    public async Task<DogDto?> UpdateDogAsync(UpdateDogRequest request)
+    public async Task<DogDto?> UpdateDogAsync(UpdateDog command)
     {
-        var dog = await dogs.GetAsync(request.Id);
+        var dog = await dogs.GetAsync(command.Id);
         if (dog is null) return null;
         dog.UpdateDetails(
-            request.Name, request.Breed, request.AgeMonths, request.Gender, request.Status,
-            request.WeightKg, request.Traits, request.Notes, request.ArrivalDate);
+            command.Name, command.Breed, command.AgeMonths, command.Gender, command.Status,
+            command.WeightKg, command.Traits, command.Notes, command.ArrivalDate);
         await UnitOfWork.SaveChangesAsync();
         return dog.ToDto();
     }
@@ -72,7 +76,9 @@ public class DogService(IDogRepository dogs, IAdoptionRepository adoptions, IUni
 
     private async Task EnsureNoLiveDependentsAsync(int dogId)
     {
-        if (await adoptions.AnyForDogAsync(dogId) || await dogs.HasLiveMedicalDependentsAsync(dogId))
+        if (await adoptions.AnyForDogAsync(dogId)
+            || await medicalRecords.AnyForDogAsync(dogId)
+            || await medications.AnyForDogAsync(dogId))
             throw new DomainRuleViolation($"Dog {dogId} still has adoptions, medical records or medications. Delete them first.");
     }
 
@@ -115,8 +121,9 @@ public class DogService(IDogRepository dogs, IAdoptionRepository adoptions, IUni
     public async Task<bool> SetDefaultDogPhotoAsync(int photoId)
     {
         var dog = await dogs.GetWithPhotoAsync(photoId);
-        if (dog is null) return false;
-        dog.MakeDefault(dog.Photos.Single(p => p.Id == photoId));
+        var photo = dog?.Photos.SingleOrDefault(p => p.Id == photoId);
+        if (dog is null || photo is null) return false;
+        dog.MakeDefault(photo);
         await UnitOfWork.SaveChangesAsync();
         return true;
     }
@@ -125,8 +132,8 @@ public class DogService(IDogRepository dogs, IAdoptionRepository adoptions, IUni
     public async Task<string?> RemoveDogPhotoAsync(int photoId)
     {
         var dog = await dogs.GetWithPhotoAsync(photoId);
-        if (dog is null) return null;
-        var photo = dog.Photos.Single(p => p.Id == photoId);
+        var photo = dog?.Photos.SingleOrDefault(p => p.Id == photoId);
+        if (dog is null || photo is null) return null;
         dog.RemovePhoto(photo);
         dogs.RemovePhotoPermanently(photo);
         await UnitOfWork.SaveChangesAsync();

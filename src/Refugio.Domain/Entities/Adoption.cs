@@ -5,8 +5,8 @@ namespace Refugio.Domain.Entities;
 
 /// <summary>
 /// Aggregate root for an adoption or foster application moving through the pipeline.
-/// Status changes via <see cref="ChangeStatus"/> raise <see cref="AdoptionStatusChanged"/>
-/// (which notifies the applicant by email); <see cref="UpdateDetails"/> edits silently.
+/// Any status change — via <see cref="ChangeStatus"/> or <see cref="UpdateDetails"/> — raises
+/// <see cref="AdoptionStatusChanged"/> (which notifies the applicant by email).
 /// </summary>
 public class Adoption : SoftDeletableEntity, IAggregateRoot
 {
@@ -56,6 +56,7 @@ public class Adoption : SoftDeletableEntity, IAggregateRoot
         string applicantName, string? applicantEmail, string? applicantPhone,
         AdoptionType type, AdoptionStatus status, string? notes, AdoptionFees? fees)
     {
+        var previous = Status;
         MoveTo(status, DateTime.UtcNow);
         ApplicantName = applicantName;
         ApplicantEmail = applicantEmail;
@@ -64,6 +65,8 @@ public class Adoption : SoftDeletableEntity, IAggregateRoot
         Notes = notes;
         ApplyFees(fees);
         UpdatedAt = DateTime.UtcNow;
+        if (status != previous)
+            Raise(new AdoptionStatusChanged(Id, ApplicantName, ApplicantEmail, status));
     }
 
     private void ApplyFees(AdoptionFees? fees)

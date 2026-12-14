@@ -16,7 +16,7 @@ Registry of shelter volunteers, including optional login credentials, applicatio
 | `JoinDate` | DateTime | defaults to UTC now |
 | `Notes` | string? | |
 | `CanLogin` | bool | gates credentials |
-| `PasswordHash` | string? | PBKDF2-SHA256 via `PasswordHelper`; **never serialized** (`VolunteerDto` has no PasswordHash) |
+| `PasswordHash` | string? | PBKDF2-SHA256 via `IPasswordHasher` (passed into the aggregate's methods); **never serialized** (`VolunteerDto` has no PasswordHash) |
 | `PreferredLanguage` | string? | culture name; only meaningful with login |
 | `PhotoUrl` | string? | profile photo |
 
