@@ -56,7 +56,7 @@ Every PWA text SHALL be Spanish (es-ES). Enum labels, money and dates SHALL go t
 - **THEN** it reads as `formatEuro` renders it on the web
 
 ### Requirement: CSP compliance
-The PWA SHALL run under the production CSP without `script-src` relaxation. `style-src 'unsafe-inline'` MAY be added for `/m` responses only, and only after a test proves the PWA fails without it.
+The PWA SHALL run under the production CSP without `script-src` relaxation. For `/m` responses only, `style-src` SHALL add the SHA-256 hash of the empty string, which admits the empty `<style>` element react-native-web fills through CSSOM. `'unsafe-inline'` SHALL NOT be used.
 
 #### Scenario: Web SPA CSP unchanged
 - **WHEN** a browser requests `/` in Production

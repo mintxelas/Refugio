@@ -1,15 +1,15 @@
 ## 1. Skeleton, login and deploy at /m
 
-- [ ] 1.1 Scaffold Expo app (latest SDK, Expo Router, TypeScript) in `src/Refugio-PWA`; `web.output: "single"`, `experiments.baseUrl: "/m"`; Jest with `jest-expo` and RNTL; one passing smoke test
-- [ ] 1.2 `@shared/*` alias and Metro `watchFolders`; test that imports `@shared/format` and `@shared/types` passes in Jest and in `expo export --platform web`
-- [ ] 1.3 `check:all` script running SPA `tsc` + `vitest` and PWA `tsc` + `jest`; ESLint rule forbidding `react-dom`/`react-router-dom` in shared modules
-- [ ] 1.4 `theme.ts` with MD3 tokens; test asserting it matches `ClientApp/tailwind.config.js`
-- [ ] 1.5 Metro dev proxy for `/api` and image paths to `localhost:5110`
-- [ ] 1.6 Auth context and login screen using `@shared/api/auth`; 401 sends to login; RNTL tests for success, failure and 401
-- [ ] 1.7 Manifest, generated icons, custom `index.html`; test that the export links the manifest and registers no service worker
-- [ ] 1.8 Kestrel `/m` static files and fallback; integration tests for deep link and asset
-- [ ] 1.9 Playwright: exported PWA under production CSP, iPhone and Pixel profiles; relax `style-src` for `/m` only if the test proves it is needed; integration tests pin the CSP for `/` and `/m`
-- [ ] 1.10 `build-pi.ps1` exports the PWA into `wwwroot/m`; verify the zip contains it
+- [x] 1.1 Scaffold Expo app (latest SDK, Expo Router, TypeScript) in `src/Refugio-PWA`; `web.output: "single"`, `experiments.baseUrl: "/m"`; Jest with `jest-expo` and RNTL; one passing smoke test
+- [x] 1.2 `@shared/*` alias and Metro `watchFolders`; test that imports `@shared/format` and `@shared/types` passes in Jest and in `expo export --platform web`
+- [x] 1.3 `check:all` script running SPA `tsc` + `vitest` and PWA `tsc` + `jest`; Jest guard test failing when a shared module imports a package
+- [x] 1.4 `theme.ts` with MD3 tokens; test asserting it matches `ClientApp/tailwind.config.js`
+- [x] 1.5 Metro dev proxy for `/api` and image paths to `localhost:5110`
+- [x] 1.6 Auth context and login screen using `@shared/api/auth`; 401 sends to login; RNTL tests for success, failure and 401
+- [x] 1.7 Manifest, generated icons, custom `index.html`; test that the export links the manifest and registers no service worker
+- [x] 1.8 Kestrel `/m` static files and fallback; integration tests for deep link and asset
+- [x] 1.9 Playwright: exported PWA under production CSP, iPhone and Pixel profiles; relax `style-src` for `/m` only if the test proves it is needed; integration tests pin the CSP for `/` and `/m`
+- [x] 1.10 `build-pi.ps1` exports the PWA into `wwwroot/m`; verify the zip contains it
 
 ## 2. Tabs and Más
 

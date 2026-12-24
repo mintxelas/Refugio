@@ -38,6 +38,8 @@
   <!-- Runtime uploads belong to the deployed host. Shipping dev copies would overwrite them on unzip. -->
   <ItemGroup>
     <Content Update="wwwroot\photos\**;wwwroot\branding\**" CopyToPublishDirectory="Never" />
+    <!-- The phone PWA: deploy/build-pi.ps1 exports a fresh copy; never publish a staged dev export. -->
+    <Content Update="wwwroot\m\**" CopyToPublishDirectory="Never" />
   </ItemGroup>
 
   <!-- Build the React SPA on publish and copy dist/ into the publish output. -->

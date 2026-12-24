@@ -31,7 +31,7 @@ Contracts and clients change in one commit. The folder is a standalone npm proje
 ### D3. Shared modules imported from the SPA, not copied
 `tsconfig.json` path alias `@shared/*` → `../Refugio.Web/ClientApp/src/*`. `metro.config.js` adds that folder to `watchFolders`. Only `types.ts`, `labels.ts`, `format.ts`, `dates.ts` and `api/*.ts` are imported; they use only `fetch`, `FormData` and `Response`, which react-native-web supports.
 - Alternative: copies. Zero coupling, but contracts would drift silently.
-- `check:all` (root of the PWA: runs `tsc --noEmit` and `vitest run` in ClientApp, then `tsc --noEmit` and `jest` in the PWA) guards both clients. An ESLint `no-restricted-imports` rule in the PWA lint keeps shared modules free of `react-dom` and `react-router-dom`.
+- `check:all` (root of the PWA: runs `tsc --noEmit` and `vitest run` in ClientApp, then `tsc --noEmit` and `jest` in the PWA) guards both clients. A Jest guard test (`__tests__/shared-imports-test.ts`) fails when a shared module imports anything but another shared module, which keeps `react-dom` and `react-router-dom` out. ESLint was rejected for this: a lint config in the PWA does not reach files outside its folder.
 
 ### D4. Styling with `StyleSheet` and a `theme.ts`
 `src/theme.ts` exports the MD3 tokens (`colors.primary`, `colors.surfaceContainer`, …) with the same values as `ClientApp/tailwind.config.js`. Screens use `StyleSheet.create` only. A Jest test reads `tailwind.config.js` and asserts every token in `theme.ts` matches, so the two palettes cannot drift.
@@ -46,10 +46,10 @@ A middleware before `UseStaticFiles` answers 302 to `/m{path}{query}` when all h
 - Alternative: client-side `matchMedia` in the SPA. Rejected: it loads the whole SPA first and changes web code.
 
 ### D7. Manifest, no service worker
-`public/manifest.webmanifest` (name "Refugio", `display: standalone`, `start_url` and `scope` `/m/`), icons 192/512 and `apple-touch-icon` generated once from `wwwroot/favicon.png` and committed. Linked from a custom `public/index.html`. Chrome and Safari install from the manifest alone.
+`public/manifest.webmanifest` (name "Refugio", `display: standalone`, `start_url` and `scope` `/m/`), icons 192/512 and `apple-touch-icon` drawn by `scripts/generate-icons.ps1` (white paw on `primary`, the web login's mark) and committed. `wwwroot/favicon.png` is only 32 px, too small to scale; it stays the favicon. The `react-native-web` root reset moves from Expo's inline `<style>` to `public/reset.css`. Linked from a custom `public/index.html`. Chrome and Safari install from the manifest alone.
 
 ### D8. CSP: prove first, relax only styles, only on /m
-Step 1 runs the exported PWA under the production CSP in a Playwright test. Only if styles fail (react-native-web's inline `style` attributes, Expo's reset `<style>`) does the CSP middleware send `style-src 'self' 'unsafe-inline' https://fonts.googleapis.com` for `/m` paths. `script-src` never changes. Integration tests pin the CSP for `/` and for `/m`.
+Proven by `e2e/login.e2e.ts` under the production CSP: text rendered unstyled and Chromium reported "Applying inline style violates … style-src". Root cause: react-native-web creates one **empty** `<style>` element and fills it through CSSOM (`insertRule`), which CSP does not govern; React sets `style` props through CSSOM as well. So `/m` responses send `style-src 'self' 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=' https://fonts.googleapis.com`: the hash of the empty string admits only an empty `<style>`, far stricter than `'unsafe-inline'`. Expo's reset `<style>` moved to `public/reset.css`. `script-src` never changes. `PwaCspTests` pins the policy for `/`, `/api` and `/m`.
 
 ### D9. Photo capture with `expo-image-picker`
 "Hacer foto" calls `launchCameraAsync`; "Elegir de la galería" calls `launchImageLibraryAsync({ allowsMultipleSelection: true })`. On the web both resolve to `File`/blob URIs; the screen appends them to a `FormData` and calls the shared `upload()`. The logo uses the library picker with a PNG check.
