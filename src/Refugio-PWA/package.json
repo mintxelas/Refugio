@@ -35,7 +35,7 @@
     "start": "expo start --web",
     "web": "expo start --web",
     "export": "expo export --platform web",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "expo customize tsconfig.json && tsc --noEmit",
     "test": "jest",
     "check:web": "cd ../Refugio.Web/ClientApp && npx tsc -b && npx vitest run",
     "check:all": "npm run check:web && npm run typecheck && npm test",

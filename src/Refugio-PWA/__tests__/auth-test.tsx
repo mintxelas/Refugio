@@ -35,7 +35,8 @@ test('a user with a session opens on Inicio', async () => {
 
   await renderRouter('./src/app');
 
-  await screen.findByText('Inicio');
+  await screen.findByLabelText(/^Inicio, tab/);
+  expect(screen).toHavePathname('/');
 });
 
 test('a 401 from any call sends the user to the login screen', async () => {
@@ -43,12 +44,12 @@ test('a 401 from any call sends the user to the login screen', async () => {
   let expire = () => {};
   function ExpiringHome() {
     expire = useAuth().expire;
-    return <Text>Inicio</Text>;
+    return <Text>Expiring home</Text>;
   }
   await renderRouter(
-    { appDir: './src/app', overrides: { '(app)/index': ExpiringHome } },
+    { appDir: './src/app', overrides: { '(app)/(tabs)/index': ExpiringHome } },
     { initialUrl: '/' });
-  await screen.findByText('Inicio');
+  await screen.findByText('Expiring home');
 
   await act(() => expire());
 
@@ -62,7 +63,7 @@ test('valid credentials open Inicio', async () => {
 
   await submitLogin('elena@havensanctuary.org', 'shelter123');
 
-  await screen.findByText('Inicio');
+  await screen.findByLabelText(/^Inicio, tab/);
   expect(login).toHaveBeenCalledWith('elena@havensanctuary.org', 'shelter123');
 });
 

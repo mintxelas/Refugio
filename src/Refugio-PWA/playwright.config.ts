@@ -28,6 +28,8 @@ export default defineConfig({
       ASPNETCORE_ENVIRONMENT: 'Staging',
       ASPNETCORE_URLS: `http://localhost:${port}`,
       ASPNETCORE_CONTENTROOT: path.resolve(__dirname, '../Refugio.Web'),
+      // Every test logs in; the default 5 logins a minute would answer 429. Same as ShelterWebFactory.
+      Auth__RateLimitPermitLimit: '1000',
     },
   },
 });

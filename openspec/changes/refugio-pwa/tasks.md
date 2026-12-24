@@ -13,9 +13,9 @@
 
 ## 2. Tabs and Más
 
-- [ ] 2.1 Bottom tabs Inicio, Perros, Adopciones, Fondos, Más (placeholder screens); RNTL test of navigation
-- [ ] 2.2 Más list with role filtering, Cambiar contraseña screen and Cerrar sesión; tests for Volunteer and Manager
-- [ ] 2.3 Playwright smoke: login, visit each tab, logout
+- [x] 2.1 Bottom tabs Inicio, Perros, Adopciones, Fondos, Más (placeholder screens); RNTL test of navigation
+- [x] 2.2 Más list with role filtering, Cambiar contraseña screen and Cerrar sesión; tests for Volunteer and Manager
+- [x] 2.3 Playwright smoke: login, visit each tab, logout
 
 ## 3. Perros
 

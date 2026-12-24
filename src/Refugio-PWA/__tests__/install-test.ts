@@ -28,3 +28,7 @@ test('index.html has no inline script or style (production CSP)', () => {
   expect(html).not.toMatch(/<style/);
   expect(html).not.toMatch(/\sstyle="/);
 });
+
+test('index.html loads the icon font the Icon component draws with', () => {
+  expect(html).toContain('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined');
+});

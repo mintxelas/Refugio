@@ -1,7 +1,5 @@
 import { expect, test } from '@playwright/test';
-
-// The seed Manager; Staging seeds the demo password.
-const manager = { email: 'elena@havensanctuary.org', password: 'shelter123' };
+import { logIn } from './session';
 
 test('the PWA logs in and is styled under the production CSP', async ({ page }) => {
   const violations: string[] = [];
@@ -9,12 +7,9 @@ test('the PWA logs in and is styled under the production CSP', async ({ page }) 
     if (/Content Security Policy|Refused to/i.test(message.text())) violations.push(message.text());
   });
 
-  await page.goto('/m/');
-  await page.getByLabel('Correo electrónico').fill(manager.email);
-  await page.getByLabel('Contraseña').fill(manager.password);
-  await page.getByText('Entrar').click();
+  await logIn(page);
 
-  await expect(page.getByText('Inicio')).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Inicio' })).toBeVisible();
   expect(violations).toEqual([]);
 });
 
