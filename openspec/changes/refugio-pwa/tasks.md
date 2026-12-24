@@ -1,0 +1,69 @@
+## 1. Skeleton, login and deploy at /m
+
+- [ ] 1.1 Scaffold Expo app (latest SDK, Expo Router, TypeScript) in `src/Refugio-PWA`; `web.output: "single"`, `experiments.baseUrl: "/m"`; Jest with `jest-expo` and RNTL; one passing smoke test
+- [ ] 1.2 `@shared/*` alias and Metro `watchFolders`; test that imports `@shared/format` and `@shared/types` passes in Jest and in `expo export --platform web`
+- [ ] 1.3 `check:all` script running SPA `tsc` + `vitest` and PWA `tsc` + `jest`; ESLint rule forbidding `react-dom`/`react-router-dom` in shared modules
+- [ ] 1.4 `theme.ts` with MD3 tokens; test asserting it matches `ClientApp/tailwind.config.js`
+- [ ] 1.5 Metro dev proxy for `/api` and image paths to `localhost:5110`
+- [ ] 1.6 Auth context and login screen using `@shared/api/auth`; 401 sends to login; RNTL tests for success, failure and 401
+- [ ] 1.7 Manifest, generated icons, custom `index.html`; test that the export links the manifest and registers no service worker
+- [ ] 1.8 Kestrel `/m` static files and fallback; integration tests for deep link and asset
+- [ ] 1.9 Playwright: exported PWA under production CSP, iPhone and Pixel profiles; relax `style-src` for `/m` only if the test proves it is needed; integration tests pin the CSP for `/` and `/m`
+- [ ] 1.10 `build-pi.ps1` exports the PWA into `wwwroot/m`; verify the zip contains it
+
+## 2. Tabs and Más
+
+- [ ] 2.1 Bottom tabs Inicio, Perros, Adopciones, Fondos, Más (placeholder screens); RNTL test of navigation
+- [ ] 2.2 Más list with role filtering, Cambiar contraseña screen and Cerrar sesión; tests for Volunteer and Manager
+- [ ] 2.3 Playwright smoke: login, visit each tab, logout
+
+## 3. Perros
+
+- [ ] 3.1 Dogs list with infinite scroll over `/api/dogs/paged`, search and status filters; tests for next page and filter reset
+- [ ] 3.2 Dog detail; test
+- [ ] 3.3 Check in form (Arrival date mandatory); test
+- [ ] 3.4 Dog edit with photo gallery: default photo, remove, "Hacer foto" and "Elegir de la galería" via `expo-image-picker`; tests for upload and cancel
+- [ ] 3.5 Playwright smoke for Perros
+
+## 4. Salud
+
+- [ ] 4.1 Salud screen; test
+- [ ] 4.2 Medical record edit and Medication edit; tests
+- [ ] 4.3 Urgent medications screen; test
+
+## 5. Adopciones
+
+- [ ] 5.1 Stage chips with counts and vertical list; test for stage selection
+- [ ] 5.2 Advance and reject from the card, Manager rules as on the web; tests
+- [ ] 5.3 Adoption edit; test
+- [ ] 5.4 Adoptions CSV download; test of the link
+- [ ] 5.5 Playwright smoke for Adopciones
+
+## 6. Fondos
+
+- [ ] 6.1 Segmented Donaciones / Gastos / Objetivos / Resumen; tests
+- [ ] 6.2 Donation edit and Goal edit; tests
+- [ ] 6.3 Expense edit with tax lines and receipts (camera and gallery); tests
+- [ ] 6.4 Donations and expenses CSV downloads; manual check on a real iPhone installed PWA
+- [ ] 6.5 Playwright smoke for Fondos
+
+## 7. Calendario
+
+- [ ] 7.1 Week strip, day agenda, week arrows with from/to filter; tests
+- [ ] 7.2 Event edit; test
+
+## 8. Inicio and Informes
+
+- [ ] 8.1 Inicio: dashboard KPIs and tasks; tests
+- [ ] 8.2 Informes: adoption conversion, shelter stay, upcoming visits; tests
+
+## 9. Manager screens
+
+- [ ] 9.1 Voluntarios and Volunteer edit; tests including Volunteer role blocked
+- [ ] 9.2 Eliminados with restore and purge; tests
+- [ ] 9.3 Ajustes: name, phrase, PNG logo from storage only, backup download; tests
+
+## 10. Phone redirect
+
+- [ ] 10.1 Redirect middleware by User-Agent (`Mobi`, GET, `Accept: text/html`, no extension, not `/api` or `/m`); integration tests for iPhone, Android, iPad, desktop, API and photo paths
+- [ ] 10.2 Final `check:all`, full Playwright run and Pi deploy
