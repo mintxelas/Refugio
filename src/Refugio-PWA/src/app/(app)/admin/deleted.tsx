@@ -1,5 +1,5 @@
-import { Placeholder } from '@/screens/placeholder';
+import { Deleted } from '@/screens/admin/deleted';
 
 export default function DeletedRoute() {
-  return <Placeholder title="Eliminados" />;
+  return <Deleted />;
 }

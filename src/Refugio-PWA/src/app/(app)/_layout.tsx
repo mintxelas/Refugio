@@ -1,4 +1,5 @@
 import { Stack } from 'expo-router';
+import { useAuth } from '@/auth/auth-context';
 import { colors, typography } from '@/theme';
 
 /** Header titles; a screen that loads a record replaces its own with the record's name. */
@@ -10,9 +11,6 @@ const titles = [
   ['calendar/events/new', 'Nuevo evento'],
   ['calendar/events/[id]', 'Editar evento'],
   ['reports', 'Informes'],
-  ['volunteers', 'Voluntarios'],
-  ['admin/deleted', 'Eliminados'],
-  ['settings', 'Ajustes'],
   ['dogs/new', 'Registrar Perro'],
   ['dogs/[id]/index', 'Perro'],
   ['dogs/[id]/edit', 'Editar perro'],
@@ -28,8 +26,18 @@ const titles = [
   ['funds/goals/[id]', 'Editar objetivo'],
 ];
 
+/** The web's RequireManager screens: anyone else who opens one lands on Inicio, as on the web. */
+const managerTitles = [
+  ['volunteers/index', 'Voluntarios'],
+  ['volunteers/new', 'Añadir voluntario'],
+  ['volunteers/[id]', 'Editar voluntario'],
+  ['admin/deleted', 'Eliminados'],
+  ['settings', 'Ajustes'],
+];
+
 /** The tabs, with every other screen pushed over them under a header with a back button. */
 export default function AppLayout() {
+  const isManager = useAuth().user?.role === 'Manager';
   return (
     <Stack
       screenOptions={{
@@ -41,6 +49,9 @@ export default function AppLayout() {
     >
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       {titles.map(([name, title]) => <Stack.Screen key={name} name={name} options={{ title }} />)}
+      <Stack.Protected guard={isManager} redirectTo="(tabs)">
+        {managerTitles.map(([name, title]) => <Stack.Screen key={name} name={name} options={{ title }} />)}
+      </Stack.Protected>
     </Stack>
   );
 }

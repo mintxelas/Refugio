@@ -54,16 +54,16 @@
 
 ## 8. Inicio and Informes
 
-- [ ] 8.1 Inicio: dashboard KPIs and tasks; tests
-- [ ] 8.2 Informes: adoption conversion, shelter stay, upcoming visits; tests
+- [x] 8.1 Inicio: dashboard KPIs and tasks; tests
+- [x] 8.2 Informes: adoption conversion and shelter stay, with the year in the URL (upcoming visits live in Salud, as on the web); tests
 
 ## 9. Manager screens
 
-- [ ] 9.1 Voluntarios and Volunteer edit; tests including Volunteer role blocked
-- [ ] 9.2 Eliminados with restore and purge; tests
-- [ ] 9.3 Ajustes: name, phrase, PNG logo from storage only, backup download; tests
+- [x] 9.1 Voluntarios and Volunteer edit; tests including Volunteer role blocked
+- [x] 9.2 Eliminados with restore and purge; tests
+- [x] 9.3 Ajustes: name, phrase, PNG logo from storage only, backup download; tests
 
 ## 10. Phone redirect
 
-- [ ] 10.1 Redirect middleware by User-Agent (`Mobi`, GET, `Accept: text/html`, no extension, not `/api` or `/m`); integration tests for iPhone, Android, iPad, desktop, API and photo paths
+- [x] 10.1 Redirect middleware by User-Agent (`Mobi`, GET, `Accept: text/html`, no extension, not `/api` or `/m`); integration tests for iPhone, Android, iPad, desktop, API and photo paths
 - [ ] 10.2 Final `check:all`, full Playwright run and Pi deploy

@@ -17,3 +17,17 @@ export async function pickPhotos(source: PhotoSource): Promise<FormData | null> 
 function uploadPart(asset: ImagePicker.ImagePickerAsset): Blob {
   return asset.file ?? ({ uri: asset.uri, name: asset.fileName ?? 'foto.jpg', type: asset.mimeType ?? 'image/jpeg' } as unknown as Blob);
 }
+
+/**
+ * One picture from the gallery as the web's "Logo" field: the logo is never taken with the camera.
+ * 'not-png' when the picture is not a PNG (the web's file input only offers PNG); null when cancelled.
+ */
+export async function pickLogo(): Promise<FormData | 'not-png' | null> {
+  const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: false });
+  const asset = result.canceled ? undefined : result.assets?.[0];
+  if (!asset) return null;
+  if ((asset.mimeType ?? asset.file?.type) !== 'image/png') return 'not-png';
+  const form = new FormData();
+  form.append('Logo', uploadPart(asset));
+  return form;
+}

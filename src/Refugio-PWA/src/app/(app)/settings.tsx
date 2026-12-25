@@ -1,5 +1,5 @@
-import { Placeholder } from '@/screens/placeholder';
+import { Settings } from '@/screens/settings';
 
 export default function SettingsRoute() {
-  return <Placeholder title="Ajustes" />;
+  return <Settings />;
 }

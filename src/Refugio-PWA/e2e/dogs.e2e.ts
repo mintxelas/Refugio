@@ -72,7 +72,7 @@ test('the status chips keep their height above the list', async ({ page }) => {
   await openDogs(page);
 
   const chip = await page.getByRole('radio', { name: 'Todos' }).boundingBox();
-  const firstCard = await page.getByText('Bella').boundingBox();
+  const firstCard = await page.getByTestId('dogs-list').getByText('Bella', { exact: true }).boundingBox();
 
   expect(chip!.height).toBeGreaterThanOrEqual(28);
   expect(chip!.y + chip!.height).toBeLessThanOrEqual(firstCard!.y);

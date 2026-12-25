@@ -52,3 +52,9 @@ export const FEE_PAYMENT_METHOD_LABELS: Record<FeePaymentMethod, string> = {
   Bizum: 'Bizum',
   Transfer: 'Transferencia',
 };
+
+/** A volunteer's role (Roles in the domain) as the volunteer form shows it. */
+export const ROLE_LABELS: Record<string, string> = {
+  Volunteer: 'Voluntario',
+  Manager: 'Responsable',
+};

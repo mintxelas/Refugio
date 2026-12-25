@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.HttpOverrides;
 using Refugio.Domain.Common;
 using Refugio.Web.Endpoints;
+using Refugio.Web.Helpers;
 using Scalar.AspNetCore;
 
 namespace Refugio.Web.Extensions;
@@ -73,6 +74,12 @@ public static class WebApplicationExtensions
             app.UseHsts();
 
         app.UseHttpsRedirection();
+        // Before static files: a phone opening /dogs/5 gets /m/dogs/5; photos and assets pass through.
+        app.Use(async (ctx, next) =>
+        {
+            if (PhoneRedirect.Applies(ctx.Request)) ctx.Response.Redirect(PhoneRedirect.Target(ctx.Request));
+            else await next();
+        });
         app.UseStaticFiles();
         if (app.Environment.IsDevelopment())
             app.UseCors("Mobile"); // Expo dev servers only; native mobile fetch needs no CORS.

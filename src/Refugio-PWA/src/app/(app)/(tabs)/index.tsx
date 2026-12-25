@@ -1,5 +1,5 @@
-import { Placeholder } from '@/screens/placeholder';
+import { Home } from '@/screens/home';
 
 export default function HomeRoute() {
-  return <Placeholder title="Inicio" />;
+  return <Home />;
 }
