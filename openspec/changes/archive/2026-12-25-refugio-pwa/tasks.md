@@ -66,4 +66,5 @@
 ## 10. Phone redirect
 
 - [x] 10.1 Redirect middleware by User-Agent (`Mobi`, GET, `Accept: text/html`, no extension, not `/api` or `/m`); integration tests for iPhone, Android, iPad, desktop, API and photo paths
-- [ ] 10.2 Final `check:all`, full Playwright run and Pi deploy
+- [x] 10.2 Final `check:all` and full Playwright run
+- [ ] 10.3 Pi deploy (by the owner)
