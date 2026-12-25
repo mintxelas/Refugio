@@ -49,8 +49,8 @@
 
 ## 7. Calendario
 
-- [ ] 7.1 Week strip, day agenda, week arrows with from/to filter; tests
-- [ ] 7.2 Event edit; test
+- [x] 7.1 Week strip, day agenda, week arrows with from/to filter; tests
+- [x] 7.2 Event edit; test
 
 ## 8. Inicio and Informes
 

@@ -4,13 +4,13 @@ import { FormErrors } from '@/components/fields';
 import { PrimaryButton } from '@/components/primary-button';
 import { colors, spacing } from '@/theme';
 
-/** The layout every Fondos form shares: errors, fields, then Guardar. */
+/** A plain form screen: errors, fields, then Guardar. */
 export function EditPage({ errors, saving, onSave, children, after }: {
   errors: string[];
   saving: boolean;
   onSave: () => void;
   children: ReactNode;
-  /** Shown under Guardar, as the expense's receipts. */
+  /** Shown under Guardar, as an expense's receipts or an event's Eliminar. */
   after?: ReactNode;
 }) {
   return (

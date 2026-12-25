@@ -9,7 +9,7 @@ import { form } from '@/components/form-styles';
 import { Loading } from '@/components/loading';
 import { useLoad } from '@/hooks/use-load';
 import { useSessionGuard } from '@/hooks/use-session-guard';
-import { EditPage } from '@/screens/funds/edit-page';
+import { EditPage } from '@/components/edit-page';
 import { fundsTab, isPositiveAmount } from '@/screens/funds/rules';
 import { spacing } from '@/theme';
 

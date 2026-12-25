@@ -17,7 +17,7 @@ import { confirm } from '@/confirm';
 import { useLoad } from '@/hooks/use-load';
 import { useSessionGuard } from '@/hooks/use-session-guard';
 import { pickPhotos, type PhotoSource } from '@/photo-picker';
-import { EditPage } from '@/screens/funds/edit-page';
+import { EditPage } from '@/components/edit-page';
 import { Receipts } from '@/screens/funds/receipts';
 import { fundsTab, isPositiveAmount } from '@/screens/funds/rules';
 import { TaxLines, emptyTaxLine } from '@/screens/funds/tax-lines';
