@@ -29,7 +29,7 @@ Expo SDK (latest) with Expo Router; `web.output: "single"` and `experiments.base
 Contracts and clients change in one commit. The folder is a standalone npm project (its own `package.json`), not a workspace: the SPA's install stays untouched.
 
 ### D3. Shared modules imported from the SPA, not copied
-`tsconfig.json` path alias `@shared/*` → `../Refugio.Web/ClientApp/src/*`. `metro.config.js` adds that folder to `watchFolders`. Only `types.ts`, `labels.ts`, `format.ts`, `dates.ts` and `api/*.ts` are imported; they use only `fetch`, `FormData` and `Response`, which react-native-web supports.
+`tsconfig.json` path alias `@shared/*` → `../Refugio.Web/ClientApp/src/*`. `metro.config.js` adds that folder to `watchFolders`. Only `types.ts`, `labels.ts`, `format.ts`, `dates.ts`, the form rules `dogForm.ts` and `taxLines.ts`, and `api/*.ts` are imported; they use only `fetch`, `FormData` and `Response`, which react-native-web supports.
 - Alternative: copies. Zero coupling, but contracts would drift silently.
 - `check:all` (root of the PWA: runs `tsc --noEmit` and `vitest run` in ClientApp, then `tsc --noEmit` and `jest` in the PWA) guards both clients. A Jest guard test (`__tests__/shared-imports-test.ts`) fails when a shared module imports anything but another shared module, which keeps `react-dom` and `react-router-dom` out. ESLint was rejected for this: a lint config in the PWA does not reach files outside its folder.
 
@@ -52,7 +52,7 @@ A middleware before `UseStaticFiles` answers 302 to `/m{path}{query}` when all h
 Proven by `e2e/login.e2e.ts` under the production CSP: text rendered unstyled and Chromium reported "Applying inline style violates … style-src". Root cause: react-native-web creates one **empty** `<style>` element and fills it through CSSOM (`insertRule`), which CSP does not govern; React sets `style` props through CSSOM as well. So `/m` responses send `style-src 'self' 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=' https://fonts.googleapis.com`: the hash of the empty string admits only an empty `<style>`, far stricter than `'unsafe-inline'`. Expo's reset `<style>` moved to `public/reset.css`. `script-src` never changes. `PwaCspTests` pins the policy for `/`, `/api` and `/m`.
 
 ### D9. Photo capture with `expo-image-picker`
-"Hacer foto" calls `launchCameraAsync`; "Elegir de la galería" calls `launchImageLibraryAsync({ allowsMultipleSelection: true })`. On the web both resolve to `File`/blob URIs; the screen appends them to a `FormData` and calls the shared `upload()`. The logo uses the library picker with a PNG check.
+"Hacer foto" calls `launchCameraAsync`; "Elegir de la galería" calls `launchImageLibraryAsync({ allowsMultipleSelection: true })`. On the web both resolve to `File`/blob URIs; the screen appends them to a `FormData` and calls the shared `upload()`. The logo uses the library picker with a PNG check. Photos render with React Native's `Image`, not `expo-image`: `expo-image` injects an inline `<style>` element that the production CSP blocks.
 
 ### D10. Phone layouts
 - Dogs: `FlatList` with `onEndReached` loading the next `/api/dogs/paged` page; filters reset to page 1.

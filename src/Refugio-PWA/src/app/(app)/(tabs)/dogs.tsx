@@ -1,5 +1,5 @@
-import { Placeholder } from '@/screens/placeholder';
+import { Dogs } from '@/screens/dogs';
 
 export default function DogsRoute() {
-  return <Placeholder title="Perros" />;
+  return <Dogs />;
 }

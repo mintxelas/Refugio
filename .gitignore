@@ -496,6 +496,3 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
-
-# Phone PWA export, staged by src/Refugio-PWA (npm run e2e:stage) and by deploy/build-pi.ps1
-src/Refugio.Web/wwwroot/m/

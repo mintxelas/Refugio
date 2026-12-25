@@ -13,7 +13,8 @@ const me = authApi.me as jest.Mock;
 const login = authApi.login as jest.Mock;
 const elena: AuthUser = { id: 1, name: 'Elena', email: 'elena@havensanctuary.org', role: 'Manager' } as AuthUser;
 
-beforeEach(() => jest.resetAllMocks());
+// Only these mocks: jest.resetAllMocks would also wipe the jest-expo setup mocks the router renders with.
+beforeEach(() => [me, login, authApi.logout as jest.Mock].forEach(mock => mock.mockReset()));
 
 async function submitLogin(email: string, password: string) {
   await fireEvent.changeText(await screen.findByLabelText('Correo electrónico'), email);

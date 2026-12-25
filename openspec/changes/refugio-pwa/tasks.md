@@ -19,11 +19,11 @@
 
 ## 3. Perros
 
-- [ ] 3.1 Dogs list with infinite scroll over `/api/dogs/paged`, search and status filters; tests for next page and filter reset
-- [ ] 3.2 Dog detail; test
-- [ ] 3.3 Check in form (Arrival date mandatory); test
-- [ ] 3.4 Dog edit with photo gallery: default photo, remove, "Hacer foto" and "Elegir de la galería" via `expo-image-picker`; tests for upload and cancel
-- [ ] 3.5 Playwright smoke for Perros
+- [x] 3.1 Dogs list with infinite scroll over `/api/dogs/paged`, search and status filters; tests for next page and filter reset
+- [x] 3.2 Dog detail; test
+- [x] 3.3 Check in form (Arrival date mandatory); test
+- [x] 3.4 Dog edit with photo gallery: default photo, remove, "Hacer foto" and "Elegir de la galería" via `expo-image-picker`; tests for upload and cancel
+- [x] 3.5 Playwright smoke for Perros
 
 ## 4. Salud
 

@@ -3,7 +3,7 @@ import path from 'node:path';
 
 const sharedSrc = path.resolve(__dirname, '../../Refugio.Web/ClientApp/src');
 const sharedModules = [
-  'types.ts', 'labels.ts', 'format.ts', 'dates.ts',
+  'types.ts', 'labels.ts', 'format.ts', 'dates.ts', 'dogForm.ts', 'taxLines.ts',
   ...readdirSync(path.join(sharedSrc, 'api'))
     .filter(name => name.endsWith('.ts') && !name.endsWith('.test.ts'))
     .map(name => `api/${name}`),

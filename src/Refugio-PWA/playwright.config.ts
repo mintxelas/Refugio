@@ -2,9 +2,10 @@ import { defineConfig, devices } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 
-// The PWA as production serves it: exported into Refugio.Web/wwwroot/m (npm run e2e:stage) and
+// The PWA as production serves it: exported into e2e/.server/wwwroot/m (npm run e2e:stage) and
 // served by the built .NET app. Staging gives the production CSP with the demo seed account.
-// The server runs in e2e/.server so it creates a throwaway shelter.db, never the dev one.
+// The server runs in e2e/.server with that folder's wwwroot as web root, so its shelter.db and the
+// photos the tests upload are throwaway, never the dev ones.
 const port = 5111;
 const serverDir = path.join(__dirname, 'e2e', '.server');
 mkdirSync(serverDir, { recursive: true });
@@ -28,6 +29,7 @@ export default defineConfig({
       ASPNETCORE_ENVIRONMENT: 'Staging',
       ASPNETCORE_URLS: `http://localhost:${port}`,
       ASPNETCORE_CONTENTROOT: path.resolve(__dirname, '../Refugio.Web'),
+      ASPNETCORE_WEBROOT: path.join(serverDir, 'wwwroot'),
       // Every test logs in; the default 5 logins a minute would answer 429. Same as ShelterWebFactory.
       Auth__RateLimitPermitLimit: '1000',
     },

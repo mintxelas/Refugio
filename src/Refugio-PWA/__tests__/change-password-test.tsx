@@ -7,7 +7,7 @@ jest.mock('@shared/api/auth', () => ({ authApi: { changePassword: jest.fn() } })
 
 const changePassword = authApi.changePassword as jest.Mock;
 
-beforeEach(() => jest.resetAllMocks());
+beforeEach(() => changePassword.mockReset());
 
 async function submit(current: string, newPw: string, confirm: string) {
   await render(<ChangePassword />);

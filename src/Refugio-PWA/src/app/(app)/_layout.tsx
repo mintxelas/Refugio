@@ -1,6 +1,20 @@
 import { Stack } from 'expo-router';
 import { colors, typography } from '@/theme';
 
+/** Header titles; a screen that loads a record replaces its own with the record's name. */
+const titles = [
+  ['change-password', 'Cambiar contraseña'],
+  ['health', 'Salud'],
+  ['calendar', 'Calendario'],
+  ['reports', 'Informes'],
+  ['volunteers', 'Voluntarios'],
+  ['admin/deleted', 'Eliminados'],
+  ['settings', 'Ajustes'],
+  ['dogs/new', 'Registrar Perro'],
+  ['dogs/[id]/index', 'Perro'],
+  ['dogs/[id]/edit', 'Editar perro'],
+];
+
 /** The tabs, with every other screen pushed over them under a header with a back button. */
 export default function AppLayout() {
   return (
@@ -13,7 +27,7 @@ export default function AppLayout() {
       }}
     >
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen name="change-password" options={{ title: 'Cambiar contraseña' }} />
+      {titles.map(([name, title]) => <Stack.Screen key={name} name={name} options={{ title }} />)}
     </Stack>
   );
 }
