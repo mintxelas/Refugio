@@ -1,5 +1,5 @@
-import { Placeholder } from '@/screens/placeholder';
+import { Adoptions } from '@/screens/adoptions';
 
 export default function AdoptionsRoute() {
-  return <Placeholder title="Adopciones" />;
+  return <Adoptions />;
 }

@@ -33,11 +33,11 @@
 
 ## 5. Adopciones
 
-- [ ] 5.1 Stage chips with counts and vertical list; test for stage selection
-- [ ] 5.2 Advance and reject from the card, Manager rules as on the web; tests
-- [ ] 5.3 Adoption edit; test
-- [ ] 5.4 Adoptions CSV download; test of the link
-- [ ] 5.5 Playwright smoke for Adopciones
+- [x] 5.1 Stage chips with counts and vertical list; test for stage selection
+- [x] 5.2 Advance and reject from the card, Manager rules as on the web; tests
+- [x] 5.3 Adoption edit and Nueva solicitud (the web has both); tests
+- [x] 5.4 Adoptions CSV download; test of the link
+- [x] 5.5 Playwright smoke for Adopciones
 
 ## 6. Fondos
 

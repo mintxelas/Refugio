@@ -1,5 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
 
 // The PWA as production serves it: exported into e2e/.server/wwwroot/m (npm run e2e:stage) and
@@ -9,6 +9,11 @@ import path from 'node:path';
 const port = 5111;
 const serverDir = path.join(__dirname, 'e2e', '.server');
 mkdirSync(serverDir, { recursive: true });
+// A fresh seed every run: rows the tests add would otherwise pile up and push later runs' rows out of view.
+// Only in the main process: workers load this file again while the server holds the database open.
+if (!process.env.TEST_WORKER_INDEX) {
+  for (const file of ['shelter.db', 'shelter.db-shm', 'shelter.db-wal']) rmSync(path.join(serverDir, file), { force: true });
+}
 
 export default defineConfig({
   testDir: './e2e',
