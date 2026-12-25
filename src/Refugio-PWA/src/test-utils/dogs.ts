@@ -8,7 +8,7 @@ export function dog(id: number, overrides: Partial<DogDto> = {}): DogDto {
   };
 }
 
-export function page(items: DogDto[], pageNumber: number, totalCount: number, pageSize = 20): Page<DogDto> {
+export function page<T>(items: T[], pageNumber: number, totalCount: number, pageSize = 20): Page<T> {
   return { items, pageNumber, totalCount, pageSize };
 }
 

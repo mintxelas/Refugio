@@ -6,7 +6,7 @@ import { useSessionGuard } from '@/hooks/use-session-guard';
 /**
  * Infinite scroll over a paged endpoint. `key` identifies the query (search, filters): when it
  * changes, and when the screen regains focus after an edit or a delete, the list starts again
- * from page 1; answers for an older load (an older number) are dropped.
+ * from page 1; answers for an older load (an older number) are dropped. `reload` starts again too.
  */
 export function usePagedList<T>(key: string, fetchPage: (page: number) => Promise<Page<T>>) {
   const guard = useSessionGuard();
@@ -31,9 +31,13 @@ export function usePagedList<T>(key: string, fetchPage: (page: number) => Promis
       .finally(() => current.current === forKey && setLoading(false));
   };
 
-  useFocusEffect(useCallback(() => {
+  const reload = () => {
     current.current += 1;
     load(current.current, 1);
+  };
+
+  useFocusEffect(useCallback(() => {
+    reload();
     // fetchPage changes with key; key is the whole query.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]));
@@ -42,5 +46,5 @@ export function usePagedList<T>(key: string, fetchPage: (page: number) => Promis
     if (!loading && !failed && items.length < total) load(current.current, pageNumber + 1);
   };
 
-  return { items, loading, failed, loadMore };
+  return { items, loading, failed, loadMore, reload };
 }

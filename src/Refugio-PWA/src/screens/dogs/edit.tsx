@@ -16,7 +16,7 @@ import { useLoad } from '@/hooks/use-load';
 import { useSessionGuard } from '@/hooks/use-session-guard';
 import { DogFields, StatusField, dogBody, type DogForm } from '@/screens/dogs/dog-fields';
 import { Gallery } from '@/screens/dogs/gallery';
-import { pickPhotos, type PhotoSource } from '@/screens/dogs/photo-picker';
+import { pickPhotos, type PhotoSource } from '@/photo-picker';
 import { colors, spacing } from '@/theme';
 
 type EditForm = DogForm & { status: DogStatus };

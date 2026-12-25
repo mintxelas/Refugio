@@ -18,6 +18,12 @@ const titles = [
   ['dogs/[id]/medications/[medicationId]', 'Editar medicamento'],
   ['adoptions/new', 'Nueva solicitud'],
   ['adoptions/[id]', 'Editar Adopción'],
+  ['funds/donations/new', 'Añadir donación'],
+  ['funds/donations/[id]', 'Editar donación'],
+  ['funds/expenses/new', 'Añadir gasto'],
+  ['funds/expenses/[id]', 'Editar gasto'],
+  ['funds/goals/new', 'Añadir objetivo'],
+  ['funds/goals/[id]', 'Editar objetivo'],
 ];
 
 /** The tabs, with every other screen pushed over them under a header with a back button. */

@@ -1,5 +1,5 @@
-import { Placeholder } from '@/screens/placeholder';
+import { Funds } from '@/screens/funds';
 
 export default function FundsRoute() {
-  return <Placeholder title="Fondos" />;
+  return <Funds />;
 }

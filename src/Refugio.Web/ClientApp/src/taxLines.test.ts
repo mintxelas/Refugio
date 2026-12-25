@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { expectedIvaAmount, taxLinesTotal } from './taxLines';
+import { expectedIvaAmount, taxLineError, taxLinesTotal } from './taxLines';
 
 describe('expectedIvaAmount (half-up, like the server)', () => {
   it('rounds half a cent up', () => {
@@ -20,5 +20,23 @@ describe('expectedIvaAmount (half-up, like the server)', () => {
 describe('taxLinesTotal', () => {
   it('adds tax base and IVA amount over all lines in whole cents', () => {
     expect(taxLinesTotal([{ taxBase: 100, ivaAmount: 21 }, { taxBase: 0.1, ivaAmount: 0.2 }])).toBe(121.3);
+  });
+});
+
+describe('taxLineError (the form row as typed)', () => {
+  it('accepts a line whose IVA amount is the rate of the base', () => {
+    expect(taxLineError({ ivaRate: '21', taxBase: '100', ivaAmount: '21' })).toBeNull();
+  });
+
+  it('wants every field', () => {
+    expect(taxLineError({ ivaRate: '21', taxBase: '', ivaAmount: '21' })).toBe('Todos los campos son obligatorios.');
+  });
+
+  it('wants a base over 0', () => {
+    expect(taxLineError({ ivaRate: '21', taxBase: '0', ivaAmount: '0' })).toBe('La base debe ser mayor que 0.');
+  });
+
+  it('names the IVA amount the line should have', () => {
+    expect(taxLineError({ ivaRate: '21', taxBase: '100', ivaAmount: '20' })).toBe('El importe debe ser 21% × Base = 21.00.');
   });
 });

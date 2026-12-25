@@ -7,7 +7,7 @@ import { ErrorMessage } from '../components/ErrorMessage';
 import { actionErrorMessage } from '../api/errors';
 import type { ExpensePhotoDto, ExpenseCategory } from '../types';
 import { EXPENSE_CATEGORY_LABELS } from '../labels';
-import { expectedIvaAmount, taxLinesTotal } from '../taxLines';
+import { taxLineError, taxLinesTotal, type TaxLineInput } from '../taxLines';
 import { formatEuro } from '../format';
 import { localDate } from '../dates';
 
@@ -16,20 +16,9 @@ const INPUT = 'w-full px-md py-2.5 bg-surface-container border border-outline-va
 const LBL = 'block text-label-md font-label-md text-on-surface mb-1';
 const SMALL_INPUT = 'w-full px-2 py-1.5 bg-surface-container border border-outline-variant rounded-md text-body-sm focus:ring-1 focus:ring-primary focus:border-primary transition-all';
 
-type TaxRow = { ivaRate: string; taxBase: string; ivaAmount: string };
+type TaxRow = TaxLineInput;
 
 const emptyRow = (): TaxRow => ({ ivaRate: '', taxBase: '', ivaAmount: '' });
-
-function validateRow(row: TaxRow): string | null {
-  const iva = parseFloat(row.ivaRate);
-  const taxBase = parseFloat(row.taxBase);
-  const ivaAmount = parseFloat(row.ivaAmount);
-  if (isNaN(iva) || isNaN(taxBase) || isNaN(ivaAmount)) return 'Todos los campos son obligatorios.';
-  if (taxBase <= 0) return 'La base debe ser mayor que 0.';
-  const expected = expectedIvaAmount(iva, taxBase);
-  if (expected !== ivaAmount) return `El importe debe ser ${iva}% × Base = ${expected.toFixed(2)}.`;
-  return null;
-}
 
 export function ExpenseEdit() {
   const { id } = useParams<{ id: string }>();
@@ -98,7 +87,7 @@ export function ExpenseEdit() {
     if (!form.description.trim()) errs.push('La descripción es obligatoria.');
     if (isNaN(parseFloat(form.amount)) || parseFloat(form.amount) <= 0) errs.push('El importe debe ser mayor que 0.');
 
-    const newRowErrors = taxLines.map(validateRow);
+    const newRowErrors = taxLines.map(taxLineError);
     setRowErrors(newRowErrors);
     if (newRowErrors.some(e => e !== null)) errs.push('Corrige los errores de las líneas de IVA antes de guardar.');
     else {

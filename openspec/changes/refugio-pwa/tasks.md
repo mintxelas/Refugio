@@ -41,11 +41,11 @@
 
 ## 6. Fondos
 
-- [ ] 6.1 Segmented Donaciones / Gastos / Objetivos / Resumen; tests
-- [ ] 6.2 Donation edit and Goal edit; tests
-- [ ] 6.3 Expense edit with tax lines and receipts (camera and gallery); tests
+- [x] 6.1 Segmented Donaciones / Gastos / Objetivos / Resumen; tests
+- [x] 6.2 Donation edit and Goal edit; tests
+- [x] 6.3 Expense edit with tax lines and receipts (camera and gallery); tests
 - [ ] 6.4 Donations and expenses CSV downloads; manual check on a real iPhone installed PWA
-- [ ] 6.5 Playwright smoke for Fondos
+- [x] 6.5 Playwright smoke for Fondos
 
 ## 7. Calendario
 
