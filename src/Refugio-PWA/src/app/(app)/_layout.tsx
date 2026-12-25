@@ -4,7 +4,8 @@ import { colors, typography } from '@/theme';
 /** Header titles; a screen that loads a record replaces its own with the record's name. */
 const titles = [
   ['change-password', 'Cambiar contraseña'],
-  ['health', 'Salud'],
+  ['health/index', 'Salud'],
+  ['health/urgent-medications', 'Medicamentos urgentes'],
   ['calendar', 'Calendario'],
   ['reports', 'Informes'],
   ['volunteers', 'Voluntarios'],
@@ -13,6 +14,8 @@ const titles = [
   ['dogs/new', 'Registrar Perro'],
   ['dogs/[id]/index', 'Perro'],
   ['dogs/[id]/edit', 'Editar perro'],
+  ['dogs/[id]/medical/[recordId]', 'Editar registro médico'],
+  ['dogs/[id]/medications/[medicationId]', 'Editar medicamento'],
 ];
 
 /** The tabs, with every other screen pushed over them under a header with a back button. */

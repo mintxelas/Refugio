@@ -1,23 +1,28 @@
 import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 import { authApi } from '@shared/api/auth';
 import { dogsApi } from '@shared/api/dogs';
-import type { MedicalRecordDto, MedicationDto } from '@shared/types';
 import { dog } from '@/test-utils/dogs';
+import { medication, record } from '@/test-utils/health';
 import { manager } from '@/test-utils/users';
 
 jest.mock('@shared/api/auth', () => ({ authApi: { me: jest.fn() } }));
-jest.mock('@shared/api/dogs', () => ({ dogsApi: { get: jest.fn(), getPhotos: jest.fn() } }));
+jest.mock('@shared/api/dashboard', () => ({ dashboardApi: { getUpcomingVisits: jest.fn().mockResolvedValue([]) } }));
+jest.mock('@shared/api/dogs', () => ({
+  dogsApi: { get: jest.fn(), getPhotos: jest.fn(), list: jest.fn(), getMedicalRecords: jest.fn(), getMedications: jest.fn() },
+}));
 
-const get = dogsApi.get as jest.Mock;
-const getPhotos = dogsApi.getPhotos as jest.Mock;
 
-const record = { id: 3, dogId: 7, visitDate: '2026-03-02T00:00:00', vetName: 'Dra. Ruiz', diagnosis: 'Otitis', treatment: 'Gotas', notes: null, nextVisitDate: null, deletedAt: null } as MedicalRecordDto;
-const medication = { id: 4, dogId: 7, name: 'Otix', dosage: '2 gotas', frequency: 'Cada 12 h', startDate: '2026-03-02', endDate: null, isActive: true, deletedAt: null } as MedicationDto;
+const api = dogsApi as unknown as Record<keyof typeof dogsApi, jest.Mock>;
+const otitis = record(3);
+const otix = medication(4);
 
 beforeEach(() => {
-  [get, getPhotos].forEach(mock => mock.mockReset());
+  Object.values(api).forEach(mock => mock.mockReset());
   (authApi.me as jest.Mock).mockResolvedValue(manager);
-  getPhotos.mockResolvedValue([]);
+  api.getPhotos.mockResolvedValue([]);
+  api.list.mockResolvedValue([rex]);
+  api.getMedicalRecords.mockResolvedValue([]);
+  api.getMedications.mockResolvedValue([]);
 });
 
 const rex = dog(7, {
@@ -32,11 +37,11 @@ async function openRex() {
 }
 
 test('the detail shows the dog facts as the web does', async () => {
-  get.mockResolvedValue({ ...rex, medicalRecords: [], medications: [] });
+  api.get.mockResolvedValue({ ...rex, medicalRecords: [], medications: [] });
 
   await openRex();
 
-  expect(get).toHaveBeenCalledWith(7);
+  expect(api.get).toHaveBeenCalledWith(7);
   expect(screen.getByText('En acogida')).toBeOnTheScreen();
   expect(screen.getByText('2a')).toBeOnTheScreen();
   expect(screen.getByText('Macho')).toBeOnTheScreen();
@@ -49,7 +54,7 @@ test('the detail shows the dog facts as the web does', async () => {
 });
 
 test('medical records and medications are listed', async () => {
-  get.mockResolvedValue({ ...rex, medicalRecords: [record], medications: [medication] });
+  api.get.mockResolvedValue({ ...rex, medicalRecords: [otitis], medications: [otix] });
 
   await openRex();
 
@@ -60,7 +65,7 @@ test('medical records and medications are listed', async () => {
 });
 
 test('a missing dog shows the web message', async () => {
-  get.mockRejectedValue(new Error('404'));
+  api.get.mockRejectedValue(new Error('404'));
 
   await renderRouter('./src/app', { initialUrl: '/dogs/7' });
 
@@ -68,7 +73,7 @@ test('a missing dog shows the web message', async () => {
 });
 
 test('Editar opens the edit form', async () => {
-  get.mockResolvedValue(rex);
+  api.get.mockResolvedValue(rex);
   await openRex();
 
   await fireEvent.press(screen.getByRole('button', { name: 'Editar' }));
@@ -77,7 +82,7 @@ test('Editar opens the edit form', async () => {
 });
 
 test('Añadir opens Salud for this dog', async () => {
-  get.mockResolvedValue(rex);
+  api.get.mockResolvedValue(rex);
   const app = await openRex();
 
   await fireEvent.press(screen.getAllByRole('button', { name: 'Añadir' })[0]);

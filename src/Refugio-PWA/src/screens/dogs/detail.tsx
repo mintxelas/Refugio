@@ -6,6 +6,7 @@ import { Card } from '@/components/card';
 import { DogPhoto } from '@/components/dog-photo';
 import { form } from '@/components/form-styles';
 import { Icon } from '@/components/icon';
+import { ListRow, activeColor } from '@/components/list-row';
 import { Loading } from '@/components/loading';
 import { DogStatusChip } from '@/components/status-chip';
 import { TextButton } from '@/components/text-button';
@@ -72,7 +73,8 @@ function DogView({ dog, photos }: { dog: DogDto; photos: DogPhotoDto[] }) {
         {(dog.medicalRecords ?? []).length === 0
           ? <Text style={styles.empty}>Sin registros médicos.</Text>
           : dog.medicalRecords!.map(r => (
-            <Row key={r.id} icon="medical_services" title={r.diagnosis} subtitle={`${r.vetName} · ${shortDate(r.visitDate)}`} />
+            <ListRow key={r.id} icon="medical_services" title={r.diagnosis} subtitle={`${r.vetName} · ${shortDate(r.visitDate)}`}
+              href={`/dogs/${dog.id}/medical/${r.id}`} />
           ))}
       </Card>
 
@@ -80,8 +82,9 @@ function DogView({ dog, photos }: { dog: DogDto; photos: DogPhotoDto[] }) {
         {(dog.medications ?? []).length === 0
           ? <Text style={styles.empty}>Sin medicamentos.</Text>
           : dog.medications!.map(m => (
-            <Row key={m.id} icon="medication" active={m.isActive} title={`${m.name} — ${m.dosage}`}
-              subtitle={`${m.frequency} · ${m.isActive ? 'Activo' : 'Inactivo'}`} />
+            <ListRow key={m.id} icon="medication" iconColor={activeColor(m)} title={`${m.name} — ${m.dosage}`}
+              subtitle={`${m.frequency} · ${m.isActive ? 'Activo' : 'Inactivo'}`}
+              href={`/dogs/${dog.id}/medications/${m.id}`} />
           ))}
       </Card>
     </ScrollView>
@@ -93,18 +96,6 @@ function Fact({ label, value }: { label: string; value: string }) {
     <View style={styles.fact}>
       <Text style={styles.factLabel}>{label}</Text>
       <Text style={styles.factValue}>{value}</Text>
-    </View>
-  );
-}
-
-function Row({ icon, title, subtitle, active }: { icon: string; title: string; subtitle: string; active?: boolean }) {
-  return (
-    <View style={styles.row}>
-      <Icon name={icon} size={18} color={active ? colors.primary : colors.onSurfaceVariant} />
-      <View style={styles.rowText}>
-        <Text style={styles.rowTitle}>{title}</Text>
-        <Text style={styles.rowSubtitle}>{subtitle}</Text>
-      </View>
     </View>
   );
 }
@@ -124,8 +115,4 @@ const styles = StyleSheet.create({
   gallery: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.base },
   defaultPhoto: { borderWidth: 2, borderColor: colors.primary, borderRadius: radius.lg + 2 },
   empty: { ...typography.bodySm, color: colors.onSurfaceVariant },
-  row: { flexDirection: 'row', gap: spacing.sm, paddingVertical: spacing.xs },
-  rowText: { flex: 1 },
-  rowTitle: { ...typography.bodySm, color: colors.onSurface },
-  rowSubtitle: { ...typography.labelSm, color: colors.onSurfaceVariant },
 });

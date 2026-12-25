@@ -27,9 +27,9 @@
 
 ## 4. Salud
 
-- [ ] 4.1 Salud screen; test
-- [ ] 4.2 Medical record edit and Medication edit; tests
-- [ ] 4.3 Urgent medications screen; test
+- [x] 4.1 Salud screen; test
+- [x] 4.2 Medical record edit and Medication edit; tests
+- [x] 4.3 Urgent medications screen; test
 
 ## 5. Adopciones
 

@@ -1,15 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
+import { cspViolations } from './csp';
 import { logIn } from './session';
 
 // A 1x1 PNG: the server checks the magic bytes, not the size.
 const png = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
-
-function cspViolations(page: Page) {
-  const violations: string[] = [];
-  page.on('console', m => { if (/Content Security Policy|Refused to/i.test(m.text())) violations.push(m.text()); });
-  return violations;
-}
 
 async function openDogs(page: Page) {
   await logIn(page);

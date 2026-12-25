@@ -1,14 +1,14 @@
 import { Stack, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
+import { ScrollView, StyleSheet, Text } from 'react-native';
 import { dogsApi } from '@shared/api/dogs';
 import { actionErrorMessage } from '@shared/api/errors';
 import { validateDogForm } from '@shared/dogForm';
 import type { DogDto, DogPhotoDto, DogStatus } from '@shared/types';
 import { useAuth } from '@/auth/auth-context';
+import { DeleteButton } from '@/components/delete-button';
 import { FormErrors } from '@/components/fields';
 import { form } from '@/components/form-styles';
-import { Icon } from '@/components/icon';
 import { Loading } from '@/components/loading';
 import { PrimaryButton } from '@/components/primary-button';
 import { confirm } from '@/confirm';
@@ -17,7 +17,7 @@ import { useSessionGuard } from '@/hooks/use-session-guard';
 import { DogFields, StatusField, dogBody, type DogForm } from '@/screens/dogs/dog-fields';
 import { Gallery } from '@/screens/dogs/gallery';
 import { pickPhotos, type PhotoSource } from '@/screens/dogs/photo-picker';
-import { colors, spacing, typography } from '@/theme';
+import { colors, spacing } from '@/theme';
 
 type EditForm = DogForm & { status: DogStatus };
 
@@ -100,12 +100,7 @@ function EditView({ dog, initialPhotos }: { dog: DogDto; initialPhotos: DogPhoto
       <StatusField value={fields.status} onChange={s => set('status', s)} />
       <PrimaryButton label="Guardar cambios" busy={saving} onPress={save} />
       <Gallery photos={photos} canRemove={isManager} onAdd={addPhotos} onMakeDefault={makeDefault} onRemove={removePhoto} />
-      {isManager ? (
-        <Pressable accessibilityRole="button" accessibilityLabel="Eliminar" style={styles.delete} onPress={removeDog}>
-          <Icon name="delete" size={18} color={colors.error} />
-          <Text style={styles.deleteLabel}>Eliminar</Text>
-        </Pressable>
-      ) : null}
+      {isManager ? <DeleteButton onPress={removeDog} /> : null}
     </ScrollView>
   );
 }
@@ -114,6 +109,4 @@ const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.background },
   content: { padding: spacing.marginMobile, gap: spacing.sm },
   message: { margin: spacing.marginMobile },
-  delete: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, padding: spacing.sm },
-  deleteLabel: { ...typography.labelMd, color: colors.error },
 });
