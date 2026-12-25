@@ -58,8 +58,9 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
   if (!res.ok) throw await toApiError(res);
-  if (res.status === 204) return undefined as T;
-  return res.json() as Promise<T>;
+  // An empty answer (204, or a 200 such as logout's) has no JSON to parse.
+  const text = await res.text();
+  return (text ? JSON.parse(text) : undefined) as T;
 }
 
 /** Builds a query string, skipping undefined/null/empty values. */

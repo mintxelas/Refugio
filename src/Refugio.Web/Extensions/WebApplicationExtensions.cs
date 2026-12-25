@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.HttpOverrides;
 using Refugio.Domain.Common;
 using Refugio.Web.Endpoints;
+using Refugio.Web.Helpers;
 using Scalar.AspNetCore;
 
 namespace Refugio.Web.Extensions;
@@ -48,13 +49,19 @@ public static class WebApplicationExtensions
             "default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; " +
             "font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self'; " +
             "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+        // The phone PWA (react-native-web) creates one empty <style> element and fills it through CSSOM,
+        // which CSP does not govern. Allowing the SHA-256 of the empty string admits only that empty element.
+        const string emptyStyleHash = "'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU='";
+        var pwaContentSecurityPolicy = contentSecurityPolicy.Replace("style-src 'self'", $"style-src 'self' {emptyStyleHash}");
         app.Use(async (ctx, next) =>
         {
             var headers = ctx.Response.Headers;
             headers.XContentTypeOptions = "nosniff";
             headers["Referrer-Policy"] = "same-origin";
             if (!app.Environment.IsDevelopment())
-                headers.ContentSecurityPolicy = contentSecurityPolicy;
+                headers.ContentSecurityPolicy = ctx.Request.Path.StartsWithSegments("/m")
+                    ? pwaContentSecurityPolicy
+                    : contentSecurityPolicy;
             await next();
         });
 
@@ -67,6 +74,12 @@ public static class WebApplicationExtensions
             app.UseHsts();
 
         app.UseHttpsRedirection();
+        // Before static files: a phone opening /dogs/5 gets /m/dogs/5; photos and assets pass through.
+        app.Use(async (ctx, next) =>
+        {
+            if (PhoneRedirect.Applies(ctx.Request)) ctx.Response.Redirect(PhoneRedirect.Target(ctx.Request));
+            else await next();
+        });
         app.UseStaticFiles();
         if (app.Environment.IsDevelopment())
             app.UseCors("Mobile"); // Expo dev servers only; native mobile fetch needs no CORS.
@@ -96,6 +109,10 @@ public static class WebApplicationExtensions
         api.MapVolunteerEndpoints();
         api.MapShelterEventEndpoints();
         api.MapSettingsEndpoints();
+
+        // The phone PWA, exported into wwwroot/m (deploy/build-pi.ps1): its routes all render m/index.html.
+        // Assets under /m are plain static files; this more specific pattern wins over the SPA fallback.
+        app.MapFallbackToFile("/m/{**path:nonfile}", "m/index.html");
 
         // In production: serve the React SPA from ClientApp/dist (produced by publish target).
         // In development: SpaProxy starts Vite and forwards SPA requests to it automatically.

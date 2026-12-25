@@ -81,3 +81,24 @@ describe('AdminDeleted rows', () => {
     expect(await screen.findByText(/1234,50/)).toBeTruthy();
   });
 });
+
+describe('switching tabs', () => {
+  afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+
+  it('drops the answer of a tab left before it came', async () => {
+    let answerDogs: (r: Response) => void = () => {};
+    vi.stubGlobal('fetch', vi.fn((url: string) => {
+      if (url === '/api/dogs/deleted') return new Promise<Response>(resolve => { answerDogs = resolve; });
+      if (url === '/api/donations/deleted') return Promise.resolve(Response.json([]));
+      return Promise.resolve(new Response(null, { status: 404 }));
+    }));
+    render(<MemoryRouter initialEntries={['/admin/deleted']}><AdminDeleted /></MemoryRouter>);
+
+    fireEvent.click(screen.getByText('Donaciones'));
+    expect(await screen.findByText('No hay registros eliminados.')).toBeTruthy();
+    answerDogs(Response.json([{ id: 3, name: 'Rex', breed: 'Mix', status: 'Available', deletedAt: '2026-01-30T00:00:00Z' }]));
+
+    await new Promise(r => setTimeout(r, 20));
+    expect(screen.getByText('No hay registros eliminados.')).toBeTruthy();
+  });
+});

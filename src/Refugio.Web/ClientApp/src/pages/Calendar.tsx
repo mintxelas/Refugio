@@ -3,41 +3,20 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { eventsApi } from '../api/events';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import type { ShelterEventDto } from '../types';
-import { localDate, localDateTimeSeconds } from '../dates';
-
-function startOfWeek(d: Date): Date {
-  const day = d.getDay(); // 0=Sun
-  const diff = d.getDate() - day + (day === 0 ? -6 : 1); // Monday
-  const m = new Date(d);
-  m.setDate(diff);
-  m.setHours(0, 0, 0, 0);
-  return m;
-}
-
-function addDays(d: Date, n: number): Date {
-  const r = new Date(d);
-  r.setDate(r.getDate() + n);
-  return r;
-}
-
-function toIsoDate(d: Date): string {
-  return localDate(d);
-}
-
-const HOURS = Array.from({ length: 14 }, (_, i) => i + 8); // 8am–9pm
+import { localDate } from '../dates';
+import { addDays, isOnDay, startOfWeek, weekDays as daysOf, weekRange } from '../week';
 
 export function Calendar() {
   const [searchParams, setSearchParams] = useSearchParams();
   const weekParam = searchParams.get('week');
   const weekStart = weekParam ? new Date(weekParam + 'T00:00:00') : startOfWeek(new Date());
-  const weekDays = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
+  const weekDays = daysOf(weekStart);
 
   const [events, setEvents] = useState<ShelterEventDto[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const from = localDateTimeSeconds(weekStart);
-    const to = localDateTimeSeconds(addDays(weekStart, 7));
+    const { from, to } = weekRange(weekStart);
     setLoading(true);
     eventsApi.list(from, to)
       .then(setEvents)
@@ -47,15 +26,12 @@ export function Calendar() {
   const navigate = (dir: number) => {
     const next = addDays(weekStart, dir * 7);
     const p = new URLSearchParams(searchParams);
-    p.set('week', toIsoDate(next));
+    p.set('week', localDate(next));
     setSearchParams(p, { replace: true });
   };
 
   const eventsOnDay = (day: Date) =>
-    events.filter(e => {
-      const s = new Date(e.startDateTime);
-      return s.toDateString() === day.toDateString();
-    });
+    events.filter(e => isOnDay(e.startDateTime, day));
 
   return (
     <section className="p-margin-desktop space-y-lg">
@@ -116,7 +92,7 @@ export function Calendar() {
                   ))}
                   {dayEvents.length === 0 && (
                     <Link
-                      to={`/calendar/events/new?date=${toIsoDate(d)}`}
+                      to={`/calendar/events/new?date=${localDate(d)}`}
                       className="block w-full h-full opacity-0 hover:opacity-100 transition-all text-center py-4"
                     >
                       <span className="material-symbols-outlined text-primary" style={{ fontSize: 20 }}>add</span>

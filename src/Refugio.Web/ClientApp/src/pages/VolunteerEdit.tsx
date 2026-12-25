@@ -5,7 +5,7 @@ import { LoadingSpinner } from '../components/LoadingSpinner';
 import { ErrorMessage } from '../components/ErrorMessage';
 import { useAuth } from '../auth/AuthContext';
 import type { VolunteerStatus } from '../types';
-import { VOLUNTEER_STATUS_LABELS } from '../labels';
+import { ROLE_LABELS, VOLUNTEER_STATUS_LABELS } from '../labels';
 
 const STATUSES: VolunteerStatus[] = ['Active', 'Inactive', 'Pending'];
 const INPUT = 'w-full px-md py-2.5 bg-surface-container border border-outline-variant rounded-lg text-body-md focus:ring-2 focus:ring-primary focus:border-primary transition-all';
@@ -110,8 +110,7 @@ export function VolunteerEdit() {
             <div><label className={LBL}>Teléfono</label><input value={form.phone} onChange={e => set('phone', e.target.value)} className={INPUT} /></div>
             <div><label className={LBL}>Rol</label>
               <select value={form.role} onChange={e => set('role', e.target.value)} className={INPUT}>
-                <option value="Volunteer">Voluntario</option>
-                <option value="Manager">Responsable</option>
+                {Object.entries(ROLE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </select>
             </div>
             {!isNew && (
